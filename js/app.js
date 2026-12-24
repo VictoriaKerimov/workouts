@@ -1,0 +1,403 @@
+// Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
+import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
+import { frame } from './figure.js';
+import { isPerfectWeek, newBadges } from './history.js';
+import { values, todayPlan } from './screens.js';
+import * as Sound from './sound.js';
+import { backupText, load, readBackup, save } from './store.js';
+import * as T from './training.js';
+import { mount, setValue } from './view.js';
+import { THEMES } from './themes.js';
+
+const root = document.querySelector('#app');
+const draw = mount(document.querySelector('#screens'), root);
+const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], onlyMine: false };
+const emptyDraft = () => ({ name: '', moves: [], was: '' });
+const emptyPlan = () => ({ name: '', weeks: 6, on: {}, was: '' });
+const DEMO_MS = 2800, STILL = 0.48;
+
+let S = load();
+const U = {
+  screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
+  move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
+  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
+  span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
+};
+
+/* ---------- Drawing ---------- */
+let waiting = false;
+function render() {
+  if (waiting) return;
+  waiting = true;
+  queueMicrotask(() => {
+    waiting = false;
+    const theme = THEMES.find((t) => t.id === S.theme) || THEMES[0];
+    document.documentElement.dataset.theme = theme.id;
+    document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
+    document.querySelector('meta[name=theme-color]').content = theme.paper;
+    draw(values(S, U, act));
+  });
+}
+const scroller = () => root.querySelector('[data-scroll]');
+const scrollTo = (y) => queueMicrotask(() => { const el = scroller(); if (el) el.scrollTop = y; });
+
+/* The looping demo only moves the lines of the drawing, not the whole screen. */
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+let demoStart = Date.now();
+setInterval(() => {
+  if (document.hidden || U.muscles || !['detail', 'play'].includes(U.screen) || !act.playing()) return;
+  const svg = root.querySelector('svg[aria-label^="Looping demo"]');
+  if (!svg) return;
+  U.f = (Date.now() - demoStart) % DEMO_MS / DEMO_MS;
+  const name = U.screen === 'play' ? S.run.items[S.run.at].name : U.move;
+  const lines = frame(T.moveNamed(name), U.f);
+  if (svg.children.length === lines.length) lines.forEach((line, i) => setValue(svg.children[i], 'points', line.p));
+}, 40);
+
+let toastTimer;
+function toast(text) {
+  clearTimeout(toastTimer);
+  act.show({ toast: text });
+  toastTimer = setTimeout(() => act.show({ toast: '' }), 2600);
+}
+let warned = false;
+function keep(more) {
+  Object.assign(S, more);
+  if (!save(S) && !warned) { warned = true; toast('This phone couldn’t save. Free up some space.'); }
+  render();
+}
+const ask = (title, text, ...buttons) => act.show({ ask: { title, text, buttons } });
+
+/* ---------- Saving workouts ---------- */
+const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+/* Adds finished workouts, keeps any badge or perfect week they earned, and says which badge is new. */
+function addSessions(list) {
+  S.sessions = S.sessions.concat(list.map((s) => ({ id: newId(), ...s }))).sort((a, b) => a.at < b.at ? -1 : 1);
+  list.forEach((s) => { const week = mondayOf(s.date); if (!S.perfect.includes(week) && isPerfectWeek(S, week)) S.perfect.push(week); });
+  return earnBadges();
+}
+function earnBadges() {
+  const won = newBadges(S);
+  won.forEach((b) => { S.badges[b.title] = dayKey(); });
+  return won.map((b) => ({ ...b, earned: true }))[0] || null;
+}
+const badgeToast = (won, otherwise) => toast(won ? `You earned the ${won.title} badge` : otherwise);
+/* Noon of a day, for things logged without a time. */
+const noon = (date) => new Date(`${date}T12:00:00`).toISOString();
+
+/* ---------- Names of a person's own workouts and programs ---------- */
+function freeName(wanted, taken, was) {
+  let name = wanted, n = 2;
+  while (name !== was && taken.includes(name)) name = `${wanted} ${n++}`;
+  return name;
+}
+const swapKeys = (days, change) => Object.fromEntries(Object.entries(days).flatMap(([key, name]) => { const next = change(name); return next === null ? [] : [[key, next]]; }));
+
+/* ---------- Everything a tap can do ---------- */
+const act = {
+  show(more) { Object.assign(U, more); render(); },
+  save: keep,
+  go(screen, more = {}) {
+    const el = scroller();
+    if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab }).slice(-12);
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    demoStart = Date.now();
+    render();
+    scrollTo(0);
+  },
+  /* Back to the last screen that still makes sense: never into setup, a finished workout or something deleted. */
+  back() {
+    let to;
+    do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
+      || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
+    const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
+    Object.assign(U, { quick: '', restOf: '', picking: null, demo: null, f: STILL, tips: false }, open);
+    render();
+    scrollTo(y);
+  },
+
+  /* Setup and My plan */
+  answer(key, value) { keep({ [key]: key === 'days' ? +value : value, ...(key === 'where' ? { place: value === 'At the gym' ? 'Gym' : 'Home' } : {}) }); },
+  finishSetup() {
+    keep(T.startProgram(S, T.suggestProgram(S), dayKey()));
+    keep({ ready: true });
+    U.trail = [];
+    act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  },
+  fitPrograms() { act.go('lib', { tab: 'Programs', words: '', filters: { ...NO_FILTERS, goal: [S.goal], gear: { 'At the gym': ['Gym'], 'At home': T.ownGear(S, 'Home').length > 1 ? ['No gear', 'Some equipment'] : ['No gear'] }[S.where] || [] } }); },
+
+  /* The plan */
+  startProgram(name) {
+    const start = () => { keep(T.startProgram(S, name, dayKey())); act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 }); };
+    const old = S.program && T.programNamed(S, S.program.name), week = T.weekNumber(S, dayKey());
+    if (old && old.name !== name && week > 1 && week <= old.weeks) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
+    else start();
+  },
+  /* Swapping goes through the workouts there is gear for, and comes back round to the planned one. */
+  swapDay(date) {
+    const planned = T.programDay(S, date), now = T.plannedFor(S, date), list = T.doableWorkouts(S).map((w) => w.name);
+    if (planned && !list.includes(planned)) list.unshift(planned);
+    const next = list[(list.indexOf(now) + 1) % list.length], changed = { ...S.changed, [date]: next };
+    if (next === planned) delete changed[date];
+    keep({ changed });
+  },
+  planDay(date, name) {
+    keep({ changed: { ...S.changed, [date]: name } });
+    act.show({ picking: null });
+    toast(`Added to ${date === dayKey() ? 'today' : shortDate(date)}`);
+  },
+
+  /* The library */
+  clearFilters() { act.show({ filters: NO_FILTERS, words: '' }); },
+  showDoable() { act.go('lib', { words: '', filters: { ...NO_FILTERS, gear: T.ownGear(S, 'Home'), onlyMine: true } }); },
+  useInstead(name, other) {
+    if (U.screen !== 'play') { act.go('detail', { move: other }); return; }
+    const { run } = S;
+    delete run.log[run.at];
+    run.items[run.at] = { ...run.items[run.at], name: other };
+    keep();
+  },
+
+  /* A person's own workouts and programs */
+  newWorkout() { act.go('build', U.draft.was ? { draft: emptyDraft() } : {}); },
+  editWorkout(w) { act.go('build', { draft: { name: w.name, moves: w.moves.slice(), was: w.name } }); },
+  saveWorkout() {
+    const { moves, was } = U.draft;
+    if (!moves.length) { toast('Add a move first'); return; }
+    const name = freeName(U.draft.name.trim() || 'My workout', T.allWorkouts(S).map((w) => w.name), was);
+    const workout = { name, type: 'My workout', minutes: T.guessMinutes(S, moves), color: 'lilac', about: 'Made by you.', moves, ...T.combined(moves.map(T.moveNamed)), mine: true };
+    const rename = (x) => x === was ? name : x;
+    S.myWorkouts = [workout, ...S.myWorkouts.filter((w) => w.name !== was)];
+    if (was) {
+      S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: p.workouts.map(rename) }));
+      S.changed = swapKeys(S.changed, rename);
+      S.liked = S.liked.map(rename);
+    }
+    const won = earnBadges();
+    keep();
+    act.go('lib', { tab: 'Workouts', draft: emptyDraft(), words: '', filters: NO_FILTERS });
+    badgeToast(won, 'Saved');
+  },
+  deleteWorkout(w) {
+    ask(`Delete ${w.name}?`, 'Your past workouts stay.', { text: 'Delete', run() {
+      const drop = (x) => x === w.name ? null : x;
+      S.myWorkouts = S.myWorkouts.filter((x) => x.name !== w.name);
+      S.changed = swapKeys(S.changed, drop);
+      S.liked = S.liked.filter((x) => x !== w.name);
+      S.myPrograms = S.myPrograms.map((p) => withDays(p, swapKeys(Object.fromEntries(p.on.map((d, i) => [d, p.workouts[i]])), drop))).filter(Boolean);
+      if (S.program && !T.programNamed(S, S.program.name)) S.program = null;
+      keep();
+      act.go('lib', { tab: 'Workouts' });
+    } }, { text: 'Keep it' });
+  },
+  newProgram() { act.go('myp', U.plan.was ? { plan: emptyPlan() } : {}); },
+  editProgram(p) { act.go('myp', { plan: { name: p.name, weeks: p.weeks, on: Object.fromEntries(p.on.map((d, i) => [d, p.workouts[i]])), was: p.name } }); },
+  setProgramDay(day, name) {
+    const on = { ...U.plan.on };
+    if (name) on[day] = name; else delete on[day];
+    act.show({ plan: { ...U.plan, on }, picking: null });
+  },
+  saveProgram() {
+    const { on, weeks, was } = U.plan;
+    if (!Object.keys(on).length) return;
+    const name = freeName(U.plan.name.trim() || 'My program', T.allPrograms(S).map((p) => p.name), was);
+    S.myPrograms = [withDays({ name, type: 'Mine', weeks, color: 'lilac', about: 'Made by you.', goals: [], mine: true }, on), ...S.myPrograms.filter((p) => p.name !== was)];
+    if (was && S.program && S.program.name === was) S.program = { ...S.program, name };
+    keep();
+    U.plan = emptyPlan();
+    if (was) act.go('prog', { program: name, week: 0 }); else act.startProgram(name);
+  },
+  deleteProgram(p) {
+    ask(`Delete ${p.name}?`, 'Your past workouts stay.', { text: 'Delete', run() {
+      S.myPrograms = S.myPrograms.filter((x) => x.name !== p.name);
+      if (S.program && S.program.name === p.name) S.program = null;
+      keep();
+      act.go('lib', { tab: 'Programs' });
+    } }, { text: 'Keep it' });
+  },
+
+  /* Doing a workout */
+  itemsOf(w) {
+    const names = T.fitMoves(S, w.moves), list = names.length ? names : ['Dead bug', 'Glute bridge'];
+    const once = list.reduce((sum, n) => sum + T.setMinutes(S, n), 0), sets = Math.max(1, Math.min(5, Math.round(w.minutes / once)));
+    return list.map((name) => ({ name, sets: w.mine ? 3 : sets }));
+  },
+  startToday() { const plan = todayPlan(S, dayKey()); act.begin(plan.name, plan.items, plan.minutes); },
+  begin(name, items, minutes) {
+    const start = () => {
+      const all = S.warm && minutes >= 15 ? T.withWarmUp(S, items) : items;
+      keep({ run: { name, minutes, startedAt: new Date().toISOString(), items: all, at: 0, log: {} } });
+      act.skipRest();
+      act.go('play', { muscles: false });
+      stayAwake();
+    };
+    if (S.run) ask('A workout is still going', `You started ${S.run.name}.`, { text: 'Keep going', run: () => act.go('play') }, { text: 'Start the new one', run: start });
+    else start();
+  },
+  setsOf(i) {
+    const { name, sets } = S.run.items[i];
+    return S.run.log[i] || Array.from({ length: sets }, () => ({ reps: T.repsNow(S, name), done: false }));
+  },
+  changeSet(i, more) {
+    const { run } = S;
+    run.log[run.at] = act.setsOf(run.at).map((x, k) => k === i ? { ...x, ...more } : x);
+    keep();
+  },
+  tickSet(i) {
+    const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
+    act.changeSet(i, { done, ...(done ? { weight: T.weightNow(S, name) } : {}) });
+    const over = run.at === run.items.length - 1 && act.setsOf(run.at).every((x) => x.done);
+    if (done && !over) act.startRest(T.restFor(S, name));
+  },
+  toMove(i) {
+    S.run.at = i;
+    act.skipRest();
+    demoStart = Date.now();
+    U.demo = null; U.tips = false;
+    keep();
+    scrollTo(0);
+  },
+  leaveRun() {
+    const any = Object.values(S.run.log).flat().some((x) => x.done), drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
+    if (any) ask('Stop here?', '', { text: 'Save what I did', run: act.finishRun }, drop, { text: 'Keep going' });
+    else ask('Leave this workout?', '', { text: 'Keep going' }, drop);
+  },
+  finishRun() {
+    const { run } = S;
+    const moves = run.items.map((x, i) => ({ name: x.name, part: x.part, sets: (run.log[i] || []).filter((s) => s.done).map(({ reps, weight }) => weight == null ? { reps } : { reps, weight }) })).filter((m) => m.sets.length);
+    if (!moves.length) {
+      ask('No sets ticked yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true, weight: T.weightNow(S, x.name) })); }); act.finishRun(); } }, { text: 'Go back' });
+      return;
+    }
+    const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
+    const id = newId();
+    act.skipRest();
+    S.run = null;
+    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: spent > run.minutes * 2 + 30 ? run.minutes : spent, moves, feel: 'Just right' }]);
+    aimNext(S.sessions.find((s) => s.id === id));
+    keep();
+    U.finished = id;
+    U.trail = [];
+    act.go('done');
+    U.trail = [];
+  },
+  setFeel(feel) {
+    const session = S.sessions.find((s) => s.id === U.finished);
+    session.feel = feel;
+    aimNext(session);
+    keep();
+  },
+
+  /* Rest: kept as the time it ends, so it stays right when the phone was locked. */
+  restLeft: () => U.rest ? Math.max(0, Math.ceil((U.rest.end - Date.now()) / 1000)) : 0,
+  startRest(seconds) { Sound.ready(); act.show({ rest: { end: Date.now() + seconds * 1000, total: seconds, rung: false } }); },
+  restMore() { U.rest.end += 15000; U.rest.total += 15; U.rest.rung = false; act.setRest(U.restOf, Math.min(240, T.restFor(S, U.restOf) + 15)); },
+  skipRest() { act.show({ rest: null, restOf: '' }); },
+  /* A chosen rest carries over to the moves still to come in this workout. */
+  setRest(name, seconds) {
+    const rests = { ...S.rests, [name]: seconds };
+    if (U.screen === 'play') S.run.items.slice(S.run.at).forEach((x) => { rests[x.name] = seconds; });
+    keep({ rests });
+  },
+  playing: () => U.demo === null ? S.autoplay && !calm.matches : U.demo,
+  flipDemo() { demoStart = Date.now() - U.f * DEMO_MS; act.show({ demo: !act.playing() }); },
+
+  /* Logging */
+  logActivity(kind, minutes) {
+    const won = addSessions([{ date: dayKey(), at: new Date().toISOString(), kind, name: kind, minutes }]);
+    keep();
+    act.go('data');
+    badgeToast(won, 'Saved');
+  },
+  async paste() {
+    try { const text = await navigator.clipboard.readText(); if (text) act.show({ paste: text }); } catch { document.querySelector('#hp').focus(); toast('Press and hold the box to paste'); }
+  },
+  addHealth(found) {
+    const fresh = found.filter((x) => !S.sessions.some((s) => s.date === x.date && s.kind === x.kind && s.minutes === x.minutes));
+    if (!found.length) return;
+    if (!fresh.length) { toast('These are already saved'); return; }
+    const won = addSessions(fresh.map((x) => ({ date: x.date, at: noon(x.date), kind: x.kind, name: x.name, minutes: x.minutes })));
+    keep();
+    act.go('data', { paste: '' });
+    badgeToast(won, `Added ${fresh.length}`);
+  },
+  deleteSession(s) {
+    ask(`Delete ${s.name}?`, longDate(s.date), { text: 'Delete', run: () => keep({ sessions: S.sessions.filter((x) => x !== s) }) }, { text: 'Keep it' });
+  },
+
+  /* Backup. A page shown inside another one can't save files. */
+  canSaveFiles: window.self === window.top,
+  async backup() {
+    const name = `workouts-backup-${dayKey()}.json`, file = new File([backupText(S, dayKey())], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) await navigator.share({ files: [file] });
+      else {
+        const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      }
+      keep({ lastBackup: dayKey() });
+    } catch (e) { if (e.name !== 'AbortError') toast('The backup didn’t save. Try again.'); }
+  },
+  restore() {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+    input.onchange = async () => {
+      const data = readBackup(await input.files[0].text());
+      if (!data) { toast('That isn’t a Workouts backup'); return; }
+      const n = data.sessions.length;
+      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
+    };
+    input.click();
+  },
+};
+
+/* A program someone made, with its days filled in. Null when no days are left. */
+function withDays(program, on) {
+  const days = Object.keys(on).map(Number).sort((a, b) => a - b), workouts = days.map((d) => on[d]);
+  return days.length ? { ...program, days: days.length, on: days, workouts, ...T.combined(workouts.map((n) => T.workoutNamed(S, n)).filter(Boolean)) } : null;
+}
+/* Sets what each move aims for next time. */
+function aimNext(session) {
+  session.moves.filter((m) => !m.part).forEach((m) => {
+    const next = T.nextTime(S, m.name, m.sets, session.feel);
+    S.targets[m.name] = next.reps;
+    if (next.weight != null) S.weights[m.name] = next.weight;
+  });
+}
+
+/* ---------- The clock: rest countdown, a new day, coming back to the app ---------- */
+let shownSecond = -1, shownDay = dayKey();
+setInterval(() => {
+  if (dayKey() !== shownDay) { shownDay = dayKey(); render(); }
+  if (!U.rest) return;
+  const left = act.restLeft();
+  if (left <= 5 && !U.rest.rung) { U.rest.rung = true; if (S.chime) Sound.chime(); }
+  if (!left) act.skipRest();
+  if (left !== shownSecond) { shownSecond = left; render(); }
+}, 200);
+/* Keeps the screen on during a workout, where the phone allows it. */
+let awake = null;
+async function stayAwake() {
+  if (!S.run || U.screen !== 'play' || !navigator.wakeLock) return;
+  try { if (!awake || awake.released) awake = await navigator.wakeLock.request('screen'); } catch { awake = null; }
+}
+setInterval(() => { if (awake && !awake.released && U.screen !== 'play') awake.release(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); stayAwake(); } });
+/* The same data can be open in two windows: take the newest. */
+window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
+});
+
+/* ---------- Start ---------- */
+if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
+  /* Left open since long ago: keep the sets that were done and close it. */
+  if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else S.run = null;
+  U.screen = 'home'; U.ask = null;
+  save(S);
+} else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
+render();
+document.querySelector('#app').dataset.ready = 'yes';
+if ('serviceWorker' in navigator && window.self === window.top && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

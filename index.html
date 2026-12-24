@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Workouts</title>
+  <meta name="description" content="Plan and track your workouts.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf8ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Workouts">
+  <link rel="apple-touch-icon" href="img/app-180.png">
+  <link rel="icon" href="img/app-180.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>This app needs JavaScript.</noscript>
+
+  <!-- Every screen. js/view.js explains :attribute, @click, show and each; js/screens.js makes the values. -->
+  <template id="screens">
+    <!-- welcome -->
+    <show when="is_welcome">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:18px 18px calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:0px;">
+        <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <each of="hero" as="x">
+            <div :style="border-radius:28px;background:{{ x.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+              <svg aria-hidden="true" width="190" height="190" viewBox="46 -6 270 270" style="display:block">
+                <each of="x.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </div>
+          </each>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:26px 6px 22px;flex:none">
+          <h1 style="margin:0;font-size:38px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">Plan and track your workouts</h1>
+        </div>
+        <div style="flex:none"><button type="button" @click="startQuiz" class="button-main" >Get started</button></div>
+      </div>
+    </show>
+
+    <!-- setup: one question a screen -->
+    <show when="is_quiz">
+      <div :style="flex:1;min-height:0;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;background:{{ q.bg }}">
+        <div style="display:flex;align-items:center;gap:14px">
+          <button type="button" @click="qBack" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;background:var(--tint-plus)" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <div role="progressbar" :aria-label="Question {{ q.pos }}" style="flex:1;height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
+            <div :style="height:10px;border-radius:5px;width:{{ q.pct }};background:{{ q.ink }};transition:width .3s"></div>
+          </div>
+          <span :style="font-size:15px;font-weight:700;color:{{ q.ink }}">{{ q.pos }}</span>
+        </div>
+        <div style="padding:44px 0 26px"><h1 class="h1-big">{{ q.t }}</h1></div>
+        <div :style="display:grid;grid-template-columns:{{ q.cols }};gap:10px">
+          <each of="q.opts" as="x">
+            <button type="button" @click="x.pick" :style="display:flex;align-items:center;min-height:66px;padding:0 20px;border:0;border-radius:20px;background:{{ x.b }};color:{{ x.c }};font-family:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer" :aria-pressed="{{ x.on }}">
+              <span style="flex:1">{{ x.t }}</span>
+              <show when="x.on">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M5 13l4 4L19 7"></path>
+                </svg>
+              </show>
+            </button>
+          </each>
+        </div>
+        <div style="margin-top:auto;padding-top:20px">
+          <button type="button" @click="qNext" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--brand);color:var(--on-brand);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;background:{{ q.ink }};color:{{ q.bg }}" >{{ q.next }}</button>
+        </div>
+      </div>
+    </show>
+
+    <!-- home -->
+    <show when="is_home">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:24px 20px calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <header>
+          <div style="font-size:15px;color:var(--ink2)">{{ dateT }}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:-4px">
+            <div style="flex:1"><h1 class="h1-big">Today</h1></div>
+            <button type="button" @click="go.data" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 10px;border:0;border-radius:22px;background:var(--pink);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-label="Your streak: {{ streakT }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</button>
+            <button type="button" @click="go.settings" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05)" aria-label="Settings">
+              <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <circle cx="12" cy="12" r="3.2"></circle>
+                <path d="M12 2.800v3M12 18.200v3M2.8 12h3M18.2 12h3M5.5 5.500l2.1 2.100M16.4 16.400l2.1 2.100M5.5 18.500l2.1-2.100M16.4 7.600l2.1-2.1"></path>
+                <circle cx="12" cy="12" r="6.5"></circle>
+              </svg>
+            </button>
+          </div>
+        </header>
+        <section style="background:var(--sky);border-radius:28px;padding:20px 18px 18px;display:flex;flex-direction:column;gap:14px;flex:none">
+          <div style="--fill:var(--tint-plus);--seg-on:var(--sky-ink)">
+            <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
+              <each of="places" as="o">
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              </each>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:4px;height:204px">
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+              <h2 style="margin:0;font-size:15px;font-weight:700;color:var(--sky-ink)">{{ todayL }}</h2>
+              <div :style="font-size:{{ todayF }};font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:8px 0 8px">{{ todayN }}</div>
+              <div style="color:var(--sky-ink)">{{ homeSum }}</div>
+              <div style="font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:auto;padding-bottom:20px;white-space:nowrap">{{ tmT }}</div>
+            </div>
+            <div style="display:flex;justify-content:space-evenly">
+              <div class="body-side">
+                <svg role="img" aria-label="Front of the body, redder where the work goes" width="106" height="204" viewBox="0 60 724 1400" style="display:block;max-width:100%">
+                  <each of="hmap.a" as="q">
+                    <path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path>
+                  </each>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div style="position:relative;height:84px">
+            <div style="position:absolute;left:14px;right:14px;top:34px;height:22px">
+              <span :style="position:absolute;left:clamp(46px,{{ recX }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:700;line-height:1;color:var(--sky-ink)">Recommended</span>
+              <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" :style="position:absolute;left:{{ recX }};top:-17px;margin-left:-6px;display:block">
+                <path d="M1 1h10L6 7Z" fill="var(--sky-ink)" stroke="var(--sky-ink)" stroke-width="1.5" stroke-linejoin="round"></path>
+              </svg>
+              <each of="ticks" as="k">
+                <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--sky-ink)">{{ k.l }}</span>
+              </each>
+              <span :style="position:absolute;left:{{ tmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--sky)"></span>
+            </div>
+            <input class="rl" type="range" min="5" max="120" step="5" :value="{{ tm }}" @input="setTm" aria-label="How long do you have, in minutes" style="position:absolute;left:0;top:26px;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
+          </div>
+          <button type="button" @click="startToday" class="button-main" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>Start workout</button>
+        </section>
+        <section class="section">
+          <div class="section-head">
+            <div><h2 class="h2">This week</h2></div>
+            <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ weekDone }}</span>
+          </div>
+          <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 10px 13px;display:flex">
+            <each of="strip" as="d">
+              <div :style="flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;font-weight:{{ d.w }};color:{{ d.lc }}"><div :style="width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}"><show when="d.done"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></show></div>{{ d.l }}</div>
+            </each>
+          </div>
+        </section>
+        <show when="hasProg">
+          <div :style="background:{{ my.bg }};color:var(--ink);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;flex:none">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <div style="flex:1">
+                <div :style="font-size:14px;font-weight:700;color:{{ my.ink }}">Your program</div>
+                <div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px">{{ my.n }}</div>
+                <div :style="font-size:15px;color:{{ my.ink }};margin-top:3px">{{ my.at }}</div>
+              </div>
+              <svg aria-hidden="true" width="84" height="84" viewBox="46 0 264 264" style="display:block">
+                <each of="my.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </div>
+            <div style="height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
+              <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
+            </div>
+            <button type="button" @click="seePlan" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Open my plan</button>
+          </div>
+        </show>
+        <show when="noProg"><button type="button" @click="toProgs" class="button-soft" >Choose a program</button></show>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">What you’ll do</h2></div></div>
+          <div class="list">
+            <div class="settle">
+              <div class="row">
+                <span class="row-lead">
+                  <span style="width:60px;height:60px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2 2M16.4 16.400l2 2M5.6 18.400l2-2M16.4 7.600l2-2"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="row-text">
+                  <span class="row-middle">
+                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Warm-up, cool-down</span>
+                    <span class="sub">5 minutes of stretches</span>
+                  </span>
+                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up and cool-down">
+                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
+                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                    </span>
+                  </button>
+                </span>
+              </div>
+              <each of="homeRows" as="m">
+                <button type="button" @click="m.open" class="row-button" >
+                  <span class="row-lead">
+                    <span :style="width:60px;height:60px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                      <svg aria-hidden="true" width="56" height="56" viewBox="46 0 264 264" style="display:block">
+                        <each of="m.fig" as="q">
+                          <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                        </each>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
+                      <span style="display:flex;flex-wrap:wrap;gap:5px">
+                        <each of="m.tags" as="g">
+                          <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                        </each>
+                      </span>
+                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.d }}</span>
+                    </span>
+                    <span class="chevron">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </each>
+            </div>
+          </div>
+        </section>
+      </div>
+    </show>
+
+    <!-- home -->
+    <show when="is_home">
+      <nav aria-label="Main" class="tabbar">
+        <button type="button" @click="go.home" class="tab-open" aria-label="Home" aria-current="page">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>
+          </svg>
+          <span>Home</span>
+        </button>
+        <button type="button" @click="go.plan" class="tab" aria-label="Plan">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+            <path d="M4 10h16M8 3v4M16 3v4"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.log" class="tab-plus" aria-label="Log a workout">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.lib" class="tab" aria-label="Library">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M8 12h8M6.5 6.500v11M17.5 6.500v11M3.5 9v6M20.5 9v6"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.data" class="tab" aria-label="Data">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M5 20V10M12 20V4M19 20v-7"></path>
+          </svg>
+        </button>
+      </nav>
+    </show>
+
+    <!-- plan -->
+    <show when="is_plan">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:24px 20px calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <h1 class="h1-big">Plan</h1>
+        <show when="hasProg">
+          <div :style="background:{{ my.bg }};color:var(--ink);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;flex:none">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <div style="flex:1">
+                <div :style="font-size:14px;font-weight:700;color:{{ my.ink }}">Your program</div>
+                <div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px">{{ my.n }}</div>
+                <div :style="font-size:15px;color:{{ my.ink }};margin-top:3px">{{ my.at }}</div>
+              </div>
+              <svg aria-hidden="true" width="84" height="84" viewBox="46 0 264 264" style="display:block">
+                <each of="my.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </div>
+            <div style="height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
+              <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
+            </div>
+            <button type="button" @click="toProgs" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Change program</button>
+          </div>
+        </show>
+        <show when="noProg"><button type="button" @click="toProgs" class="button-soft" >Choose a program</button></show>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none">
+          <button type="button" @click="wPrev" :style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;opacity:{{ prevO }}" aria-label="Week before">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <div style="text-align:center">
+            <div style="font-size:20px;font-weight:800;line-height:1.2">{{ wkT }}</div>
+            <div style="font-size:15px;color:var(--ink2);margin-top:2px">{{ wkS }}</div>
+          </div>
+          <button type="button" @click="wNext" :style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;opacity:{{ nextO }}" aria-label="Week after">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+        <show when="thisW">
+          <div class="list">
+            <div class="settle">
+              <each of="week" as="d">
+                <div :style="display:flex;align-items:center;gap:12px;padding-left:14px;background:{{ d.bg }}">
+                  <span style="width:38px;text-align:center;line-height:1.15;flex:none;display:block">
+                    <span style="display:block;font-size:13px;color:var(--ink2);font-weight:600">{{ d.a }}</span>
+                    <span style="display:block;font-size:20px;font-weight:800">{{ d.n }}</span>
+                  </span>
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:66px;padding-right:12px;border-bottom:1px solid var(--hair)">
+                    <show when="d.isW">
+                      <button type="button" @click="d.open" style="flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer" >
+                        <span :style="display:block;font-size:17px;font-weight:700;line-height:1.25;color:{{ d.c }}">{{ d.t }}</span>
+                        <span class="sub">{{ d.s }}</span>
+                      </button>
+                    </show>
+                    <show when="d.isR"><span style="flex:1;font-size:17px;font-weight:700;color:var(--ink2)">Rest</span></show>
+                    <show when="d.ok">
+                      <span role="img" aria-label="Done" style="width:28px;height:28px;margin-right:8px;border-radius:14px;background:var(--mint-ink);color:var(--mint);display:flex;align-items:center;justify-content:center;flex:none">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                          <path d="M5 13l4 4L19 7"></path>
+                        </svg>
+                      </span>
+                    </show>
+                    <show when="d.go">
+                      <button type="button" @click="d.start" style="height:44px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;flex:none" >Start</button>
+                    </show>
+                    <show when="d.can">
+                      <button type="button" @click="d.swap" style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer" :aria-label="Swap {{ d.t }}">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                          <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path>
+                        </svg>
+                      </button>
+                    </show>
+                  </div>
+                </div>
+              </each>
+            </div>
+          </div>
+        </show>
+        <show when="laterW">
+          <div class="list">
+            <div class="settle">
+              <each of="wRows" as="m">
+                <div style="display:flex;align-items:center;gap:12px;padding-left:14px">
+                  <span style="width:38px;text-align:center;line-height:1.15;flex:none;display:block">
+                    <span style="display:block;font-size:13px;color:var(--ink2);font-weight:600">{{ m.d }}</span>
+                    <span style="display:block;font-size:20px;font-weight:800">{{ m.n }}</span>
+                  </span>
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:70px;padding-right:12px;border-bottom:1px solid var(--hair)">
+                    <button type="button" @click="m.open" style="flex:1;min-width:0;display:flex;min-height:44px;align-items:center;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer" >
+                      <span class="row-middle">
+                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.t }}</span>
+                        <span class="sub">
+                          <span style="display:flex;align-items:center;gap:10px">
+                            <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ m.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ m.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ m.l3 }}"></rect></svg>{{ m.lv }}</span>
+                            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.min }}</span>
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                    <button type="button" @click="m.like" :style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:{{ m.lb2 }};color:{{ m.lc2 }};cursor:pointer" :aria-label="Like {{ m.t }}" :aria-pressed="{{ m.liked }}">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M12 20C5 15 3 11.5 3 8.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.500C21 11.5 19 15 12 20Z"></path>
+                      </svg>
+                    </button>
+                    <button type="button" @click="m.swap" style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer" :aria-label="Swap {{ m.t }}">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </each>
+            </div>
+          </div>
+        </show>
+        <div class="list">
+          <div class="settle">
+            <button type="button" @click="go.build" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text-small">
+                <span class="row-middle"><b style="font-weight:700">My workout</b></span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+            <button type="button" @click="go.myp" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--lilac);color:var(--lilac-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+                    <path d="M4 10h16M8 3v4M16 3v4"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text-small">
+                <span class="row-middle"><b style="font-weight:700">My program</b></span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </show>
+
+    <!-- plan -->
+    <show when="is_plan">
+      <nav aria-label="Main" class="tabbar">
+        <button type="button" @click="go.home" class="tab" aria-label="Home">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.plan" class="tab-open" aria-label="Plan" aria-current="page">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+            <path d="M4 10h16M8 3v4M16 3v4"></path>
+          </svg>
+          <span>Plan</span>
+        </button>
+        <button type="button" @click="go.log" class="tab-plus" aria-label="Log a workout">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.lib" class="tab" aria-label="Library">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M8 12h8M6.5 6.500v11M17.5 6.500v11M3.5 9v6M20.5 9v6"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.data" class="tab" aria-label="Data">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M5 20V10M12 20V4M19 20v-7"></path>
+          </svg>
+        </button>
+      </nav>
+    </show>
+
+    <!-- library -->
+    <show when="is_lib">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:24px 20px calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;">
+        <h1 class="h1-big">Library</h1>
+        <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
+          <each of="libTabs" as="o">
+            <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+          </each>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div style="position:relative;flex:1;min-width:0">
+            <span style="position:absolute;left:14px;top:13px;color:var(--ink2)">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <circle cx="11" cy="11" r="6.5"></circle>
+                <path d="M16 16l4.5 4.5"></path>
+              </svg>
+            </span>
+            <input id="find" type="search" autocomplete="off" aria-label="Search the library" :placeholder="{{ ph }}" :value="{{ s }}" @input="typeS" style="width:100%;height:48px;box-sizing:border-box;padding:0 12px 0 44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:16px;font-weight:600">
+          </div>
+          <button type="button" @click="openF" :style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:14px;background:{{ fB }};color:{{ fC }};flex:none;cursor:pointer" :aria-label="{{ fLabel }}">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M4 7h16M7 12h10M10 17h4"></path>
+            </svg>
+          </button>
+          <show when="hasOwn">
+            <button type="button" @click="ownGo" style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:14px;background:var(--soft);color:var(--brand-ink);flex:none;cursor:pointer" :aria-label="{{ ownL }}">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+            </button>
+          </show>
+        </div>
+        <show when="hasF">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <each of="active" as="o">
+              <button type="button" @click="o.cut" style="display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer" :aria-label="Remove filter {{ o.t }}">{{ o.t }}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </each>
+          </div>
+        </show>
+        <div style="font-size:15px;color:var(--ink2);margin:0 0 -6px">{{ count }}</div>
+        <show when="tabMoves">
+          <div class="list">
+            <div class="settle">
+              <each of="list" as="m">
+                <button type="button" @click="m.open" class="row-button" >
+                  <span class="row-lead">
+                    <span :style="width:66px;height:66px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                      <svg aria-hidden="true" width="62" height="62" viewBox="46 0 264 264" style="display:block">
+                        <each of="m.fig" as="q">
+                          <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                        </each>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
+                      <span style="display:flex;flex-wrap:wrap;gap:5px">
+                        <each of="m.tags" as="g">
+                          <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                        </each>
+                      </span>
+                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">
+                        <span style="display:flex;align-items:center;gap:10px">
+                          <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ m.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ m.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ m.l3 }}"></rect></svg>{{ m.lv }}</span>
+                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.gt }}</span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="chevron">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </each>
+            </div>
+          </div>
+        </show>
+        <show when="tabWorks">
+          <div class="list">
+            <div class="settle">
+              <each of="wlist" as="m">
+                <button type="button" @click="m.open" class="row-button" >
+                  <span class="row-lead">
+                    <span :style="width:68px;height:68px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                      <svg aria-hidden="true" width="64" height="64" viewBox="46 0 264 264" style="display:block">
+                        <each of="m.fig" as="q">
+                          <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                        </each>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
+                      <span style="display:flex;flex-wrap:wrap;gap:5px">
+                        <each of="m.tags" as="g">
+                          <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                        </each>
+                      </span>
+                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.sub }}</span>
+                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:2px">
+                        <span style="display:flex;align-items:center;gap:10px">
+                          <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ m.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ m.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ m.l3 }}"></rect></svg>{{ m.lv }}</span>
+                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.gt }}</span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="chevron">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </each>
+            </div>
+          </div>
+        </show>
+        <show when="tabProgs">
+          <each of="plist" as="p">
+            <button type="button" @click="p.open" :style="display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:18px 12px 18px 18px;border:0;border-radius:24px;background:{{ p.bg }};color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;flex:none" >
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+                <span style="font-size:21px;font-weight:800;line-height:1.15">{{ p.n }}</span>
+                <span :style="font-size:15px;font-weight:700;color:{{ p.ink }}">{{ p.sub }}</span>
+                <span style="font-size:15px;line-height:1.35">{{ p.b }}</span>
+                <span :style="font-size:14px;font-weight:700;color:{{ p.ink }};margin-top:3px">{{ p.lv }} · {{ p.gt }}</span>
+              </span>
+              <svg aria-hidden="true" width="104" height="104" viewBox="46 0 264 264" style="display:block">
+                <each of="p.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </button>
+          </each>
+        </show>
+        <show when="none">
+          <div style="text-align:center;padding:20px;color:var(--ink2)">
+            <p style="margin:0 0 12px">Nothing matches all of that.</p>
+            <button type="button" @click="clearF" class="button-soft" >Clear filters</button>
+          </div>
+        </show>
+      </div>
+    </show>
+
+    <!-- library -->
+    <show when="is_lib">
+      <nav aria-label="Main" class="tabbar">
+        <button type="button" @click="go.home" class="tab" aria-label="Home">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.plan" class="tab" aria-label="Plan">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+            <path d="M4 10h16M8 3v4M16 3v4"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.log" class="tab-plus" aria-label="Log a workout">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.lib" class="tab-open" aria-label="Library" aria-current="page">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M8 12h8M6.5 6.500v11M17.5 6.500v11M3.5 9v6M20.5 9v6"></path>
+          </svg>
+          <span>Library</span>
+        </button>
+        <button type="button" @click="go.data" class="tab" aria-label="Data">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M5 20V10M12 20V4M19 20v-7"></path>
+          </svg>
+        </button>
+      </nav>
+    </show>
+
+    <!-- filters -->
+    <show when="sheet">
+      <div style="position:absolute;inset:0;background:rgba(12,6,28,.55);display:flex;flex-direction:column;justify-content:flex-end">
+        <div style="background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:18px;max-height:calc(100% - 50px);box-sizing:border-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex:none">
+            <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">Filters</h1>
+            <button type="button" @click="closeF" class="round-button" aria-label="Close">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div style="flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;scrollbar-width:none">
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="fMu" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Difficulty</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="fLv" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Equipment</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="fG" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+            <show when="tabProgs">
+              <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+                <div class="section-head"><div><h2 class="h2">Weeks</h2></div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <each of="fWk" as="o">
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  </each>
+                </div>
+              </section>
+              <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+                <div class="section-head"><div><h2 class="h2">Goal</h2></div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <each of="fGo" as="o">
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  </each>
+                </div>
+              </section>
+            </show>
+            <show when="notProgs">
+              <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+                <div class="section-head"><div><h2 class="h2">Type</h2></div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <each of="fSt" as="o">
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  </each>
+                </div>
+              </section>
+            </show>
+          </div>
+          <div style="display:flex;gap:10px;flex:none">
+            <div style="width:110px"><button type="button" @click="clearF" class="button-soft" >Clear</button></div>
+            <div style="flex:1"><button type="button" @click="closeF" class="button-main" >{{ show }}</button></div>
+          </div>
+        </div>
+      </div>
+    </show>
+
+    <!-- a move: demo, steps, tips -->
+    <show when="is_detail">
+      <div data-scroll class="screen-full">
+        <div :style="position:relative;background:{{ cur.bg }};height:344px;flex:none;overflow:hidden;border-radius:0 0 28px 28px">
+          <show when="showD">
+            <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center">
+              <svg role="img" aria-label="Looping demo of the move" width="364" height="254" viewBox="0 -44 390 272" style="display:block">
+                <each of="cur.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </div>
+            <button type="button" @click="flipPlay" :style="position:absolute;right:20px;bottom:16px;width:44px;height:44px;border:0;padding:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};display:flex;align-items:center;justify-content:center;cursor:pointer" aria-label="Play or pause the demo">
+              <show when="playing">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8.5 6v12M15.5 6v12"></path>
+                </svg>
+              </show>
+              <show when="paused">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8 5.500v13l10.5-6.500z"></path>
+                </svg>
+              </show>
+            </button>
+          </show>
+          <show when="showM">
+            <div style="position:absolute;left:0;right:0;bottom:12px">
+              <div style="display:flex;justify-content:space-evenly">
+                <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="128" height="248" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="mmap.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+                <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="128" height="248" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="mmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+              </div>
+            </div>
+          </show>
+          <div style="position:absolute;left:20px;right:20px;top:20px;display:flex;align-items:center;gap:12px">
+            <button type="button" @click="back" class="round-card" aria-label="Back">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M15 5l-7 7 7 7"></path>
+              </svg>
+            </button>
+            <span style="flex:1"></span>
+            <button type="button" @click="flipM" :style="display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-pressed="{{ showM }}"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3a2.2 2.2 0 1 0 .1 0M5 10h14M12 9.500v5M12 14.500l-3.5 7M12 14.500l3.5 7"></path></svg>{{ musT }}</button>
+          </div>
+        </div>
+        <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <div>
+            <h1 class="h1">{{ cur.n }}</h1>
+            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--ink2);margin-top:8px">
+              <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ cur.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ cur.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ cur.l3 }}"></rect></svg>{{ cur.lv }}</span>
+              <span>{{ cur.gt }}</span>
+            </div>
+            <div style="margin-top:10px">
+              <span style="display:flex;flex-wrap:wrap;gap:5px">
+                <each of="cur.tags" as="g">
+                  <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                </each>
+              </span>
+            </div>
+          </div>
+          <show when="sore">
+            <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
+              <div style="font-weight:700;color:var(--pink-ink)">{{ soreT }}</div>
+              <show when="hasAlt">
+                <button type="button" @click="altGo" style="min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >{{ altT }}</button>
+              </show>
+            </section>
+          </show>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">How to do it</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">1</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s0 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">2</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s1 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">3</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s2 }}</span></span></span>
+                </div>
+              </div>
+            </div>
+            <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:700">Too hard?</b> {{ cur.e }}</p>
+          </section>
+          <show when="hasPick">
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Weight</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="pickList" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 18px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+          </show>
+          <show when="noPick"><button type="button" @click="go.gear" class="button-soft" >Add yours in Settings</button></show>
+          <section class="list">
+            <button type="button" @click="flipTips" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:62px;padding:0 16px 0 14px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" :aria-expanded="{{ tipsOn }}">
+              <span style="width:36px;height:36px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M5 13l4 4L19 7"></path>
+                </svg>
+              </span>
+              <span style="flex:1;font-size:17px;font-weight:700">3 tips for good form</span>
+              <span :style="color:var(--ink2);transform:{{ tipR }};transition:transform .2s">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="tipsOn">
+              <div class="settle">
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">1</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t0 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">2</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t1 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">3</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t2 }}</span></span></span>
+                </div>
+              </div>
+            </show>
+          </section>
+          <a :href="{{ cur.yt }}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>Watch real people on YouTube</a>
+        </div>
+      </div>
+    </show>
+
+    <!-- a move: demo, steps, tips -->
+    <show when="is_detail"><div class="screen-foot"><button type="button" @click="addCur" class="button-main" >{{ addLabel }}</button></div></show>
+
+    <!-- a workout -->
+    <show when="is_wdetail">
+      <div data-scroll class="screen-full">
+        <section :style="background:{{ w.bg }};border-radius:0 0 28px 28px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:16px;flex:none">
+          <div style="display:flex;gap:8px">
+            <div style="flex:1">
+              <button type="button" @click="back" class="round-card" aria-label="Back">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M15 5l-7 7 7 7"></path>
+                </svg>
+              </button>
+            </div>
+            <show when="w.mine">
+              <button type="button" @click="w.edit" class="round-card" aria-label="Edit">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M4 20l1-4.5L16 4.5l3.5 3.500L8.5 19zM13.5 7l3.5 3.5"></path>
+                </svg>
+              </button>
+              <button type="button" @click="w.cut" class="round-card" aria-label="Delete">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"></path>
+                </svg>
+              </button>
+            </show>
+          </div>
+          <div>
+            <h1 style="margin:0;font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ w.n }}</h1>
+            <p style="margin:8px 0 0;font-size:17px;line-height:1.4">{{ w.b }}</p>
+            <div :style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:700;color:{{ w.ink }};margin-top:10px">
+              <span>{{ w.lv }}</span>
+              <span>{{ w.min }}</span>
+              <span>{{ w.gt }}</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-evenly">
+            <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="140" height="272" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="wmap.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+            <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="140" height="272" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="wmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+          </div>
+        </section>
+        <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Moves</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <each of="w.rows" as="m">
+                  <button type="button" @click="m.open" class="row-button" >
+                    <span class="row-lead">
+                      <span :style="width:60px;height:60px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                        <svg aria-hidden="true" width="56" height="56" viewBox="46 0 264 264" style="display:block">
+                          <each of="m.fig" as="q">
+                            <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                          </each>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="row-text">
+                      <span class="row-middle">
+                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
+                        <span style="display:flex;flex-wrap:wrap;gap:5px">
+                          <each of="m.tags" as="g">
+                            <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                          </each>
+                        </span>
+                        <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.d }}</span>
+                      </span>
+                      <span class="chevron">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                          <path d="M9 5l7 7-7 7"></path>
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                </each>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </show>
+
+    <!-- a workout -->
+    <show when="is_wdetail">
+      <div class="screen-foot">
+        <div style="width:150px">
+          <button type="button" @click="w.plan" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;font-size:15px" >Add to plan</button>
+        </div>
+        <div style="flex:1"><button type="button" @click="startW" class="button-main" >Start workout</button></div>
+      </div>
+    </show>
+
+    <!-- doing a workout -->
+    <show when="is_play">
+      <div data-scroll class="screen-full">
+        <div :style="position:relative;background:{{ cur.bg }};height:384px;flex:none;overflow:hidden;border-radius:0 0 28px 28px">
+          <show when="showD">
+            <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center">
+              <svg role="img" aria-label="Looping demo of the move" width="364" height="254" viewBox="0 -44 390 272" style="display:block">
+                <each of="cur.fig" as="q">
+                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </each>
+              </svg>
+            </div>
+            <button type="button" @click="flipPlay" :style="position:absolute;right:20px;bottom:16px;width:44px;height:44px;border:0;padding:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};display:flex;align-items:center;justify-content:center;cursor:pointer" aria-label="Play or pause the demo">
+              <show when="playing">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8.5 6v12M15.5 6v12"></path>
+                </svg>
+              </show>
+              <show when="paused">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8 5.500v13l10.5-6.500z"></path>
+                </svg>
+              </show>
+            </button>
+          </show>
+          <show when="showM">
+            <div style="position:absolute;left:0;right:0;bottom:12px">
+              <div style="display:flex;justify-content:space-evenly">
+                <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="116" height="226" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="pmap.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+                <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="116" height="226" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="pmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+              </div>
+            </div>
+          </show>
+          <div style="position:absolute;left:20px;right:20px;top:20px;display:flex;align-items:center;gap:12px">
+            <button type="button" @click="leave" class="round-card" aria-label="Leave workout">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+            <div style="flex:1;display:flex;gap:5px">
+              <each of="bars" as="x"><div :style="flex:1;height:7px;border-radius:4px;background:{{ x.bg }}"></div></each>
+            </div>
+            <span :style="font-size:15px;font-weight:800;color:{{ cur.ink }}">{{ pos }}</span>
+          </div>
+          <div style="position:absolute;right:20px;top:72px">
+            <button type="button" @click="flipM" :style="display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-pressed="{{ showM }}"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3a2.2 2.2 0 1 0 .1 0M5 10h14M12 9.500v5M12 14.500l-3.5 7M12 14.500l3.5 7"></path></svg>{{ musT }}</button>
+          </div>
+        </div>
+        <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <div>
+            <show when="cur.part"><div :style="font-size:15px;font-weight:700;color:{{ cur.ink }};margin-bottom:2px">{{ cur.part }}</div></show>
+            <h1 class="h1">{{ cur.n }}</h1>
+            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--ink2);margin-top:8px">
+              <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ cur.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ cur.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ cur.l3 }}"></rect></svg>{{ cur.lv }}</span>
+              <span>{{ cur.gt }}</span>
+            </div>
+            <div style="margin-top:10px">
+              <span style="display:flex;flex-wrap:wrap;gap:5px">
+                <each of="cur.tags" as="g">
+                  <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                </each>
+              </span>
+            </div>
+          </div>
+          <show when="sore">
+            <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
+              <div style="font-weight:700;color:var(--pink-ink)">{{ soreT }}</div>
+              <show when="hasAlt">
+                <button type="button" @click="altGo" style="min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >{{ altT }}</button>
+              </show>
+            </section>
+          </show>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">How to do it</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">1</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s0 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">2</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s1 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">3</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s2 }}</span></span></span>
+                </div>
+              </div>
+            </div>
+            <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:700">Too hard?</b> {{ cur.e }}</p>
+          </section>
+          <show when="hasPick">
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Weight</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="pickList" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 18px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+          </show>
+          <show when="noPick"><button type="button" @click="go.gear" class="button-soft" >Add yours in Settings</button></show>
+          <show when="hasLast">
+            <div style="margin-bottom:-12px;color:var(--ink2);font-size:15px"><b style="color:var(--ink);font-weight:700">Last time:</b> {{ lastT }}</div>
+          </show>
+          <div class="list">
+            <div class="settle">
+              <each of="sets" as="x">
+                <div style="display:flex;align-items:center;gap:6px;min-height:66px;padding:0 12px 0 16px;border-bottom:1px solid var(--hair)">
+                  <span style="flex:1;font-size:17px;font-weight:700">{{ x.t }}</span>
+                  <button type="button" @click="x.less" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none" aria-label="Fewer">−</button>
+                  <span style="width:66px;text-align:center;line-height:1.1">
+                    <span style="display:block;font-size:24px;font-weight:800">{{ x.r }}</span>
+                    <span style="font-size:13px;color:var(--ink2)">{{ cur.u }}</span>
+                  </span>
+                  <button type="button" @click="x.more" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none" aria-label="More">+</button>
+                  <button type="button" @click="x.tick" :style="width:46px;height:46px;flex:none;box-sizing:border-box;margin-left:8px;border:2px solid var(--brand-line);border-radius:23px;background:{{ x.bg }};color:{{ x.fg }};display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer" aria-label="Set done" :aria-pressed="{{ x.d }}">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M5 13l4 4L19 7"></path>
+                    </svg>
+                  </button>
+                </div>
+              </each>
+            </div>
+          </div>
+          <section class="list">
+            <button type="button" @click="flipTips" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:62px;padding:0 16px 0 14px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" :aria-expanded="{{ tipsOn }}">
+              <span style="width:36px;height:36px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M5 13l4 4L19 7"></path>
+                </svg>
+              </span>
+              <span style="flex:1;font-size:17px;font-weight:700">3 tips for good form</span>
+              <span :style="color:var(--ink2);transform:{{ tipR }};transition:transform .2s">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="tipsOn">
+              <div class="settle">
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">1</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t0 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">2</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t1 }}</span></span></span>
+                </div>
+                <div class="row">
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">3</span></span>
+                  <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t2 }}</span></span></span>
+                </div>
+              </div>
+            </show>
+          </section>
+          <show when="hasLater">
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">Later</h2></div></div>
+              <div class="list">
+                <div class="settle">
+                  <each of="later" as="m">
+                    <button type="button" @click="m.open" class="row-button" >
+                      <span class="row-lead">
+                        <span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                          <svg aria-hidden="true" width="50" height="50" viewBox="46 0 264 264" style="display:block">
+                            <each of="m.fig" as="q">
+                              <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                            </each>
+                          </svg>
+                        </span>
+                      </span>
+                      <span class="row-text">
+                        <span class="row-middle">
+                          <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.n }}</span>
+                          <span class="sub">{{ m.d }}</span>
+                        </span>
+                        <span class="chevron">
+                          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                            <path d="M9 5l7 7-7 7"></path>
+                          </svg>
+                        </span>
+                      </span>
+                    </button>
+                  </each>
+                </div>
+              </div>
+            </section>
+          </show>
+          <a :href="{{ cur.yt }}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>Watch real people on YouTube</a>
+        </div>
+      </div>
+    </show>
+
+    <!-- doing a workout -->
+    <show when="is_play">
+      <div class="screen-foot">
+        <button type="button" @click="restOpen" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;width:120px;background:{{ restB }};color:{{ restC }}" aria-label="Rest timer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ restT }}</button>
+        <div style="flex:1"><button type="button" @click="nextTap" class="button-main" >{{ nextT }}</button></div>
+      </div>
+    </show>
+
+    <!-- workout done -->
+    <show when="is_done">
+      <div data-scroll class="screen-full">
+        <section style="background:var(--butter);border-radius:0 0 28px 28px;padding:34px 20px 26px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;flex:none">
+          <show when="hasWon">
+            <svg aria-hidden="true" width="150" height="180" viewBox="0 0 80 96" class="ic">
+              <path d="M24 54L14 91L25.5 86L33 95L43 60Z" :fill="{{ won.rb }}"></path>
+              <path d="M56 54L66 91L54.5 86L47 95L37 60Z" :fill="{{ won.rb }}" fill-opacity=".72"></path>
+              <path :d="{{ won.sh }}" :fill="{{ won.rim }}" :stroke="{{ won.rim2 }}" stroke-width="2.5" stroke-linejoin="round"></path>
+              <g transform="translate(9.6 9.120) scale(.76)">
+                <path :d="{{ won.sh }}" :fill="{{ won.inn }}" :stroke="{{ won.rim2 }}" stroke-width="2" stroke-linejoin="round"></path>
+              </g>
+              <show when="won.hasG">
+                <g transform="translate(26 24) scale(1.170)">
+                  <path :d="{{ won.g }}" fill="none" :stroke="{{ won.gc }}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path>
+                </g>
+              </show>
+              <show when="won.hasN">
+                <text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ won.fs }}" :fill="{{ won.gc }}">{{ won.num }}</text>
+              </show>
+            </svg>
+          </show>
+          <show when="noWon">
+            <div style="width:112px;height:112px;border-radius:56px;background:var(--butter-ink);color:var(--butter);display:flex;align-items:center;justify-content:center">
+              <svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+          </show>
+          <div>
+            <h1 class="h1-big">Workout done!</h1>
+            <p style="margin:8px 0 0;font-size:17px;color:var(--butter-ink)">{{ dMin }}<show when="hasWon"><br>You earned the {{ won.t }} badge.</show></p>
+          </div>
+        </section>
+        <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">What you worked</h2></div></div>
+            <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:18px 8px 14px">
+              <div style="display:flex;justify-content:space-evenly">
+                <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="140" height="272" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="dmap.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+                <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="140" height="272" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="dmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+              </div>
+            </div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">How did that feel?</h2></div></div>
+            <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
+              <each of="feel" as="o">
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              </each>
+            </div>
+          </section>
+        </div>
+      </div>
+    </show>
+
+    <!-- workout done -->
+    <show when="is_done"><div class="screen-foot"><button type="button" @click="go.data" class="button-main" >See my progress</button></div></show>
+
+    <!-- my workout -->
+    <show when="is_build">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">My workout</h1>
+        </div>
+        <div>
+          <label for="nm" style="display:block;margin:0 0 8px;font-size:20px;font-weight:800">Name it</label>
+          <input id="nm" type="text" placeholder="My workout" maxlength="40" :value="{{ bName }}" @input="bType" style="width:100%;height:54px;box-sizing:border-box;padding:0 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);border-radius:16px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:600">
+        </div>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Moves</h2></div></div>
+          <div class="list">
+            <div class="settle">
+              <each of="bRows" as="r">
+                <div class="row">
+                  <span class="row-lead">
+                    <span :style="width:52px;height:52px;flex:none;border-radius:14px;background:{{ r.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                      <svg aria-hidden="true" width="48" height="48" viewBox="46 0 264 264" style="display:block">
+                        <each of="r.fig" as="q">
+                          <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                        </each>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ r.n }}</span>
+                      <span class="sub">3 sets, {{ r.d }}</span>
+                    </span>
+                    <button type="button" @click="r.rest" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:0;border-radius:14px;background:var(--butter);color:var(--butter-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none" :aria-label="Rest after {{ r.n }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ r.rs }}</button>
+                    <button type="button" @click="r.cut" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink2)" :aria-label="Remove {{ r.n }}">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M6 6l12 12M18 6L6 18"></path>
+                      </svg>
+                    </button>
+                  </span>
+                </div>
+              </each>
+              <button type="button" @click="pickMoves" class="row-button" >
+                <span class="row-lead">
+                  <span style="width:52px;display:flex;justify-content:center;color:var(--brand-ink)">
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="row-text"><span class="row-middle"><span style="font-weight:700;color:var(--brand-ink)">Add from the library</span></span></span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </show>
+
+    <!-- my workout -->
+    <show when="is_build"><div class="screen-foot"><button type="button" @click="bSave" class="button-main" >Save my workout</button></div></show>
+
+    <!-- my program -->
+    <show when="is_myp">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">My program</h1>
+        </div>
+        <section style="display:flex;flex-direction:column;gap:8px;flex:none">
+          <div class="section-head"><div><h2 class="h2">Name it</h2></div></div>
+          <div style="display:flex;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);--fill:var(--card)">
+            <input id="pn" type="text" inputmode="text" aria-label="Program name" placeholder="My program" :value="{{ mpN }}" @input="mpType" class="field">
+          </div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">How many weeks?</h2></div></div>
+          <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">
+            <each of="mpWk" as="o">
+              <button type="button" @click="o.pick" :style="height:52px;border:0;padding:0;border-radius:14px;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+            </each>
+          </div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Your week</h2></div></div>
+          <div class="list">
+            <div class="settle">
+              <each of="mpDays" as="m">
+                <button type="button" @click="m.open" class="row-button" >
+                  <span class="row-lead"><span style="width:40px;font-size:15px;font-weight:800;color:var(--ink2)">{{ m.a }}</span></span>
+                  <span class="row-text-small">
+                    <span class="row-middle"><span :style="font-size:17px;font-weight:700;color:{{ m.c }}">{{ m.t }}</span></span>
+                    <span :style="color:{{ m.c }};display:flex">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </each>
+            </div>
+          </div>
+        </section>
+      </div>
+    </show>
+
+    <!-- my program -->
+    <show when="is_myp"><div class="screen-foot"><button type="button" @click="mpSave" class="button-main" >{{ mpGo }}</button></div></show>
+
+    <!-- paste from Apple Health -->
+    <show when="is_health">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Apple Health</h1>
+        </div>
+        <p style="margin:-10px 0 0;font-size:17px;line-height:1.4;color:var(--ink2)">Copy your workouts, paste them here, then check the list.</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <textarea id="hp" aria-label="Workouts copied from Apple Health" placeholder="Paste here" @input="hpType" :value="{{ hp }}" style="width:100%;height:168px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;line-height:1.5;resize:none">{{ hp }}</textarea>
+          <button type="button" @click="hpPaste" class="button-soft" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 4h6v3H9zM8 5.500H5.500V21h13V5.500H16"></path></svg>Paste</button>
+        </div>
+        <show when="hAny">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Found</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <each of="hRows" as="m">
+                  <div class="row">
+                    <span class="row-lead">
+                      <span :style="width:44px;height:44px;border-radius:14px;background:{{ m.b }};color:{{ m.c }};display:flex;align-items:center;justify-content:center">
+                        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path :d="{{ m.d }}"></path>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="row-text">
+                      <span class="row-middle">
+                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.n }}</span>
+                        <span class="sub">{{ m.sub }}</span>
+                      </span>
+                      <span style="color:var(--mint-ink)">
+                        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                          <path d="M5 13l4 4L19 7"></path>
+                        </svg>
+                      </span>
+                    </span>
+                  </div>
+                </each>
+              </div>
+            </div>
+          </section>
+        </show>
+        <show when="hBad"><p style="margin:0;color:var(--ink2)">I can’t find a workout in that yet. Each one needs a type and a time.</p></show>
+      </div>
+    </show>
+
+    <!-- paste from Apple Health -->
+    <show when="is_health"><div class="screen-foot"><button type="button" @click="hAdd" class="button-main" >{{ hBtn }}</button></div></show>
+
+    <!-- data -->
+    <show when="is_data">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:24px 20px calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+        <div><h1 class="h1-big">{{ total }}</h1></div>
+        <section style="background:var(--sky);border-radius:28px;padding:20px 14px 16px;display:flex;flex-direction:column;gap:16px;flex:none">
+          <h2 style="margin:0 6px;font-size:20px;font-weight:800">Your muscles</h2>
+          <div style="--fill:var(--tint-plus);--seg-on:var(--sky-ink)">
+            <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
+              <each of="spans" as="o">
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              </each>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-evenly">
+            <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="156" height="302" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="map.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+            <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="156" height="302" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="map.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+          </div>
+        </section>
+        <show when="hasTops">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Most worked</h2></div></div>
+            <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 16px;display:flex;flex-direction:column;gap:13px">
+              <each of="tops" as="m">
+                <div style="display:grid;grid-template-columns:104px minmax(0,1fr) 62px;align-items:center;gap:10px;font-size:15px">
+                  <span style="font-weight:700">{{ m.n }}</span>
+                  <span style="height:8px;border-radius:4px;background:var(--fill);overflow:hidden">
+                    <span :style="display:block;height:8px;border-radius:4px;background:#e5383b;width:{{ m.w }}"></span>
+                  </span>
+                  <span style="text-align:right;color:var(--ink2)">{{ m.v }}</span>
+                </div>
+              </each>
+            </div>
+            <show when="hasLow">
+              <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:700">Haven’t had a turn:</b> {{ lowT }}</p>
+            </show>
+          </section>
+        </show>
+        <section class="section">
+          <div class="section-head">
+            <div><h2 class="h2">{{ monthT }}</h2></div>
+            <div style="display:flex;align-items:center;margin:-10px -8px -10px 0">
+              <span style="display:flex;align-items:center;gap:4px;margin-right:4px;font-size:15px;font-weight:700;color:var(--pink-ink)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</span>
+              <button type="button" @click="mPrev" :style="width:44px;height:44px;border:0;padding:0;border-radius:22px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:{{ mPrevO }}" aria-label="Month before">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M15 5l-7 7 7 7"></path>
+                </svg>
+              </button>
+              <button type="button" @click="mNext" :style="width:44px;height:44px;border:0;padding:0;border-radius:22px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:{{ mNextO }}" aria-label="Month after">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 8px 14px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 0">
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">M</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">T</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">W</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">T</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">F</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">S</div>
+            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">S</div>
+            <each of="cal" as="d">
+              <div style="display:flex;justify-content:center">
+                <show when="d.plain">
+                  <div :style="width:34px;height:34px;box-sizing:border-box;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink2);box-shadow:{{ d.ring }}">{{ d.t }}</div>
+                </show>
+                <show when="d.open">
+                  <button type="button" @click="d.open" :style="width:44px;height:44px;margin:-5px;border:5px solid transparent;background-clip:padding-box;padding:0;border-radius:22px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;background-color:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}">{{ d.t }}</button>
+                </show>
+              </div>
+            </each>
+          </div>
+          <show when="hasLegend">
+            <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2)">
+              <each of="legend" as="k">
+                <span style="display:flex;align-items:center;gap:6px"><span :style="width:12px;height:12px;border-radius:6px;background:{{ k.b }};box-shadow:inset 0 0 0 1.500px {{ k.c }}"></span>{{ k.t }}</span>
+              </each>
+            </div>
+          </show>
+        </section>
+        <show when="hasChart">
+          <section class="section">
+            <div class="section-head">
+              <div><h2 class="h2">{{ chart.t }}</h2><div style="font-size:15px;color:var(--ink2);margin-top:2px">{{ chart.s }}</div></div>
+            </div>
+            <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px">
+              <div style="display:flex;align-items:flex-end;gap:7px;height:134px">
+                <each of="chart.bars" as="m">
+                  <div style="flex:1;max-width:60px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:15px;font-weight:800;white-space:nowrap">{{ m.v }}<div :style="width:100%;height:{{ m.h }};border-radius:7px;background:{{ m.b }}"></div></div>
+                </each>
+              </div>
+            </div>
+            <show when="chart.more">
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="chart.moves" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </show>
+          </section>
+        </show>
+        <section class="list">
+          <button type="button" @click="go.badges" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:58px;padding:6px 14px 0 18px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" aria-label="See all badges">
+            <span style="flex:1;font-size:20px;font-weight:800">Badges</span>
+            <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ bgN }}</span>
+            <span style="color:var(--ink2)">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M9 5l7 7-7 7"></path>
+              </svg>
+            </span>
+          </button>
+          <div style="display:flex;padding:8px 8px 18px">
+            <each of="bgTop" as="m">
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:700;line-height:1.2;text-align:center"><svg aria-hidden="true" width="66" height="79" viewBox="0 0 80 96" class="ic"><path d="M24 54L14 91L25.5 86L33 95L43 60Z" :fill="{{ m.rb }}"></path><path d="M56 54L66 91L54.5 86L47 95L37 60Z" :fill="{{ m.rb }}" fill-opacity=".72"></path><path :d="{{ m.sh }}" :fill="{{ m.rim }}" :stroke="{{ m.rim2 }}" stroke-width="2.5" stroke-linejoin="round"></path><g transform="translate(9.6 9.120) scale(.76)"><path :d="{{ m.sh }}" :fill="{{ m.inn }}" :stroke="{{ m.rim2 }}" stroke-width="2" stroke-linejoin="round"></path></g><show when="m.hasG"><g transform="translate(26 24) scale(1.170)"><path :d="{{ m.g }}" fill="none" :stroke="{{ m.gc }}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></g></show><show when="m.hasN"><text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ m.fs }}" :fill="{{ m.gc }}">{{ m.num }}</text></show></svg>{{ m.t }}</div>
+            </each>
+          </div>
+        </section>
+      </div>
+    </show>
+
+    <!-- data -->
+    <show when="is_data">
+      <nav aria-label="Main" class="tabbar">
+        <button type="button" @click="go.home" class="tab" aria-label="Home">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.plan" class="tab" aria-label="Plan">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <rect x="4" y="5" width="16" height="16" rx="3"></rect>
+            <path d="M4 10h16M8 3v4M16 3v4"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.log" class="tab-plus" aria-label="Log a workout">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.lib" class="tab" aria-label="Library">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M8 12h8M6.5 6.500v11M17.5 6.500v11M3.5 9v6M20.5 9v6"></path>
+          </svg>
+        </button>
+        <button type="button" @click="go.data" class="tab-open" aria-label="Data" aria-current="page">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M5 20V10M12 20V4M19 20v-7"></path>
+          </svg>
+          <span>Data</span>
+        </button>
+      </nav>
+    </show>
+
+    <!-- badges -->
+    <show when="is_badges">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Badges</h1>
+        </div>
+        <p style="margin:-14px 0 0;color:var(--ink2);font-size:17px">{{ bgN }}</p>
+        <each of="bg" as="g">
+          <section class="section">
+            <div class="section-head">
+              <div><h2 class="h2">{{ g.t }}</h2></div>
+              <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ g.n }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+              <each of="g.rows" as="m">
+                <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:14px 8px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px">
+                  <svg aria-hidden="true" width="74" height="89" viewBox="0 0 80 96" class="ic">
+                    <path d="M24 54L14 91L25.5 86L33 95L43 60Z" :fill="{{ m.rb }}"></path>
+                    <path d="M56 54L66 91L54.5 86L47 95L37 60Z" :fill="{{ m.rb }}" fill-opacity=".72"></path>
+                    <path :d="{{ m.sh }}" :fill="{{ m.rim }}" :stroke="{{ m.rim2 }}" stroke-width="2.5" stroke-linejoin="round"></path>
+                    <g transform="translate(9.6 9.120) scale(.76)">
+                      <path :d="{{ m.sh }}" :fill="{{ m.inn }}" :stroke="{{ m.rim2 }}" stroke-width="2" stroke-linejoin="round"></path>
+                    </g>
+                    <show when="m.hasG">
+                      <g transform="translate(26 24) scale(1.170)">
+                        <path :d="{{ m.g }}" fill="none" :stroke="{{ m.gc }}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path>
+                      </g>
+                    </show>
+                    <show when="m.hasN">
+                      <text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ m.fs }}" :fill="{{ m.gc }}">{{ m.num }}</text>
+                    </show>
+                  </svg>
+                  <span :style="font-size:15px;font-weight:800;line-height:1.15;margin-top:6px;color:{{ m.tc }}">{{ m.t }}</span>
+                  <span style="font-size:13px;line-height:1.3;color:var(--ink2)">{{ m.d }}</span>
+                  <span :style="margin-top:auto;padding-top:6px;font-size:13px;font-weight:800;color:{{ m.gc }}">{{ m.p }}</span>
+                  <show when="m.locked">
+                    <span style="display:block;width:74px;height:5px;border-radius:3px;background:var(--fill);overflow:hidden">
+                      <span :style="display:block;height:5px;width:{{ m.pc }}%;background:var(--brand-line)"></span>
+                    </span>
+                  </show>
+                </div>
+              </each>
+            </div>
+          </section>
+        </each>
+      </div>
+    </show>
+
+    <!-- a program -->
+    <show when="is_prog">
+      <div data-scroll class="screen-full">
+        <section :style="background:{{ p.bg }};border-radius:0 0 28px 28px;padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;flex:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button type="button" @click="back" class="round-card" aria-label="Back">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M15 5l-7 7 7 7"></path>
+                </svg>
+              </button>
+              <show when="p.mine">
+                <button type="button" @click="p.edit" class="round-card" aria-label="Edit">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M4 20l1-4.5L16 4.5l3.5 3.500L8.5 19zM13.5 7l3.5 3.5"></path>
+                  </svg>
+                </button>
+                <button type="button" @click="p.cut" class="round-card" aria-label="Delete">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"></path>
+                  </svg>
+                </button>
+              </show>
+            </div>
+            <svg aria-hidden="true" width="190" height="190" viewBox="46 0 264 264" style="display:block">
+              <each of="p.fig" as="q">
+                <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+              </each>
+            </svg>
+          </div>
+          <h1 class="h1-big">{{ p.n }}</h1>
+          <p style="margin:0;font-size:17px;line-height:1.4">{{ p.b }}</p>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
+              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.wk }}</div>
+              <div style="font-size:14px;font-weight:700">weeks</div>
+            </div>
+            <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
+              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.dy }}</div>
+              <div style="font-size:14px;font-weight:700">days a week</div>
+            </div>
+            <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
+              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.lv }}</div>
+            </div>
+          </div>
+        </section>
+        <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <p style="margin:0;font-size:16px"><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Workouts in it</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <each of="pw" as="m">
+                  <button type="button" @click="m.open" class="row-button" >
+                    <span class="row-lead">
+                      <span :style="width:60px;height:60px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                        <svg aria-hidden="true" width="56" height="56" viewBox="46 0 264 264" style="display:block">
+                          <each of="m.fig" as="q">
+                            <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                          </each>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="row-text">
+                      <span class="row-middle">
+                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.n }}</span>
+                        <span class="sub">{{ m.sub }}</span>
+                      </span>
+                      <span class="chevron">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                          <path d="M9 5l7 7-7 7"></path>
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                </each>
+              </div>
+            </div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
+            <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:18px 8px 14px">
+              <div style="display:flex;justify-content:space-evenly">
+                <div class="body-side"><svg role="img" aria-label="Front of the body, redder where the work goes" width="140" height="272" viewBox="0 60 724 1400" style="display:block;max-width:100%"><each of="pmap2.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Front</div>
+                <div class="body-side"><svg role="img" aria-label="Back of the body, redder where the work goes" width="140" height="272" viewBox="724 60 724 1400" style="display:block;max-width:100%"><each of="pmap2.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>Back</div>
+              </div>
+            </div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Week by week</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <each of="pweeks" as="k">
+                  <button type="button" @click="k.tap" style="display:flex;align-items:center;width:100%;box-sizing:border-box;min-height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--hair);background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" :aria-expanded="{{ k.on }}">
+                    <span style="flex:1;font-size:17px;font-weight:700">Week {{ k.k }}</span>
+                    <span :style="color:var(--ink2);transform:{{ k.r }};transition:transform .2s">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </button>
+                  <show when="k.on">
+                    <each of="k.rows" as="m">
+                      <button type="button" @click="m.open" :style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:50px;padding:0 16px;border:0;border-bottom:1px solid var(--hair);background:{{ p.bg }};color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" >
+                        <span :style="width:40px;flex:none;font-size:15px;font-weight:800;color:{{ p.ink }}">{{ m.a }}</span>
+                        <span style="flex:1;min-width:0;font-size:16px;font-weight:700">{{ m.t }}</span>
+                        <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ m.min }}</span>
+                      </button>
+                    </each>
+                  </show>
+                </each>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </show>
+
+    <!-- a program -->
+    <show when="is_prog"><div class="screen-foot"><button type="button" @click="pGo" class="button-main" >{{ pBtn }}</button></div></show>
+
+    <!-- settings -->
+    <show when="is_settings">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+        <div class="title-bar">
+          <button type="button" @click="go.home" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Settings</h1>
+        </div>
+        <div class="list">
+          <div class="settle">
+            <button type="button" @click="go.themes" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--lilac);color:var(--lilac-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M12 3a9 9 0 1 0 0 18c2 0 1.5-2 1-3s.5-2.5 2-2.500h3c2 0 3-1.5 3-3.500a9 9 0 0 0-9-9M7.5 12h.1M10 7.800h.1M15 7.800h.1"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">Theme</span></span>
+                <span style="display:flex;flex:none">
+                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:0px;background:{{ th.c0 }}"></span>
+                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:-8px;background:{{ th.c1 }}"></span>
+                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:-8px;background:{{ th.c2 }}"></span>
+                </span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+            <button type="button" @click="go.gear" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--sky);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M6.5 7v10M17.5 7v10M3.5 9.500v5M20.5 9.500v5M6.5 12h11"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">My equipment</span></span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+            <button type="button" @click="go.me" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--mint);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">My plan</span></span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+            <button type="button" @click="go.qa" class="row-button" >
+              <span class="row-lead">
+                <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                </span>
+              </span>
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">Quick add menu</span></span>
+                <span class="chevron">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Workouts</h2></div></div>
+          <div class="list">
+            <div class="settle">
+              <div class="row">
+                <span class="row-lead">
+                  <span style="width:36px;height:36px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M12 8a4 4 0 1 0 .1 0M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="row-text">
+                  <span class="row-middle"><span style="font-size:17px;font-weight:700">Warm-up and cool-down</span></span>
+                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up and cool-down">
+                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
+                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                    </span>
+                  </button>
+                </span>
+              </div>
+              <div class="row">
+                <span class="row-lead">
+                  <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M8 5.500v13l10.5-6.500z"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="row-text">
+                  <span class="row-middle"><span style="font-size:17px;font-weight:700">Play demos on their own</span></span>
+                  <button type="button" @click="flipAuto" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Play demos on their own">
+                    <span :style="display:flex;justify-content:{{ autoSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ autoBg }}">
+                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                    </span>
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <show when="canSave">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Backup</h2></div></div>
+            <div class="list">
+              <div class="settle">
+                <button type="button" @click="backup" class="row-button" >
+                  <span class="row-lead">
+                    <span style="width:36px;height:36px;border-radius:11px;background:var(--sky);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M12 4v11M7.5 10.500L12 15l4.5-4.500M4.5 19.500h15"></path>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Save a backup</span>
+                      <span class="sub">{{ backupT }}</span>
+                    </span>
+                    <span class="chevron">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+                <button type="button" @click="restore" class="row-button" >
+                  <span class="row-lead">
+                    <span style="width:36px;height:36px;border-radius:11px;background:var(--mint);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M12 15V4M7.5 8.500L12 4l4.5 4.500M4.5 19.500h15"></path>
+                      </svg>
+                    </span>
+                  </span>
+                  <span class="row-text">
+                    <span class="row-middle"><span style="font-size:17px;font-weight:700">Restore a backup</span></span>
+                    <span class="chevron">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M9 5l7 7-7 7"></path>
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </show>
+        <p style="margin:0;font-size:13px;color:var(--ink2)">Muscle map drawings by react-native-body-highlighter, © 2022 ELABBASSI Hicham, MIT License</p>
+      </div>
+    </show>
+
+    <!-- my plan: the setup answers -->
+    <show when="is_me">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">My plan</h1>
+        </div>
+        <each of="me" as="x">
+          <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+            <div class="section-head"><div><h2 class="h2">{{ x.t }}</h2></div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <each of="x.opts" as="o">
+                <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              </each>
+            </div>
+          </section>
+        </each>
+        <button type="button" @click="fitProgs" class="button-soft" >See programs for this</button>
+      </div>
+    </show>
+
+    <!-- my equipment -->
+    <show when="is_gear">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex:none">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <div style="width:132px">
+            <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
+              <each of="units" as="o">
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              </each>
+            </div>
+          </div>
+        </div>
+        <h1 class="h1">My equipment</h1>
+        <div class="section">
+          <section style="background:var(--sky);border-radius:26px;flex:none;overflow:hidden">
+            <button type="button" @click="eq.db.tap" class="shelf-head" :aria-expanded="{{ eq.db.on }}">
+              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8 12h8M6.5 7v10M17.5 7v10M3.5 9.500v5M20.5 9.500v5"></path>
+                </svg>
+              </span>
+              <span style="flex:1;min-width:0">
+                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Dumbbells</span>
+                <span style="display:block;font-size:15px;color:var(--sky-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.db.s }}</span>
+              </span>
+              <span :style="color:var(--sky-ink);transform:{{ eq.db.r }};transition:transform .2s">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="eq.db.on">
+              <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+                  <each of="dbC" as="o">
+                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    </button>
+                  </each>
+                </div>
+                <div style="display:flex;gap:8px;--fill:var(--tint-plus)">
+                  <input id="ndb" type="text" inputmode="decimal" aria-label="Dumbbell weight" placeholder="Other weight" :value="{{ nDb }}" @input="tDb" class="field">
+                  <button type="button" @click="addDb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none;background:var(--tint-plus);color:var(--ink)" >Add</button>
+                </div>
+              </div>
+            </show>
+          </section>
+          <section style="background:var(--mint);border-radius:26px;flex:none;overflow:hidden">
+            <button type="button" @click="eq.kb.tap" class="shelf-head" :aria-expanded="{{ eq.kb.on }}">
+              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M8.5 10C7 3 17 3 15.5 10M12 9a6 6 0 1 0 .1 0"></path>
+                </svg>
+              </span>
+              <span style="flex:1;min-width:0">
+                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Kettlebells</span>
+                <span style="display:block;font-size:15px;color:var(--mint-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.kb.s }}</span>
+              </span>
+              <span :style="color:var(--mint-ink);transform:{{ eq.kb.r }};transition:transform .2s">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="eq.kb.on">
+              <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+                  <each of="kbC" as="o">
+                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    </button>
+                  </each>
+                </div>
+                <div style="display:flex;gap:8px;--fill:var(--tint-plus)">
+                  <input id="nkb" type="text" inputmode="decimal" aria-label="Kettlebell weight" placeholder="Other weight" :value="{{ nKb }}" @input="tKb" class="field">
+                  <button type="button" @click="addKb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none;background:var(--tint-plus);color:var(--ink)" >Add</button>
+                </div>
+              </div>
+            </show>
+          </section>
+          <section style="background:var(--pink);border-radius:26px;flex:none;overflow:hidden">
+            <button type="button" @click="eq.bd.tap" class="shelf-head" :aria-expanded="{{ eq.bd.on }}">
+              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M7 5c-5 3-5 11 0 14 3 2 7 2 10 0 5-3 5-11 0-14-3-2-7-2-10 0zM8 9c2 2 6 2 8 0"></path>
+                </svg>
+              </span>
+              <span style="flex:1;min-width:0">
+                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Resistance bands</span>
+                <span style="display:block;font-size:15px;color:var(--pink-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bd.s }}</span>
+              </span>
+              <span :style="color:var(--pink-ink);transform:{{ eq.bd.r }};transition:transform .2s">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="eq.bd.on">
+              <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+                  <each of="bdC" as="o">
+                    <button type="button" @click="o.pick" :style="height:78px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" style="display:block">
+                        <ellipse cx="17" cy="17" rx="12" ry="12" fill="none" stroke="currentColor" :stroke-width="{{ o.w }}"></ellipse>
+                      </svg>
+                      <span style="font-size:13px;line-height:1.1">{{ o.t }}</span>
+                    </button>
+                  </each>
+                </div>
+              </div>
+            </show>
+          </section>
+          <section style="background:var(--butter);border-radius:26px;flex:none;overflow:hidden">
+            <button type="button" @click="eq.bar.tap" class="shelf-head" :aria-expanded="{{ eq.bar.on }}">
+              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M1.5 12h21M5.5 6v12M8.5 8.500v7M18.5 6v12M15.5 8.500v7"></path>
+                </svg>
+              </span>
+              <span style="flex:1;min-width:0">
+                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Barbell</span>
+                <span style="display:block;font-size:15px;color:var(--butter-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bar.s }}</span>
+              </span>
+              <span :style="color:var(--butter-ink);transform:{{ eq.bar.r }};transition:transform .2s">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M9 5l7 7-7 7"></path>
+                </svg>
+              </span>
+            </button>
+            <show when="eq.bar.on">
+              <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
+                <div style="font-size:15px;font-weight:700;color:var(--butter-ink);margin-bottom:-4px">Bar</div>
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+                  <each of="barC" as="o">
+                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    </button>
+                  </each>
+                </div>
+                <show when="hasBar">
+                  <div style="font-size:15px;font-weight:700;color:var(--butter-ink);margin-bottom:-4px">Plates, in pairs</div>
+                  <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+                    <each of="plC" as="o">
+                      <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                        <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
+                        <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                      </button>
+                    </each>
+                  </div>
+                </show>
+              </div>
+            </show>
+          </section>
+        </div>
+        <div class="list">
+          <div class="settle">
+            <div class="row">
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">Bench</span></span>
+                <button type="button" @click="flipBench" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Bench">
+                  <span :style="display:flex;justify-content:{{ benchSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ benchBg }}">
+                    <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                  </span>
+                </button>
+              </span>
+            </div>
+            <div class="row">
+              <span class="row-text">
+                <span class="row-middle"><span style="font-size:17px;font-weight:700">Pull-up bar</span></span>
+                <button type="button" @click="flipPbar" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Pull-up bar">
+                  <span :style="display:flex;justify-content:{{ pbarSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ pbarBg }}">
+                    <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                  </span>
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <button type="button" @click="useMine" class="button-main" >Show what I can do with these</button>
+      </div>
+    </show>
+
+    <!-- themes -->
+    <show when="is_themes">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Theme</h1>
+        </div>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Light</h2></div></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <each of="light" as="t">
+              <button type="button" @click="t.pick" :style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;height:88px;padding:14px;border:0;border-radius:18px;background:{{ t.paper }};color:{{ t.ink }};box-shadow:0 0 0 {{ t.rw }}px {{ t.ring }};font-family:inherit;text-align:left;cursor:pointer" :aria-pressed="{{ t.on }}">
+                <span style="display:flex;justify-content:space-between;align-items:center;min-height:26px">
+                  <span style="display:flex;flex:none">
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:0px;background:{{ t.c0 }}"></span>
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:-8px;background:{{ t.c1 }}"></span>
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:-8px;background:{{ t.c2 }}"></span>
+                  </span>
+                  <show when="t.on">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M5 13l4 4L19 7"></path>
+                    </svg>
+                  </show>
+                </span>
+                <span style="font-size:15px;font-weight:700;line-height:1.2">{{ t.name }}</span>
+              </button>
+            </each>
+          </div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Dark</h2></div></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <each of="darkT" as="t">
+              <button type="button" @click="t.pick" :style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;height:88px;padding:14px;border:0;border-radius:18px;background:{{ t.paper }};color:{{ t.ink }};box-shadow:0 0 0 {{ t.rw }}px {{ t.ring }};font-family:inherit;text-align:left;cursor:pointer" :aria-pressed="{{ t.on }}">
+                <span style="display:flex;justify-content:space-between;align-items:center;min-height:26px">
+                  <span style="display:flex;flex:none">
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:0px;background:{{ t.c0 }}"></span>
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:-8px;background:{{ t.c1 }}"></span>
+                    <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid {{ t.paper }};margin-left:-8px;background:{{ t.c2 }}"></span>
+                  </span>
+                  <show when="t.on">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M5 13l4 4L19 7"></path>
+                    </svg>
+                  </show>
+                </span>
+                <span style="font-size:15px;font-weight:700;line-height:1.2">{{ t.name }}</span>
+              </button>
+            </each>
+          </div>
+        </section>
+      </div>
+    </show>
+
+    <!-- quick add menu -->
+    <show when="qmMenu">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="qmX" aria-label="Close" class="dim"></button>
+        <div role="dialog" aria-label="Log a workout" style="position:relative;margin:0 auto calc(90px + env(safe-area-inset-bottom));width:350px;max-width:calc(100% - 32px);max-height:calc(100% - 106px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px;border-radius:28px;background:var(--card);box-shadow:0 2px 6px rgba(42,31,77,.08),0 14px 36px rgba(42,31,77,.16)">
+          <button type="button" @click="go.build" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer" >
+            <span style="flex:1">My workout</span>
+            <span style="width:46px;height:46px;border-radius:23px;background:var(--fill);display:flex;align-items:center;justify-content:center">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M8 12h8M6.5 6.500v11M17.5 6.500v11M3.5 9v6M20.5 9v6"></path>
+              </svg>
+            </span>
+          </button>
+          <div style="height:1px;margin:0 8px 0 12px;background:var(--hair)"></div>
+          <button type="button" @click="go.health" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer" >
+            <span style="flex:1">Apple Health</span>
+            <span style="width:46px;height:46px;border-radius:23px;background:var(--fill);display:flex;align-items:center;justify-content:center">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M12 20C5 15 3 11.5 3 8.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.500C21 11.5 19 15 12 20Z"></path>
+              </svg>
+            </span>
+          </button>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">
+            <each of="kinds" as="k">
+              <button type="button" @click="k.pick" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:88px;padding:0;border:0;border-radius:20px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" ><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ k.d }}"></path></svg>{{ k.t }}</button>
+            </each>
+          </div>
+          <button type="button" @click="startToday" style="display:flex;align-items:center;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 10px 10px 18px;border:0;border-radius:24px;background:var(--brand);color:var(--on-brand);font-family:inherit;text-align:left;cursor:pointer" >
+            <span style="flex:1">
+              <span style="display:block;font-size:18px;font-weight:800;line-height:1.25">Start workout</span>
+              <span style="display:block;font-size:14px;font-weight:600;opacity:.88">{{ todayN }}, {{ tmT }}</span>
+            </span>
+            <span style="width:52px;height:52px;border-radius:26px;background:var(--on-brand);color:var(--brand);display:flex;align-items:center;justify-content:center">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M8 5.500v13l10.5-6.500z"></path>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </show>
+
+    <!-- log time -->
+    <show when="qmKind">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="qmX" aria-label="Close" class="dim"></button>
+        <div role="dialog" aria-label="Log time" style="position:relative;margin:0 auto calc(90px + env(safe-area-inset-bottom));width:350px;max-width:calc(100% - 32px);max-height:calc(100% - 106px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px;border-radius:28px;background:var(--card);box-shadow:0 2px 6px rgba(42,31,77,.08),0 14px 36px rgba(42,31,77,.16);padding:14px 14px 14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <button type="button" @click="qmBack" class="round-button" aria-label="Back">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M15 5l-7 7 7 7"></path>
+              </svg>
+            </button>
+            <span style="display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ kd.d }}"></path></svg>{{ kd.t }}</span>
+            <button type="button" @click="qmX" class="round-button" aria-label="Close">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div aria-live="polite" style="text-align:center;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:26px 0 22px">{{ lmT }}</div>
+          <div style="position:relative;height:58px">
+            <div style="position:absolute;left:14px;right:14px;top:8px;height:22px">
+              <each of="lticks" as="k">
+                <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ k.l }}</span>
+              </each>
+              <span :style="position:absolute;left:{{ lmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--card)"></span>
+            </div>
+            <input class="rl" type="range" min="5" max="120" step="5" :value="{{ lm }}" @input="setLm" aria-label="How long it took, in minutes" style="position:absolute;left:0;top:0px;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
+          </div>
+          <div style="margin-top:14px"><button type="button" @click="logSave" class="button-main" >Save</button></div>
+        </div>
+      </div>
+    </show>
+
+    <!-- rest timer -->
+    <show when="rsOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="rsX" aria-label="Close" class="dim"></button>
+        <div role="dialog" aria-label="Rest timer" style="position:relative;background:var(--card);border-radius:28px 28px 0 0;padding:20px 20px max(28px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <button type="button" @click="chFlip" class="round-button" aria-label="Chime near the end" :aria-pressed="{{ chOn }}">
+              <show when="chOn">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.5 2h-15zM10 21h4"></path>
+                </svg>
+              </show>
+              <show when="chOff">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                  <path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.5 2h-15zM10 21h4M4 4l16 16"></path>
+                </svg>
+              </show>
+            </button>
+            <div style="text-align:center">
+              <div style="font-size:20px;font-weight:800;line-height:1.2">Rest</div>
+              <div style="font-size:15px;color:var(--ink2)">{{ rsN }}</div>
+            </div>
+            <button type="button" @click="rsX" class="round-button" aria-label="Close">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div style="position:relative;width:208px;height:208px;margin:4px auto 6px">
+            <svg aria-hidden="true" width="208" height="208" viewBox="0 0 208 208" style="display:block;transform:rotate(-90deg)">
+              <circle cx="104" cy="104" r="94" fill="none" stroke="var(--butter)" stroke-width="16"></circle>
+              <circle cx="104" cy="104" r="94" fill="none" stroke="var(--butter-ink)" stroke-width="16" stroke-linecap="round" :stroke-dasharray="{{ rsDash }}"></circle>
+            </svg>
+            <div role="timer" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{ rsT }}</div>
+          </div>
+          <show when="rsSet">
+            <div style="position:relative;height:84px">
+              <div style="position:absolute;left:14px;right:14px;top:34px;height:22px">
+                <span :style="position:absolute;left:clamp(46px,{{ rsRec }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:700;line-height:1;color:var(--ink2)">Recommended</span>
+                <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" :style="position:absolute;left:{{ rsRec }};top:-17px;margin-left:-6px;display:block">
+                  <path d="M1 1h10L6 7Z" fill="var(--ink2)" stroke="var(--ink2)" stroke-width="1.5" stroke-linejoin="round"></path>
+                </svg>
+                <each of="rticks" as="k">
+                  <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ k.l }}</span>
+                </each>
+                <span :style="position:absolute;left:{{ rsX2 }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--card)"></span>
+              </div>
+              <input class="rl" type="range" min="15" max="240" step="15" :value="{{ rsV }}" @input="rsSetV" aria-label="Rest, in seconds" style="position:absolute;left:0;top:26px;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
+            </div>
+            <button type="button" @click="rsGo" class="button-main" >{{ rsGoT }}</button>
+          </show>
+          <show when="rsRun">
+            <div style="display:flex;gap:10px">
+              <div style="flex:1"><button type="button" @click="rsMore" class="button-soft" >+15 sec</button></div>
+              <div style="flex:1"><button type="button" @click="rsSkip" class="button-main" >Skip</button></div>
+            </div>
+          </show>
+        </div>
+      </div>
+    </show>
+
+    <!-- pick a workout, or a day -->
+    <show when="pkOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="pkX" aria-label="Close" class="dim"></button>
+        <div role="dialog" aria-label="Pick a workout" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:min(620px, calc(100% - 50px));box-sizing:border-box">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ pkT }}</h1>
+            <button type="button" @click="pkX" class="round-button" aria-label="Close">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div style="overflow-y:auto;scrollbar-width:none;padding:1px">
+            <div class="list">
+              <div class="settle">
+                <each of="pkRows" as="m">
+                  <button type="button" @click="m.pick" class="row-button" >
+                    <span class="row-text-small">
+                      <span class="row-middle"><span style="font-size:17px;font-weight:700">{{ m.t }}</span></span>
+                      <span style="font-size:15px;color:var(--ink2);flex:none">{{ m.s }}</span>
+                      <show when="m.on">
+                        <span style="color:var(--brand-ink)">
+                          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                            <path d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        </span>
+                      </show>
+                    </span>
+                  </button>
+                </each>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </show>
+
+    <!-- choose the quick add menu -->
+    <show when="is_qa">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px;">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;flex:none">
+          <div class="title-bar">
+            <button type="button" @click="back" class="round-button" aria-label="Back">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M15 5l-7 7 7 7"></path>
+              </svg>
+            </button>
+            <h1 class="h1">Quick add menu</h1>
+          </div>
+          <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ qaN }}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none">
+          <each of="qaL" as="k">
+            <button type="button" @click="k.pick" :style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100px;padding:0;border:0;border-radius:22px;background:{{ k.b }};color:{{ k.c }};opacity:{{ k.op }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-pressed="{{ k.on }}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ k.d }}"></path></svg>{{ k.t }}</button>
+          </each>
+        </div>
+      </div>
+    </show>
+
+    <!-- one day in the calendar -->
+    <show when="dayOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="dayX" aria-label="Close" class="dim"></button>
+        <div role="dialog" :aria-label="{{ dayT }}" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:min(620px, calc(100% - 50px));box-sizing:border-box">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ dayT }}</h1>
+            <button type="button" @click="dayX" class="round-button" aria-label="Close">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+              </svg>
+            </button>
+          </div>
+          <div style="overflow-y:auto;scrollbar-width:none;padding:1px">
+            <div class="list">
+              <div class="settle">
+                <each of="dayRows" as="m">
+                  <div style="display:flex;align-items:center;gap:8px;padding:12px 8px 12px 16px;border-bottom:1px solid var(--hair)">
+                    <div style="flex:1;min-width:0">
+                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.t }}</span>
+                      <span class="sub">{{ m.s }}</span>
+                      <each of="m.moves" as="x">
+                        <div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:14px">
+                          <span>{{ x.n }}</span>
+                          <span style="color:var(--ink2);text-align:right">{{ x.d }}</span>
+                        </div>
+                      </each>
+                    </div>
+                    <button type="button" @click="m.cut" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none;align-self:flex-start;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink2)" :aria-label="Delete {{ m.t }}">
+                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                        <path d="M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </each>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </show>
+
+    <!-- a question before something final -->
+    <show when="askOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="askX" aria-label="Close" class="dim"></button>
+        <div role="alertdialog" :aria-label="{{ askT }}" style="position:relative;background:var(--card);border-radius:28px 28px 0 0;padding:24px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:10px">
+          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15">{{ askT }}</h2>
+          <show when="askS"><p style="margin:0 0 4px;font-size:16px;line-height:1.4;color:var(--ink2)">{{ askS }}</p></show>
+          <each of="askB" as="x">
+            <show when="x.main"><button type="button" @click="x.go" class="button-main" >{{ x.t }}</button></show>
+            <show when="x.side"><button type="button" @click="x.go" class="button-soft" >{{ x.t }}</button></show>
+          </each>
+        </div>
+      </div>
+    </show>
+
+    <!-- short message -->
+    <show when="toast">
+      <div role="status" style="position:absolute;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none">
+        <span style="padding:12px 20px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:700;text-align:center">{{ toast }}</span>
+      </div>
+    </show>
+  </template>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

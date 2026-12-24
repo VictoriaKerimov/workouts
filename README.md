@@ -1,0 +1,39 @@
+# Workouts
+
+A workout app for your phone: it plans your week, shows you each move, keeps track of what you did and shows your progress. No account. Everything you save stays on your phone. It looks the same as Yum! and has the same 16 themes.
+
+## What it does
+
+- **Today's workout**, made to fit the time you have, your equipment and anything you want to go easy on, at home or at the gym.
+- **41 moves** with a looping demo, steps, tips and the muscles they work. **31 workouts** and **27 programs** of 3 to 12 weeks, plus your own.
+- **Doing a workout:** weights, reps, sets, and a rest timer with a chime near the end. Next time it suggests a little more, from what you did and how it felt.
+- **Progress:** a body that gets redder where you train, a calendar, a chart for each move, week streaks and 20 badges.
+- **Quick log** for walks, runs, classes and more, and workouts pasted from Apple Health.
+
+## Put it on your phone
+
+Open the app's page in Safari, tap **Share**, then **Add to Home Screen**. On Android, open it in Chrome and tap **Install**. After the first time it also works without internet.
+
+Your data lives on that one phone. Save a copy now and then with **Settings > Save a backup**.
+
+## How it works
+
+Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitHub Pages.
+
+| File | Job |
+| --- | --- |
+| `index.html` | Every screen |
+| `js/screens.js` | The values each screen shows |
+| `js/app.js` | What taps do, saving, the rest countdown |
+| `js/training.js` | The coach: moves, weights, rest, programs, the plan |
+| `js/history.js` | Muscles, streaks, records, badges |
+| `js/data.js` | The library of moves, workouts and programs |
+| `js/view.js` | Draws the screens |
+| `js/store.js` | Saving on the phone, and backups |
+| `css/themes.css` | The colours of each theme |
+
+Run it with `npm start` and open `http://localhost:8080`. Run the tests with `npm test`.
+
+## Credits
+
+Muscle drawings by [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), © 2022 ELABBASSI Hicham, MIT License (`LICENSE-BODY-ART.txt`). Nunito font, SIL Open Font License (`fonts/OFL.txt`).

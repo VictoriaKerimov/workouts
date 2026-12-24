@@ -1,0 +1,14 @@
+{
+  "name": "Workouts",
+  "short_name": "Workouts",
+  "description": "Plan and track your workouts.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#faf8ff",
+  "theme_color": "#faf8ff",
+  "icons": [
+    { "src": "img/app-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "img/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
