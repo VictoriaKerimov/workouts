@@ -329,7 +329,7 @@ const act = {
   /* Backup. A page shown inside another one can't save files. */
   canSaveFiles: window.self === window.top,
   async backup() {
-    const name = `workouts-backup-${dayKey()}.json`, file = new File([backupText(S, dayKey())], name, { type: 'application/json' });
+    const name = `yum-workouts-backup-${dayKey()}.json`, file = new File([backupText(S, dayKey())], name, { type: 'application/json' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) await navigator.share({ files: [file] });
       else {
@@ -344,7 +344,7 @@ const act = {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
     input.onchange = async () => {
       const data = readBackup(await input.files[0].text());
-      if (!data) { toast('That isn’t a Workouts backup'); return; }
+      if (!data) { toast('That isn’t a Yum! Workouts backup'); return; }
       const n = data.sessions.length;
       ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
     };

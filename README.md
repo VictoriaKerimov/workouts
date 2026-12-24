@@ -1,4 +1,4 @@
-# Workouts
+# Yum! - Workouts
 
 A workout app for your phone: it plans your week, shows you each move, keeps track of what you did and shows your progress. No account. Everything you save stays on your phone. It looks the same as Yum! and has the same 16 themes.
 

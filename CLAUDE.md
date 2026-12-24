@@ -1,5 +1,6 @@
-# Workouts
+# Yum! - Workouts
 
+- The app is called "Yum! - Workouts" ("Yum! Workouts" under the Home Screen icon). The repository and saved-data keys keep the short name `workouts`.
 - A home-screen web app, phone first: respect the safe areas, 44px taps, nothing that needs hover.
 - No build step and no libraries. Text people read is plain and short: no slogans, few explanations, no mascot.
 - It must match Yum! (repo `plate`): same themes, same floating bottom bar.
