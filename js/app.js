@@ -1,4 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
+import { editPlan, grow, isStale, makePlan } from './custom.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
 import { isPerfectWeek, newBadges } from './history.js';
@@ -21,6 +22,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
+  before: null, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
 };
 
@@ -118,12 +120,42 @@ const act = {
 
   /* Setup and My plan */
   answer(key, value) { keep({ [key]: key === 'days' ? +value : value, ...(key === 'where' ? { place: value === 'At the gym' ? 'Gym' : 'Home' } : {}) }); },
+  ask(question) { act.show({ question }); scrollTo(0); },
+  say: toast,
   finishSetup() {
-    keep(T.startProgram(S, T.suggestProgram(S), dayKey()));
-    keep({ ready: true });
+    S.custom = makePlan(S);
+    keep({ ...T.startProgram(S, S.custom.program.name, dayKey()), ready: true });
     U.trail = [];
     act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  },
+  /* The custom plan: made the first time, then made again from the new answers. The week it is in stays. */
+  customPlan() {
+    const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
+    if (isStale(S)) {
+      S.custom = makePlan(S);
+      if (mine) S.program = { ...S.program, name: S.custom.program.name };
+      S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
+      keep();
+    }
+    if (!mine) { act.startProgram(S.custom.program.name); return; }
+    act.go('plan', { ahead: 0 });
+    toast('Plan updated');
+  },
+  /* Trains more or fewer days than planned: change the plan, or leave it alone for four weeks. */
+  fitDays(days) {
+    if (days) { S.days = days; act.customPlan(); return; }
+    keep({ custom: { ...S.custom, asked: dayKey() } });
+  },
+  deleteCustom() {
+    ask(`Delete ${S.custom.program.name}?`, 'Your past workouts stay.', { text: 'Delete', run() {
+      const names = S.custom.workouts.map((w) => w.name);
+      if (S.program && S.program.name === S.custom.program.name) S.program = null;
+      S.changed = swapKeys(S.changed, (x) => names.includes(x) ? null : x);
+      S.liked = S.liked.filter((x) => !names.includes(x));
+      keep({ custom: null });
+      act.go('lib', { tab: 'Programs' });
+    } }, { text: 'Keep it' });
   },
   fitPrograms() { act.go('lib', { tab: 'Programs', words: '', filters: { ...NO_FILTERS, goal: [S.goal], gear: { 'At the gym': ['Gym'], 'At home': T.ownGear(S, 'Home').length > 1 ? ['No gear', 'Some equipment'] : ['No gear'] }[S.where] || [] } }); },
 
@@ -131,7 +163,7 @@ const act = {
   startProgram(name) {
     const start = () => { keep(T.startProgram(S, name, dayKey())); act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 }); };
     const old = S.program && T.programNamed(S, S.program.name), week = T.weekNumber(S, dayKey());
-    if (old && old.name !== name && week > 1 && week <= old.weeks) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
+    if (old && old.name !== name && week > 1 && week <= T.lastWeek(old)) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
     else start();
   },
   /* Swapping goes through the workouts there is gear for, and comes back round to the planned one. */
@@ -168,6 +200,15 @@ const act = {
     const name = freeName(U.draft.name.trim() || 'My workout', T.allWorkouts(S).map((w) => w.name), was);
     const workout = { name, type: 'My workout', minutes: T.guessMinutes(S, moves), color: 'lilac', about: 'Made by you.', moves, ...T.combined(moves.map(T.moveNamed)), mine: true };
     const rename = (x) => x === was ? name : x;
+    if (S.custom && S.custom.workouts.some((w) => w.name === was)) {
+      S.custom = editPlan(S, was, name, moves);
+      S.changed = swapKeys(S.changed, rename);
+      S.liked = S.liked.map(rename);
+      keep();
+      act.go('prog', { program: S.custom.program.name, week: 0, draft: emptyDraft() });
+      toast('Saved');
+      return;
+    }
     S.myWorkouts = [workout, ...S.myWorkouts.filter((w) => w.name !== was)];
     if (was) {
       S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: p.workouts.map(rename) }));
@@ -273,7 +314,9 @@ const act = {
     act.skipRest();
     S.run = null;
     U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: spent > run.minutes * 2 + 30 ? run.minutes : spent, moves, feel: 'Just right' }]);
+    U.before = S.custom;
     aimNext(S.sessions.find((s) => s.id === id));
+    growPlan(S.sessions.find((s) => s.id === id));
     keep();
     U.finished = id;
     U.trail = [];
@@ -284,6 +327,7 @@ const act = {
     const session = S.sessions.find((s) => s.id === U.finished);
     session.feel = feel;
     aimNext(session);
+    growPlan(session);
     keep();
   },
 
@@ -354,6 +398,13 @@ const act = {
 function withDays(program, on) {
   const days = Object.keys(on).map(Number).sort((a, b) => a - b), workouts = days.map((d) => on[d]);
   return days.length ? { ...program, days: days.length, on: days, workouts, ...T.combined(workouts.map((n) => T.workoutNamed(S, n)).filter(Boolean)) } : null;
+}
+/* Changes the custom plan after a workout. It always starts from the plan as it was before, so the answer to how it felt can change. */
+function growPlan(session) {
+  U.changes = [];
+  if (!U.before) return;
+  const { custom, changes } = grow(S, U.before, session);
+  S.custom = custom; U.changes = changes;
 }
 /* Sets what each move aims for next time. */
 function aimNext(session) {

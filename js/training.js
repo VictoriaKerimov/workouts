@@ -8,12 +8,14 @@ export const LEVELS = ['Easy', 'Medium', 'Hard'];
 export const GOALS = ['Get stronger', 'Build muscle', 'More energy', 'Stay healthy'];
 export const STYLES = ['Strength', 'Muscle building', 'Calisthenics', 'Pilates', 'Fat burning', 'High intensity', 'Low intensity'];
 export const HOW_OFTEN = ['Just starting', 'Now and then', 'Every week', 'Most days'];
+/* The saved answer is still one of HOW_OFTEN, from when setup asked that. Setup now asks about experience. */
+export const EXPERIENCE = { 'Just starting': 'New to working out', 'Now and then': 'Some experience', 'Every week': 'Experienced', 'Most days': 'Very experienced' };
 const GYM_GEAR = ['Barbell', 'Machine', 'Bench'];
 
 const BY_NAME = Object.fromEntries(MOVES.concat(OLD_MOVES).map((m) => [m.name, m]));
 export const moveNamed = (name) => BY_NAME[name];
-export const allWorkouts = (S) => S.myWorkouts.concat(WORKOUTS);
-export const allPrograms = (S) => S.myPrograms.concat(PROGRAMS);
+export const allWorkouts = (S) => S.myWorkouts.concat(S.custom ? S.custom.workouts : [], WORKOUTS);
+export const allPrograms = (S) => (S.custom ? [S.custom.program] : []).concat(S.myPrograms, PROGRAMS);
 export const workoutNamed = (S, name) => allWorkouts(S).find((w) => w.name === name);
 export const programNamed = (S, name) => allPrograms(S).concat(OLD_PROGRAMS).find((p) => p.name === name);
 
@@ -98,6 +100,7 @@ const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 
 /* A workout's moves with as many sets as fill its time. Past four sets a move adds little, so only very long workouts get five. */
 export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
   const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0);
+  if (workout.sets) return list.map((name, i) => ({ name, sets: (list.length === workout.moves.length ? workout.sets[i] : workout.sets[workout.moves.indexOf(name)]) || 3 }));
   return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round(workout.minutes / once))) }));
 }
 /* The moves for a day in the time there is: the planned workout as it is when it gets its own time. Otherwise its moves first, then full-body moves while there is time left. */
@@ -207,9 +210,11 @@ export function programWeek(program, week) {
 }
 /* Which week of their program a day falls in: 0 before it starts, more than its length once it is over. */
 export const weekNumber = (S, date) => S.program ? Math.max(0, weeksBetween(S.program.monday, date) + 1) : 0;
+/* The custom plan has no last week. */
+export const lastWeek = (program) => program.ongoing ? Infinity : program.weeks;
 export function programDay(S, date) {
   const program = S.program && programNamed(S, S.program.name), week = weekNumber(S, date);
-  if (!program || date < S.program.from || week < 1 || week > program.weeks) return '';
+  if (!program || date < S.program.from || week < 1 || week > lastWeek(program)) return '';
   const slot = programWeek(program, week).find((x) => x.day === weekday(date));
   return slot ? slot.workout : '';
 }

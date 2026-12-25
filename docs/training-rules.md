@@ -13,3 +13,15 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Lighter weeks** are left out: the case for them is coaches' opinion about athletes, not trials. [Consensus](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)
 - **No equipment means no towel either.** Rows use a door frame, and curls use the other hand to push down. In a small six-week study, curls with no weight grew the biceps about as much as heavy ones, but added less strength. [Counts 2016](https://egrove.olemiss.edu/etd/1305/)
 - **Splits**: programs are full body unless a split is asked for on purpose, marked `split: true`. A split one never works the same arm, chest, back or leg muscles two days in a row,* so its days can all be full effort.
+
+## The custom plan
+
+`js/custom.js` makes a plan from the setup answers and changes it after each workout. `tests/custom.test.js` checks the ones marked with *.
+
+- **The week**: 2 or 3 full body days, or 2 or 3 full days with a light day between them when there are 4 to 6. Full days are never back to back.* A light day has only Easy moves and lasts an hour at most.*
+- **Preferences**: every full day starts with legs, a push and a pull.* Chosen muscles come next and get an extra set. Chosen kinds of training decide what fills the rest.
+- **How hard**: moves go no higher than the lower of the chosen intensity and the experience.*
+- **Harder**: more reps first, then more weight, once the reps are above the target. [ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/) says 2 to 10 percent more once someone can do 1 or 2 reps too many; home weights jump more, so the app waits for 4. With no heavier weight, a harder move replaces it at one and a half times the reps.* That number is our own. Push-ups made easier or harder to match a bench press built about the same strength and muscle in eight weeks. [Kikuchi 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5812864)
+- **Easier**: two workouts in a row that felt too hard bring an easier move back.* Adjusting to how someone does works about as well as a fixed plan. [2022 review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534/)
+- **Few changes**: at most two moves after a workout,* because switching moves too often may slow progress. [2022 review of varying exercises](https://pubmed.ncbi.nlm.nih.gov/35438660/)
+- **Days**: after two full weeks of training more or fewer days than planned, Plan offers to match.*

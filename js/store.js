@@ -8,10 +8,10 @@ export const VERSION = 1;
 /* What a new person starts with. `run` is a workout in progress, so closing the app never loses it. */
 export const fresh = () => ({
   version: VERSION, ready: false,
-  goal: 'Get stronger', level: 'Just starting', where: 'At home', days: 3, care: [],
+  goal: 'Get stronger', level: 'Just starting', where: 'At home', days: 3, care: [], intensity: 'Medium', length: 0, focus: [], types: [],
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
   quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
-  minutes: null, program: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
+  minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 /* Fills in anything a saved copy from an older version doesn't have, and drops values of the wrong kind. */
@@ -29,6 +29,7 @@ export function tidy(saved) {
   S.changed = Object.fromEntries(Object.entries(S.changed).map(([date, name]) => [date, nowNamed(name)]));
   S.liked = S.liked.map(nowNamed);
   S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: (p.workouts || []).map(nowNamed) }));
+  if (S.custom && !(isObject(S.custom.program) && ['workouts', 'skip', 'reached', 'log'].every((key) => Array.isArray(S.custom[key])))) S.custom = null;
   S.version = VERSION;
   return S;
 }

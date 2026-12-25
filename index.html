@@ -45,7 +45,7 @@
 
     <!-- setup: one question a screen -->
     <show when="is_quiz">
-      <div :style="flex:1;min-height:0;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;background:{{ q.bg }}">
+      <div data-scroll :style="flex:1;min-height:0;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;background:{{ q.bg }}">
         <div style="display:flex;align-items:center;gap:14px">
           <button type="button" @click="qBack" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;background:var(--tint-plus)" aria-label="Back">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -70,6 +70,29 @@
             </button>
           </each>
         </div>
+        <show when="q.isLen">
+          <div>
+            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ q.len.t }}</div>
+            <div style="position:relative;height:70px;margin-top:10px">
+              <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
+                <each of="q.len.ticks" as="k">
+                  <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                </each>
+                <span :style="position:absolute;left:{{ q.len.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
+              </div>
+              <input class="rl" type="range" min="10" max="120" step="5" :value="{{ q.len.v }}" @input="q.len.set" aria-label="Workout length, in minutes" style="position:absolute;left:0;top:2px;width:100%;height:52px;margin:0;opacity:0;cursor:pointer">
+            </div>
+          </div>
+        </show>
+        <each of="q.groups" as="g">
+          <h2 style="margin:22px 0 10px;font-size:18px;font-weight:800">{{ g.t }}</h2>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+            <each of="g.rows" as="o">
+              <button type="button" @click="o.pick" :style="height:58px;padding:0 2px;border:0;border-radius:16px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;font-size:15px;line-height:1.15;cursor:pointer" :aria-pressed="{{ o.on }}">{{ o.t }}<span style="display:block;font-size:12px">{{ o.q }}</span></button>
+            </each>
+          </div>
+        </each>
         <div style="margin-top:auto;padding-top:20px">
           <button type="button" @click="qNext" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--brand);color:var(--on-brand);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;background:{{ q.ink }};color:{{ q.bg }}" >{{ q.next }}</button>
         </div>
@@ -276,13 +299,26 @@
                 </each>
               </svg>
             </div>
-            <div style="height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
-              <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
-            </div>
+            <show when="my.bar">
+              <div style="height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
+                <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
+              </div>
+            </show>
+            <show when="my.custom"><button type="button" @click="editPlan" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:{{ my.ink }};color:{{ my.bg }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Edit my plan</button></show>
             <button type="button" @click="toProgs" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Change program</button>
           </div>
         </show>
         <show when="noProg"><button type="button" @click="toProgs" class="button-soft" >Choose a program</button></show>
+        <show when="noCustom"><button type="button" @click="toMe" class="button-soft" >Make a custom plan</button></show>
+        <show when="offer">
+          <div style="background:var(--mint);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;flex:none">
+            <div style="font-size:17px;font-weight:700;line-height:1.35">{{ offerT }}</div>
+            <div style="display:flex;gap:10px">
+              <button type="button" @click="offerGo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--mint-ink);color:var(--mint);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >{{ offerYes }}</button>
+              <button type="button" @click="offerNo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--mint-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >Keep it</button>
+            </div>
+          </div>
+        </show>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none">
           <button type="button" @click="wPrev" :style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;opacity:{{ prevO }}" aria-label="Week before">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -573,6 +609,7 @@
           </div>
         </show>
         <show when="tabProgs">
+          <show when="offerPlan"><button type="button" @click="toMe" class="button-soft" >Make a custom plan</button></show>
           <each of="plist" as="p">
             <button type="button" @click="p.open" :style="display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:18px 12px 18px 18px;border:0;border-radius:24px;background:{{ p.bg }};color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;flex:none" >
               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
@@ -882,11 +919,13 @@
                   <path d="M4 20l1-4.5L16 4.5l3.5 3.500L8.5 19zM13.5 7l3.5 3.5"></path>
                 </svg>
               </button>
+              <show when="w.own">
               <button type="button" @click="w.cut" class="round-card" aria-label="Delete">
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"></path>
                 </svg>
               </button>
+              </show>
             </show>
           </div>
           <div>
@@ -1209,6 +1248,22 @@
               </each>
             </div>
           </section>
+          <show when="hasChanges">
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">Next time</h2></div></div>
+              <div class="list">
+                <div class="settle">
+                  <each of="changes" as="m">
+                    <button type="button" @click="m.open" class="row-button" >
+                      <span class="row-text">
+                        <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700">{{ m.to }}</span><span class="sub">Instead of {{ m.from }}</span></span>
+                      </span>
+                    </button>
+                  </each>
+                </div>
+              </div>
+            </section>
+          </show>
         </div>
       </div>
     </show>
@@ -1639,6 +1694,7 @@
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
           <p style="margin:0;font-size:16px;line-height:1.6"><show when="p.st"><b style="font-weight:800">Style:</b> {{ p.st }}<br></show><b style="font-weight:800">Workouts:</b> {{ p.time }}<br><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
+          <show when="byWeek">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Workouts in it</h2></div></div>
             <div class="list">
@@ -1670,6 +1726,25 @@
               </div>
             </div>
           </section>
+          </show>
+          <show when="ongoing">
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">Your week</h2></div></div>
+              <div class="list">
+                <div class="settle">
+                  <each of="days" as="m">
+                    <button type="button" @click="m.open" class="row-button" >
+                      <span class="row-text-small">
+                        <span :style="width:40px;flex:none;font-size:15px;font-weight:800;color:{{ p.ink }}">{{ m.a }}</span>
+                        <span style="flex:1;min-width:0;font-size:16px;font-weight:700">{{ m.t }}</span>
+                        <span style="font-size:15px;color:var(--ink2);flex:none">{{ m.min }}</span>
+                      </span>
+                    </button>
+                  </each>
+                </div>
+              </div>
+            </section>
+          </show>
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
             <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:18px 8px 14px">
@@ -1679,6 +1754,7 @@
               </div>
             </div>
           </section>
+          <show when="byWeek">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Week by week</h2></div></div>
             <div class="list">
@@ -1705,6 +1781,19 @@
               </div>
             </div>
           </section>
+          </show>
+          <show when="hasLog">
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">Changes so far</h2></div></div>
+              <div class="list">
+                <div class="settle">
+                  <each of="log" as="m">
+                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.35">{{ m.t }}</span><span style="font-size:15px;color:var(--ink2);flex:none">{{ m.d }}</span></span></div>
+                  </each>
+                </div>
+              </div>
+            </section>
+          </show>
         </div>
       </div>
     </show>
@@ -1910,11 +1999,30 @@
                 <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
+            <show when="x.isGear"><button type="button" @click="go.gear" class="button-soft" >{{ x.gearT }}</button></show>
+            <show when="x.isLen">
+              <div>
+            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ x.len.t }}</div>
+            <div style="position:relative;height:70px;margin-top:10px">
+              <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
+                <each of="x.len.ticks" as="k">
+                  <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                </each>
+                <span :style="position:absolute;left:{{ x.len.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
+              </div>
+              <input class="rl" type="range" min="10" max="120" step="5" :value="{{ x.len.v }}" @input="x.len.set" aria-label="Workout length, in minutes" style="position:absolute;left:0;top:2px;width:100%;height:52px;margin:0;opacity:0;cursor:pointer">
+            </div>
+              </div>
+            </show>
           </section>
         </each>
         <button type="button" @click="fitProgs" class="button-soft" >See programs for this</button>
       </div>
     </show>
+
+    <!-- my plan: the setup answers -->
+    <show when="is_me"><div class="screen-foot"><button type="button" @click="meGo" class="button-main" >{{ meBtn }}</button></div></show>
 
     <!-- my equipment -->
     <show when="is_gear">

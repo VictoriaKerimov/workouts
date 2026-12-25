@@ -28,6 +28,7 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/training.js` | The coach: moves, weights, rest, programs, the plan |
 | `js/history.js` | Muscles, streaks, records, badges |
 | `js/data.js` | The library of moves, workouts and programs |
+| `js/custom.js` | The custom plan: makes it from the setup answers and changes it after each workout |
 | `js/names.js` | Library names that changed, so old plans carry on |
 | `js/view.js` | Draws the screens |
 | `js/store.js` | Saving on the phone, and backups |
