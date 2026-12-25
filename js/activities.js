@@ -51,6 +51,6 @@ export function readHealth(text, today) {
     const kind = KINDS.find(([, pattern]) => pattern.test(line)), minutes = minutesIn(line);
     if (!kind || !minutes || minutes > 1440) return null;
     const distance = line.match(/[\d.]+\s*(?:mi|km)\b/i), calories = line.match(/(\d+)\s*k?cal/i);
-    return { kind: kind[0], minutes, date: dayIn(line, today), name: line.split(/[,\t]/)[0].trim().slice(0, 60) || kind[0], extra: [distance && distance[0], calories && `${calories[1]} cal`].filter(Boolean) };
+    return { kind: kind[0], minutes, date: dayIn(line, today), name: line.split(/[,\t]/)[0].trim().slice(0, 60) || kind[0], extra: [distance && distance[0], calories && `${calories[1]} cal`].filter(Boolean), ...(calories ? { kcal: +calories[1] } : {}) };
   }).filter(Boolean);
 }

@@ -1,4 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
+import { connection } from './connect.js';
 import { editPlan, grow, isStale, makePlan } from './custom.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
@@ -23,8 +24,9 @@ const U = {
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
   before: null, changes: [], open: [],
-  span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
+  span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
+const tracker = connection({ sessions: () => S.sessions, changed: () => render() });
 
 /* ---------- Drawing ---------- */
 let waiting = false;
@@ -66,6 +68,7 @@ let warned = false;
 function keep(more) {
   Object.assign(S, more);
   if (!save(S) && !warned) { warned = true; toast('This phone couldn’t save. Free up some space.'); }
+  tracker.saved();
   render();
 }
 const ask = (title, text, ...buttons) => act.show({ ask: { title, text, buttons } });
@@ -360,13 +363,24 @@ const act = {
     const fresh = found.filter((x) => !S.sessions.some((s) => s.date === x.date && s.kind === x.kind && s.minutes === x.minutes));
     if (!found.length) return;
     if (!fresh.length) { toast('These are already saved'); return; }
-    const won = addSessions(fresh.map((x) => ({ date: x.date, at: noon(x.date), kind: x.kind, name: x.name, minutes: x.minutes })));
+    const won = addSessions(fresh.map((x) => ({ date: x.date, at: noon(x.date), kind: x.kind, name: x.name, minutes: x.minutes, ...(x.kcal ? { kcal: x.kcal } : {}) })));
     keep();
     act.go('data', { paste: '' });
     badgeToast(won, `Added ${fresh.length}`);
   },
   deleteSession(s) {
     ask(`Delete ${s.name}?`, longDate(s.date), { text: 'Delete', run: () => keep({ sessions: S.sessions.filter((x) => x !== s) }) }, { text: 'Keep it' });
+  },
+
+  /* The Calorie Tracker */
+  linkStatus: tracker.status,
+  linked: tracker.connected,
+  connect() {
+    if (!tracker.connect(U.code)) { toast('That code doesn’t look right. It has 26 letters and numbers.'); return; }
+    act.show({ code: '' });
+  },
+  disconnect() {
+    ask('Disconnect Calorie Tracker?', 'Workouts already there stay.', { text: 'Disconnect', run: tracker.disconnect }, { text: 'Keep it' });
   },
 
   /* Backup. A page shown inside another one can't save files. */
@@ -433,7 +447,9 @@ async function stayAwake() {
   try { if (!awake || awake.released) awake = await navigator.wakeLock.request('screen'); } catch { awake = null; }
 }
 setInterval(() => { if (awake && !awake.released && U.screen !== 'play') awake.release(); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); stayAwake(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); stayAwake(); } tracker.sync(); });
+window.addEventListener('online', tracker.sync);
+setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
@@ -450,4 +466,5 @@ if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
 render();
 document.querySelector('#app').dataset.ready = 'yes';
+tracker.sync();
 if ('serviceWorker' in navigator && window.self === window.top && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
