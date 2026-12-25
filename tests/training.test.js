@@ -122,8 +122,8 @@ test('an open end of a slider lets longer and shorter ones through', () => {
 });
 
 test('programs are mostly full body, and so is the filter', () => {
-  PROGRAMS.forEach((p) => assert.ok(T.fullBodyShare(person(), p) > 0.5, p.name));
-  assert.equal(count(PROGRAMS, { muscles: ['Full body'] }), PROGRAMS.length);
+  PROGRAMS.filter((p) => !p.split).forEach((p) => assert.ok(T.fullBodyShare(person(), p) > 0.5, p.name));
+  assert.equal(count(PROGRAMS, { muscles: ['Full body'] }), PROGRAMS.filter((p) => !p.split).length);
   assert.equal(count(WORKOUTS.filter((w) => ['Dumbbell full body', 'Machine full body'].includes(w.name)), { muscles: ['Full body'] }), 2);
   assert.equal(count(WORKOUTS.filter((w) => ['Gym push', 'Calm core', 'Wind-down stretch'].includes(w.name)), { muscles: ['Full body'] }), 0);
   assert.equal(T.isFullBody(T.moveNamed('Dumbbell curl')), false);
@@ -193,7 +193,7 @@ test('strength programs work every big muscle at least three or four sets a week
 });
 test('hard days are never back to back, and there are at most three a week', () => {
   const S = person(), hard = (w) => w.level === 'Hard' || (w.level === 'Medium' && w.minutes > 35);
-  PROGRAMS.forEach((p) => { for (let week = 1; week <= p.weeks; week++) {
+  PROGRAMS.filter((p) => !p.split).forEach((p) => { for (let week = 1; week <= p.weeks; week++) {
     const days = T.programWeek(p, week).filter((x) => hard(T.workoutNamed(S, x.workout))).map((x) => x.day);
     assert.ok(days.length <= 3 && !days.some((d) => days.includes(d + 1)), `${p.name}, week ${week}: ${days}`);
   } });
@@ -225,4 +225,14 @@ test('no workout needs a towel, and past ones that did still open', () => {
   assert.deepEqual(WORKOUTS.filter((w) => w.moves.some((m) => m.startsWith('Towel'))), []);
   assert.equal(MOVES.some((m) => m.name.startsWith('Towel')), false);
   assert.equal(T.moveNamed('Towel row').name, 'Towel row');
+});
+
+test('a split program never works the same arm, chest, back or leg muscles two days in a row', () => {
+  const S = person(), core = ['abs', 'obliques', 'lower-back'], main = (x) => T.workoutNamed(S, x.workout).moves.flatMap((n) => T.moveNamed(n).main).filter((m) => !core.includes(m));
+  const splits = PROGRAMS.filter((p) => p.split);
+  assert.ok(splits.length);
+  splits.forEach((p) => { for (let week = 1; week <= p.weeks; week++) {
+    const days = T.programWeek(p, week);
+    days.forEach((x) => { const next = days.find((y) => y.day === x.day + 1); if (next) assert.deepEqual(main(x).filter((m) => main(next).includes(m)), [], `${p.name}, day ${x.day}`); });
+  } });
 });
