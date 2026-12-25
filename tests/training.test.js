@@ -159,3 +159,9 @@ test('one-week programs wait for a full week', () => {
   assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-24').program.monday, '2026-12-28');
   assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-21').program.monday, '2026-12-21');
 });
+
+test('the biceps program works biceps every day with no gear', () => {
+  const S = person(), p = PROGRAMS.find((x) => x.name === 'Biceps and Full Body');
+  assert.deepEqual([p.weeks, p.days, p.level, p.gear, T.programMinutes(S, p), T.fullBodyShare(S, p)], [4, 6, 'Medium', ['No gear'], [60, 60], 1]);
+  p.workouts.forEach((w) => assert.ok(T.workoutNamed(S, w).moves.some((m) => T.moveNamed(m).main.includes('biceps')), w));
+});
