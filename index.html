@@ -308,10 +308,10 @@
                     <span style="display:block;font-size:13px;color:var(--ink2);font-weight:600">{{ d.a }}</span>
                     <span style="display:block;font-size:20px;font-weight:800">{{ d.n }}</span>
                   </span>
-                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:66px;padding-right:12px;border-bottom:1px solid var(--hair)">
+                  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:66px;box-sizing:border-box;padding:8px 12px 8px 0;border-bottom:1px solid var(--hair)">
                     <show when="d.isW">
                       <button type="button" @click="d.open" style="flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer" >
-                        <span :style="display:block;font-size:17px;font-weight:700;line-height:1.25;color:{{ d.c }}">{{ d.t }}</span>
+                        <span class="day-name" :style="display:block;font-weight:700;line-height:1.25;color:{{ d.c }}">{{ d.t }}</span>
                         <span class="sub">{{ d.s }}</span>
                       </button>
                     </show>
@@ -324,7 +324,7 @@
                       </span>
                     </show>
                     <show when="d.go">
-                      <button type="button" @click="d.start" style="height:44px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;flex:none" >Start</button>
+                      <button type="button" @click="d.start" class="start-small" style="height:44px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;flex:none" >Start</button>
                     </show>
                     <show when="d.can">
                       <button type="button" @click="d.swap" style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer" :aria-label="Swap {{ d.t }}">

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MOVES, OLD_MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from '../js/data.js';
 import { fresh, tidy } from '../js/store.js';
 import { mondayOf } from '../js/dates.js';
+import { NEW_PROGRAM_NAMES, NEW_WORKOUT_NAMES } from '../js/names.js';
 import * as T from '../js/training.js';
 
 const person = (more = {}) => ({ ...fresh(), ...more });
@@ -69,24 +70,24 @@ test('every set of setup answers gets a program that can be done', () => {
 });
 
 test('a program starts this week when a training day is left, otherwise on Monday', () => {
-  const S = person(), from = (day) => T.startProgram(S, 'Low Impact', day).program;
-  assert.deepEqual(from('2026-12-24'), { name: 'Low Impact', monday: '2026-12-21', from: '2026-12-24' });
-  assert.deepEqual(from('2026-12-26'), { name: 'Low Impact', monday: '2026-12-28', from: '2026-12-28' });
+  const S = person(), from = (day) => T.startProgram(S, 'Low-Impact Strength', day).program;
+  assert.deepEqual(from('2026-12-24'), { name: 'Low-Impact Strength', monday: '2026-12-21', from: '2026-12-24' });
+  assert.deepEqual(from('2026-12-26'), { name: 'Low-Impact Strength', monday: '2026-12-28', from: '2026-12-28' });
 });
 
 test('the plan follows the program across weeks, the new year and its end', () => {
   const S = person();
-  Object.assign(S, T.startProgram(S, 'Low Impact', '2026-12-24'));
+  Object.assign(S, T.startProgram(S, 'Low-Impact Strength', '2026-12-24'));
   assert.equal(T.plannedFor(S, '2026-12-23'), '');
   assert.equal(T.plannedFor(S, '2026-12-24'), '');
-  assert.equal(T.plannedFor(S, '2026-12-25'), 'First full body');
+  assert.equal(T.plannedFor(S, '2026-12-25'), 'Full body foundations');
   assert.equal(T.plannedFor(S, '2027-01-04') !== '', true);
   assert.equal(T.weekNumber(S, '2027-01-04'), 3);
   assert.equal(T.plannedFor(S, '2027-01-15') !== '', true);
   assert.equal(T.plannedFor(S, '2027-01-18'), '');
-  S.changed['2026-12-26'] = 'Calm core'; S.changed['2026-12-25'] = 'Quick cardio';
-  assert.equal(T.plannedFor(S, '2026-12-26'), 'Calm core');
-  assert.deepEqual(T.startProgram(S, 'Core in Four', '2026-12-24').changed, { '2026-12-26': 'Calm core' });
+  S.changed['2026-12-26'] = 'Core stability'; S.changed['2026-12-25'] = 'Express cardio';
+  assert.equal(T.plannedFor(S, '2026-12-26'), 'Core stability');
+  assert.deepEqual(T.startProgram(S, 'Core in Four', '2026-12-24').changed, { '2026-12-26': 'Core stability' });
 });
 
 test('every program fills every week with the right number of days', () => {
@@ -114,7 +115,7 @@ test('library filters', () => {
 });
 
 test('an open end of a slider lets longer and shorter ones through', () => {
-  const mine = { name: 'Mine', weeks: 12, days: 1, gear: ['No gear'], level: 'Easy', workouts: ['Calm core'], about: '' };
+  const mine = { name: 'Mine', weeks: 12, days: 1, gear: ['No gear'], level: 'Easy', workouts: ['Core stability'], about: '' };
   assert.equal(count([mine], {}), 1);
   assert.equal(count([mine], { weeks: [4, 10], days: [2, 3] }), 1);
   assert.equal(count([mine], { weeks: [1, 9] }), 0);
@@ -124,15 +125,15 @@ test('an open end of a slider lets longer and shorter ones through', () => {
 test('programs are mostly full body, and so is the filter', () => {
   PROGRAMS.filter((p) => !p.split).forEach((p) => assert.ok(T.fullBodyShare(person(), p) > 0.5, p.name));
   assert.equal(count(PROGRAMS, { muscles: ['Full body'] }), PROGRAMS.filter((p) => !p.split).length);
-  assert.equal(count(WORKOUTS.filter((w) => ['Dumbbell full body', 'Machine full body'].includes(w.name)), { muscles: ['Full body'] }), 2);
-  assert.equal(count(WORKOUTS.filter((w) => ['Gym push', 'Calm core', 'Wind-down stretch'].includes(w.name)), { muscles: ['Full body'] }), 0);
+  assert.equal(count(WORKOUTS.filter((w) => ['Full body dumbbells', 'Full body machines'].includes(w.name)), { muscles: ['Full body'] }), 2);
+  assert.equal(count(WORKOUTS.filter((w) => ['Push strength', 'Core stability', 'Stretch and recovery'].includes(w.name)), { muscles: ['Full body'] }), 0);
   assert.equal(T.isFullBody(T.moveNamed('Dumbbell curl')), false);
   assert.equal(T.isFullBody(T.moveNamed('Squat to press')), true);
 });
 
 test('someone in the middle of a program that left the library keeps it', () => {
   const S = person({ program: { name: 'Push Pull Legs', monday: '2026-12-21', from: '2026-12-21' } });
-  assert.equal(T.plannedFor(S, '2026-12-25'), 'Gym legs');
+  assert.equal(T.plannedFor(S, '2026-12-25'), 'Leg strength');
   assert.equal(PROGRAMS.some((p) => p.name === 'Push Pull Legs'), false);
 });
 
@@ -152,16 +153,16 @@ test('a planned workout keeps its own length unless the time is changed', () => 
     assert.deepEqual(items.map((x) => x.name), w.moves);
     assert.ok(Math.abs(total(items) - w.minutes) <= 12, `${w.name} ${total(items)}`);
   });
-  assert.ok(total(T.buildWorkout(S, 'Two-hour gym session', 30)) < 35);
+  assert.ok(total(T.buildWorkout(S, 'Gym endurance', 30)) < 35);
 });
 
 test('one-week programs wait for a full week', () => {
-  assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-24').program.monday, '2026-12-28');
-  assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-21').program.monday, '2026-12-21');
+  assert.equal(T.startProgram(person(), '1-Week Introduction', '2026-12-24').program.monday, '2026-12-28');
+  assert.equal(T.startProgram(person(), '1-Week Introduction', '2026-12-21').program.monday, '2026-12-21');
 });
 
-test('Full Body Hour is an hour a day with no gear, biceps included', () => {
-  const S = person(), p = PROGRAMS.find((x) => x.name === 'Full Body Hour');
+test('Total Body Strength is an hour a day with no gear, biceps included', () => {
+  const S = person(), p = PROGRAMS.find((x) => x.name === 'Total Body Strength');
   assert.deepEqual([p.weeks, p.days, p.level, p.gear, T.programMinutes(S, p), T.fullBodyShare(S, p)], [4, 6, 'Medium', ['No gear'], [60, 60], 1]);
   p.workouts.forEach((w) => assert.ok(T.workoutNamed(S, w).moves.some((m) => T.moveNamed(m).main.includes('biceps')), w));
 });
@@ -208,7 +209,7 @@ test('fat burning programs last six weeks or more and add up to enough minutes',
 test('strength workouts put big lifts before curls, and core and cardio after them', () => {
   const small = ['Dumbbell curl', 'Band curl', 'Hand-resisted curl', 'Triceps pushdown', 'Leg extension'];
   const rank = (m) => m.type === 'Stretch' ? 3 : (m.type === 'Cardio' && !['Kettlebell swing', 'Squat jump'].includes(m.name)) || (m.main.length && m.main.every((x) => ['abs', 'obliques', 'lower-back'].includes(x))) || m.name === 'Plank' ? 2 : small.includes(m.name) ? 1 : 0;
-  WORKOUTS.filter((w) => ['Strength', 'Calisthenics'].includes(w.type) && T.isFullBody(w) && w.name !== 'Light full body hour').forEach((w) => {
+  WORKOUTS.filter((w) => ['Strength', 'Calisthenics'].includes(w.type) && T.isFullBody(w) && w.name !== 'Total body light session').forEach((w) => {
     const list = w.moves.map((n) => rank(T.moveNamed(n))), last = list.lastIndexOf(0), first = list.findIndex((r) => r >= 1);
     if (first >= 0 && first < last) assert.ok(list.slice(0, last).filter((r) => r >= 2).length === 0 && last - first <= 2, `${w.name}: ${w.moves[first]} comes early`);
   });
@@ -216,9 +217,9 @@ test('strength workouts put big lifts before curls, and core and cardio after th
 
 test('a plan that uses an old library name carries on', () => {
   const S = tidy({ program: { name: 'Biceps and Full Body', monday: '2026-12-28', from: '2026-12-28' }, changed: { '2027-01-03': 'Biceps and legs' }, liked: ['Biceps and push-ups'], myPrograms: [{ name: 'Mine', workouts: ['Light biceps and cardio'] }] });
-  assert.equal(T.plannedFor(S, '2026-12-28'), 'Full body hour');
-  assert.equal(T.plannedFor(S, '2027-01-03'), 'Full body hour');
-  assert.deepEqual([S.liked, S.myPrograms[0].workouts], [['Full body hour 2'], ['Light full body hour']]);
+  assert.equal(T.plannedFor(S, '2026-12-28'), 'Total body strength A');
+  assert.equal(T.plannedFor(S, '2027-01-03'), 'Total body strength A');
+  assert.deepEqual([S.liked, S.myPrograms[0].workouts], [['Total body strength B'], ['Total body light session']]);
 });
 
 test('no workout needs a towel, and past ones that did still open', () => {
@@ -235,4 +236,14 @@ test('a split program never works the same arm, chest, back or leg muscles two d
     const days = T.programWeek(p, week);
     days.forEach((x) => { const next = days.find((y) => y.day === x.day + 1); if (next) assert.deepEqual(main(x).filter((m) => main(next).includes(m)), [], `${p.name}, day ${x.day}`); });
   } });
+});
+
+test('renamed programs and workouts exist, and no old name is used again', () => {
+  const S = person();
+  Object.entries(NEW_PROGRAM_NAMES).forEach(([old, now]) => { assert.ok(PROGRAMS.some((p) => p.name === now), now); assert.equal(T.programNamed(S, old), undefined, old); });
+  Object.entries(NEW_WORKOUT_NAMES).forEach(([old, now]) => { assert.ok(T.workoutNamed(S, now), now); assert.equal(T.workoutNamed(S, old), undefined, old); });
+});
+test('someone\u2019s own program keeps its name even if the library used it once', () => {
+  const S = tidy({ program: { name: 'Gym Muscle', monday: '2026-12-28', from: '2026-12-28' }, myPrograms: [{ name: 'Gym Muscle', workouts: ['Mine'] }], myWorkouts: [{ name: 'Gym legs' }], liked: ['Gym legs'] });
+  assert.deepEqual([S.program.name, S.liked], ['Gym Muscle', ['Gym legs']]);
 });

@@ -379,10 +379,15 @@ input:focus-visible, textarea:focus-visible { outline-offset: -2px; }
   margin-bottom: -1px;
 }
 
+.start-small { padding: 0 16px; }
+.day-name { font-size: 17px; }
+
 /* Very small phones */
 @media (max-width: 350px) {
   .tab { min-width: 42px; }
   .tab-open { padding: 0 10px; }
+  .start-small { padding: 0 8px; }
+  .day-name { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

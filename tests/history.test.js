@@ -42,7 +42,7 @@ test('badges are earned for real reasons only, and stay', () => {
 });
 
 test('a perfect week needs every planned workout', () => {
-  const S = { ...fresh(), program: { name: 'Low Impact', monday: '2026-12-21', from: '2026-12-21' } };
+  const S = { ...fresh(), program: { name: 'Low-Impact Strength', monday: '2026-12-21', from: '2026-12-21' } };
   S.sessions = [run('2026-12-21'), run('2026-12-23')];
   assert.equal(isPerfectWeek(S, '2026-12-21'), false);
   S.sessions.push(run('2026-12-26'));
