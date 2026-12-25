@@ -5,7 +5,7 @@ A workout app for your phone: it plans your week, shows you each move, keeps tra
 ## What it does
 
 - **Today's workout**, made to fit the time you have, your equipment and anything you want to go easy on, at home or at the gym.
-- **41 moves** with a looping demo, steps, tips and the muscles they work. **31 workouts** and **27 programs** of 3 to 12 weeks, plus your own.
+- **41 moves** with a looping demo, steps, tips and the muscles they work. **54 workouts** from 10 minutes to 2 hours and **63 programs** of 1 to 10 weeks, plus your own.
 - **Doing a workout:** weights, reps, sets, and a rest timer with a chime near the end. Next time it suggests a little more, from what you did and how it felt.
 - **Progress:** a body that gets redder where you train, a calendar, a chart for each move, week streaks and 20 badges.
 - **Quick log** for walks, runs, classes and more, and workouts pasted from Apple Health.

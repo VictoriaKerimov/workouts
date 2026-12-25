@@ -60,10 +60,11 @@ test('next time: more reps, then a heavier weight', () => {
 });
 
 test('every set of setup answers gets a program that can be done', () => {
-  for (const goal of T.GOALS) for (const level of T.HOW_OFTEN) for (const where of ['At home', 'At the gym', 'Both']) for (const days of [2, 3, 4, 5]) {
+  for (const goal of T.GOALS) for (const level of T.HOW_OFTEN) for (const where of ['At home', 'At the gym', 'Both']) for (const days of [2, 3, 4, 5, 6]) {
     const S = person({ goal, level, where, days, place: where === 'At the gym' ? 'Gym' : 'Home' }), p = T.programNamed(S, T.suggestProgram(S));
     if (where === 'At home') assert.deepEqual(p.gear, ['No gear']);
     if (level === 'Just starting') assert.notEqual(p.level, 'Hard');
+    assert.ok(p.weeks >= 3, `${p.name} is short`);
   }
 });
 
@@ -94,10 +95,44 @@ test('every program fills every week with the right number of days', () => {
 });
 
 test('library filters', () => {
-  const S = person(), none = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [] }, count = (list, f, words = '') => list.filter((x) => T.matches(S, x, { ...none, ...f }, words)).length;
-  assert.equal(count(PROGRAMS, {}), 27);
-  ['Gym', 'Some equipment', 'No gear'].forEach((g) => T.LEVELS.forEach((level) => assert.equal(count(PROGRAMS, { gear: [g], level: [level] }), 3)));
-  assert.equal(count(PROGRAMS, { weeks: ['Up to 4 weeks'] }), 9);
+  const S = person(), none = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], days: [], length: [] }, count = (list, f, words = '') => list.filter((x) => T.matches(S, x, { ...none, ...f }, words)).length;
+  assert.equal(count(PROGRAMS, {}), PROGRAMS.length);
+  assert.equal(count(MOVES, { length: ['10 to 20 min'] }), MOVES.length);
   assert.equal(count(MOVES, {}, 'squat'), 4);
-  assert.equal(count(PROGRAMS, { type: ['Stretch'] }), 27);
+  assert.equal(count(PROGRAMS, { type: ['Stretch'] }), PROGRAMS.length);
+  /* Every pair of program filters finds something. */
+  const groups = { level: T.LEVELS, gear: ['Gym', 'Some equipment', 'No gear'], weeks: T.WEEK_GROUPS, days: T.DAY_GROUPS, length: T.LENGTH_GROUPS, goal: T.GOALS };
+  const names = Object.keys(groups);
+  names.forEach((a, i) => {
+    groups[a].forEach((x) => {
+      const total = count(PROGRAMS, { [a]: [x] });
+      assert.ok(total >= 3, `${x}: ${total}`);
+      names.slice(i + 1).forEach((b) => groups[b].forEach((y) => assert.ok(count(PROGRAMS, { [a]: [x], [b]: [y] }) >= 1, `${x} and ${y}`)));
+    });
+  });
+  names.filter((k) => !['gear', 'goal'].includes(k)).forEach((k) => assert.equal(groups[k].reduce((n, x) => n + count(PROGRAMS, { [k]: [x] }), 0), PROGRAMS.length, k));
+});
+
+test('programs run from 1 to 10 weeks, 2 to 6 days and 10 minutes to 2 hours', () => {
+  const S = person(), ends = (list) => [Math.min(...list), Math.max(...list)];
+  assert.deepEqual(ends(PROGRAMS.map((p) => p.weeks)), [1, 10]);
+  assert.deepEqual(ends(PROGRAMS.map((p) => p.days)), [2, 6]);
+  assert.deepEqual(ends(PROGRAMS.flatMap((p) => T.programMinutes(S, p))), [10, 120]);
+  /* No workout of 80 minutes or more on two days in a row. */
+  PROGRAMS.forEach((p) => { for (let w = 1; w <= p.weeks; w++) { const long = T.programWeek(p, w).filter((x) => T.workoutNamed(S, x.workout).minutes >= 80).map((x) => x.day); long.forEach((d) => assert.ok(!long.includes(d + 1), p.name)); } });
+});
+
+test('a planned workout keeps its own length unless the time is changed', () => {
+  const S = person({ place: 'Gym' }), total = (items) => items.reduce((n, x) => n + T.setMinutes(S, x.name) * x.sets, 0);
+  WORKOUTS.filter((w) => w.minutes >= 40).forEach((w) => {
+    const items = T.buildWorkout(S, w.name, w.minutes);
+    assert.deepEqual(items.map((x) => x.name), w.moves);
+    assert.ok(Math.abs(total(items) - w.minutes) <= 12, `${w.name} ${total(items)}`);
+  });
+  assert.ok(total(T.buildWorkout(S, 'Two-hour gym session', 30)) < 35);
+});
+
+test('one-week programs wait for a full week', () => {
+  assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-24').program.monday, '2026-12-28');
+  assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-21').program.monday, '2026-12-21');
 });

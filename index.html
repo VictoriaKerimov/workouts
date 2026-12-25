@@ -579,7 +579,7 @@
                 <span style="font-size:21px;font-weight:800;line-height:1.15">{{ p.n }}</span>
                 <span :style="font-size:15px;font-weight:700;color:{{ p.ink }}">{{ p.sub }}</span>
                 <span style="font-size:15px;line-height:1.35">{{ p.b }}</span>
-                <span :style="font-size:14px;font-weight:700;color:{{ p.ink }};margin-top:3px">{{ p.lv }} · {{ p.gt }}</span>
+                <span :style="font-size:14px;font-weight:700;color:{{ p.ink }};margin-top:3px">{{ p.lv }} · {{ p.time }} · {{ p.gt }}</span>
               </span>
               <svg aria-hidden="true" width="104" height="104" viewBox="46 0 264 264" style="display:block">
                 <each of="p.fig" as="q">
@@ -645,25 +645,9 @@
           </div>
           <div style="flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;scrollbar-width:none">
             <section style="display:flex;flex-direction:column;gap:10px;flex:none">
-              <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px">
-                <each of="fMu" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
-                </each>
-              </div>
-            </section>
-            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
               <div class="section-head"><div><h2 class="h2">Difficulty</h2></div></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="fLv" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
-                </each>
-              </div>
-            </section>
-            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
-              <div class="section-head"><div><h2 class="h2">Equipment</h2></div></div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px">
-                <each of="fG" as="o">
                   <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
@@ -677,6 +661,42 @@
                   </each>
                 </div>
               </section>
+              <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+                <div class="section-head"><div><h2 class="h2">Days a week</h2></div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <each of="fDy" as="o">
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  </each>
+                </div>
+              </section>
+            </show>
+            <show when="hasOwn">
+              <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+                <div class="section-head"><div><h2 class="h2">Workout length</h2></div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <each of="fLen" as="o">
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  </each>
+                </div>
+              </section>
+            </show>
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="fMu" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+            <section style="display:flex;flex-direction:column;gap:10px;flex:none">
+              <div class="section-head"><div><h2 class="h2">Equipment</h2></div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <each of="fG" as="o">
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                </each>
+              </div>
+            </section>
+            <show when="tabProgs">
               <section style="display:flex;flex-direction:column;gap:10px;flex:none">
                 <div class="section-head"><div><h2 class="h2">Goal</h2></div></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -1603,7 +1623,7 @@
           <div style="display:flex;gap:10px;margin-top:8px">
             <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
               <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.wk }}</div>
-              <div style="font-size:14px;font-weight:700">weeks</div>
+              <div style="font-size:14px;font-weight:700">{{ p.wkL }}</div>
             </div>
             <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
               <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.dy }}</div>
@@ -1615,7 +1635,7 @@
           </div>
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
-          <p style="margin:0;font-size:16px"><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
+          <p style="margin:0;font-size:16px;line-height:1.6"><b style="font-weight:800">Workouts:</b> {{ p.time }}<br><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Workouts in it</h2></div></div>
             <div class="list">

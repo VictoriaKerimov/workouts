@@ -94,9 +94,18 @@ const FULL_BODY = {
   Gym: ['Leg press', 'Barbell bench press', 'Lat pulldown', 'Leg curl', 'Barbell overhead press', 'Cable row', 'Plank', 'Triceps pushdown', 'Leg extension', 'Dumbbell curl'],
 };
 const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 100 ? 4 : 5;
-/* The moves for a day in the time there is: the planned workout first, then full-body moves while there is time left. */
+/* A workout's moves with as many sets as fill its time. */
+export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
+  const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0);
+  return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(5, Math.round(workout.minutes / once))) }));
+}
+/* The moves for a day in the time there is: the planned workout as it is when it gets its own time. Otherwise its moves first, then full-body moves while there is time left. */
 export function buildWorkout(S, plannedName, minutes) {
   const planned = plannedName && workoutNamed(S, plannedName);
+  if (planned && minutes === planned.minutes) {
+    const names = fitMoves(S, planned.moves, S.place);
+    if (names.length === planned.moves.length) return workoutItems(S, planned, names);
+  }
   const starter = LEVELS.indexOf(S.level === 'Just starting' ? 'Easy' : S.level === 'Now and then' ? 'Medium' : 'Hard');
   const fillers = planned && planned.type === 'Stretch' ? [] : FULL_BODY[S.place].map((n) => {
     if (LEVELS.indexOf(BY_NAME[n].level) <= starter) return n;
@@ -208,10 +217,12 @@ export function plannedFor(S, date) {
   const name = S.changed[date] !== undefined ? S.changed[date] : programDay(S, date);
   return name && workoutNamed(S, name) ? name : '';
 }
-/* Start this week if a training day is still to come, otherwise next Monday. Swaps in the old program go, workouts added to rest days stay. */
+/* Start this week if a training day is still to come, otherwise next Monday. A program of one or two
+   weeks waits for a full week. Swaps in the old program go, workouts added to rest days stay. */
 export function startProgram(S, name, today) {
   const program = programNamed(S, name), monday = mondayOf(today);
-  const thisWeek = programWeek(program, 1).some((x) => x.day >= weekday(today));
+  const days = programWeek(program, 1).map((x) => x.day), left = days.filter((d) => d >= weekday(today));
+  const thisWeek = program.weeks <= 2 ? left.length === days.length : left.length > 0;
   const changed = Object.fromEntries(Object.entries(S.changed).filter(([date]) => date < today || !programDay(S, date)));
   return { program: { name, monday: thisWeek ? monday : addDays(monday, 7), from: thisWeek ? today : addDays(monday, 7) }, changed };
 }
@@ -225,7 +236,8 @@ export function suggestProgram(S) {
   const score = (p) => {
     const moves = p.workouts.flatMap((w) => workoutNamed(S, w).moves), sore = moves.filter((m) => soreSpots(S, BY_NAME[m]).length).length;
     return (p.goals.includes(S.goal) ? 4 : 0) + (S.where === 'At the gym' && gearWords(p).includes('Gym') ? 3 : 0)
-      - Math.abs(p.days - S.days) * 1.5 - Math.abs(LEVELS.indexOf(p.level) - wanted) * 3 - sore / moves.length * 3;
+      - Math.abs(p.days - S.days) * 1.5 - Math.abs(LEVELS.indexOf(p.level) - wanted) * 3
+      - Math.abs(programMinutes(S, p)[1] - levelMinutes(S)) / 15 - (p.weeks < 4 ? 3 : 0) - sore / moves.length * 3;
   };
   return PROGRAMS.filter((p) => hasGear(p, gear)).sort((a, b) => score(b) - score(a))[0].name;
 }
@@ -238,15 +250,26 @@ export function workoutMuscles(workout) {
   workout.moves.forEach((n) => musclesOf(BY_NAME[n]).forEach((m) => { count[m] = (count[m] || 0) + 1; }));
   return Object.keys(count).sort((a, b) => count[b] - count[a]);
 }
-export const weeksGroup = (n) => n <= 4 ? 'Up to 4 weeks' : n <= 8 ? '5 to 8 weeks' : '9 to 12 weeks';
+const groupOf = (groups, n) => (groups.find(([, most]) => n <= most) || groups[groups.length - 1])[0];
+const WEEKS = [['1 to 2 weeks', 2], ['3 to 4 weeks', 4], ['5 to 6 weeks', 6], ['7 to 8 weeks', 8], ['9 to 10 weeks', 10]];
+const LENGTHS = [['10 to 20 min', 20], ['25 to 45 min', 45], ['50 to 75 min', 75], ['80 min to 2 hr', 120]];
+export const WEEK_GROUPS = WEEKS.map(([name]) => name), LENGTH_GROUPS = LENGTHS.map(([name]) => name);
+export const DAY_GROUPS = [2, 3, 4, 5, 6].map((n) => `${n} days`);
+/* The shortest and longest workout in a program. Its longest one decides which length filter it is under. */
+export function programMinutes(S, program) {
+  const all = program.workouts.map((w) => workoutNamed(S, w).minutes);
+  return [Math.min(...all), Math.max(...all)];
+}
 /* Does one library item match the search words and every filter that is on? */
 export function matches(S, item, filters, words) {
   const any = (values, wanted) => !wanted.length || values.some((v) => wanted.includes(v));
   const muscles = item.weeks ? item.workouts.flatMap((w) => workoutMuscles(workoutNamed(S, w)).map((m) => MUSCLES[m]))
     : item.moves ? workoutMuscles(item).map((m) => MUSCLES[m]) : muscleNames(item);
   const text = [item.name, item.type, gearText(item.gear), item.about, ...muscles, ...(item.weeks ? [] : item.moves || [])].join(' ').toLowerCase();
+  const length = item.weeks ? programMinutes(S, item)[1] : item.minutes;
   return any([item.level], filters.level) && any(muscles, filters.muscles) && text.includes(words.trim().toLowerCase())
     && (filters.onlyMine ? hasGear(item, filters.gear) : any(gearWords(item), filters.gear))
-    && (item.weeks ? any(item.goals || [], filters.goal) && any([weeksGroup(item.weeks)], filters.weeks) : any([item.type], filters.type));
+    && (item.weeks ? any(item.goals || [], filters.goal) && any([groupOf(WEEKS, item.weeks)], filters.weeks) && any([`${item.days} days`], filters.days) : any([item.type], filters.type))
+    && (!length || any([groupOf(LENGTHS, length)], filters.length));
 }
 export const colorOfMove = (name) => moveColor(BY_NAME[name]);

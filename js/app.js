@@ -11,7 +11,7 @@ import { THEMES } from './themes.js';
 
 const root = document.querySelector('#app');
 const draw = mount(document.querySelector('#screens'), root);
-const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], onlyMine: false };
+const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], days: [], length: [], onlyMine: false };
 const emptyDraft = () => ({ name: '', moves: [], was: '' });
 const emptyPlan = () => ({ name: '', weeks: 6, on: {}, was: '' });
 const DEMO_MS = 2800, STILL = 0.48;
@@ -219,9 +219,7 @@ const act = {
 
   /* Doing a workout */
   itemsOf(w) {
-    const names = T.fitMoves(S, w.moves), list = names.length ? names : ['Dead bug', 'Glute bridge'];
-    const once = list.reduce((sum, n) => sum + T.setMinutes(S, n), 0), sets = Math.max(1, Math.min(5, Math.round(w.minutes / once)));
-    return list.map((name) => ({ name, sets: w.mine ? 3 : sets }));
+    return T.workoutItems(S, w);
   },
   startToday() { const plan = todayPlan(S, dayKey()); act.begin(plan.name, plan.items, plan.minutes); },
   begin(name, items, minutes) {

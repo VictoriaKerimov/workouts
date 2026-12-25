@@ -44,8 +44,8 @@ const medal = (b) => ({
   gc: b.earned ? dark(b.color) : INK2, rb: b.earned ? dark(b.color) : 'var(--knob)', tc: b.earned ? INK : INK2,
 });
 function programCard(S, p, act) {
-  const first = T.moveNamed(T.workoutNamed(S, p.workouts[0]).moves[0]);
-  return { n: p.name, b: p.about, bg: tint(p.color), ink: dark(p.color), wk: p.weeks, dy: p.days, sub: `${plural(p.weeks, 'week')}, ${plural(p.days, 'day')} a week`, gt: T.shortGear(p.gear), ...level(p.level),
+  const first = T.moveNamed(T.workoutNamed(S, p.workouts[0]).moves[0]), [low, high] = T.programMinutes(S, p);
+  return { n: p.name, b: p.about, bg: tint(p.color), ink: dark(p.color), wk: p.weeks, wkL: p.weeks === 1 ? 'week' : 'weeks', dy: p.days, sub: `${plural(p.weeks, 'week')}, ${plural(p.days, 'day')} a week`, gt: T.shortGear(p.gear), time: low === high ? minutesText(high) : high < 60 ? `${low} to ${high} min` : `${minutesText(low)} to ${minutesText(high)}`, ...level(p.level),
     fig: frame(first, 0.48, p.color), open: () => act.go('prog', { program: p.name, week: 0 }) };
 }
 const programOver = (S, today) => { const p = S.program && T.programNamed(S, S.program.name); return !!p && T.weekNumber(S, today) > p.weeks; };
@@ -63,9 +63,9 @@ function myProgram(o, S, act, today) {
 /* What Home offers today: the planned workout, or an extra one on a rest day or once the plan is done. */
 export function todayPlan(S, today) {
   const planned = T.plannedFor(S, today), done = S.sessions.some((s) => s.date === today && s.kind === 'Workout');
-  const minutes = S.minutes && S.minutes.date === today ? S.minutes.n : T.levelMinutes(S);
-  const name = done ? '' : planned;
-  return { name: name || 'Full body', planned: !!name, label: done ? 'Done today. Extra workout:' : planned || !S.program ? 'Today’s workout' : 'Rest day. Extra workout:', minutes, items: T.buildWorkout(S, name, minutes) };
+  const name = done ? '' : planned, best = name ? T.workoutNamed(S, name).minutes : T.levelMinutes(S);
+  const minutes = S.minutes && S.minutes.date === today ? S.minutes.n : best;
+  return { name: name || 'Full body', planned: !!name, label: done ? 'Done today. Extra workout:' : planned || !S.program ? 'Today’s workout' : 'Rest day. Extra workout:', best, minutes, items: T.buildWorkout(S, name, minutes) };
 }
 
 /* ---------- One function per screen ---------- */
@@ -94,7 +94,7 @@ const SCREENS = {
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
     o.tm = String(plan.minutes); o.tmT = minutesText(plan.minutes); o.tmX = place(plan.minutes, 5, 120);
     o.setTm = (e) => act.save({ minutes: { date: today, n: +e.target.value } });
-    o.ticks = minuteTicks(plan.minutes, 'var(--sky-ink)'); o.recX = place(T.levelMinutes(S), 5, 120);
+    o.ticks = minuteTicks(plan.minutes, 'var(--sky-ink)'); o.recX = place(plan.best, 5, 120);
     o.places = segments(['Home', 'Gym'], S.place, (t) => act.save({ place: t }));
     const monday = mondayOf(today), days = DAYS.map((_, i) => addDays(monday, i)), trained = days.filter((d) => S.sessions.some((s) => s.date === d));
     const planned = days.filter((d) => T.plannedFor(S, d));
@@ -155,12 +155,14 @@ const SCREENS = {
       const word = { None: 'No gear' };
       o.fG = chips(['All', 'Gym', 'Some equipment', 'None'], (t) => t === 'All' ? !F.gear.length : on('gear')(word[t] || t), (t) => t === 'All' ? act.show({ filters: { ...F, gear: [], onlyMine: false } }) : flip('gear')(word[t] || t));
       o.fGo = chips(T.GOALS, on('goal'), flip('goal'));
-      o.fWk = chips(['Up to 4 weeks', '5 to 8 weeks', '9 to 12 weeks'], on('weeks'), flip('weeks')).map((x) => ({ ...x, t: x.t.replace(' weeks', '') }));
+      o.fWk = chips(T.WEEK_GROUPS, on('weeks'), flip('weeks')).map((x) => ({ ...x, t: x.t.replace(' weeks', '') }));
+      o.fDy = chips(T.DAY_GROUPS, on('days'), flip('days')).map((x) => ({ ...x, t: x.t.replace(' days', '') }));
     } else {
       o.fG = chips(['No gear', 'Gym', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Bench', 'Pull-up bar', 'Machine'], on('gear'), flip('gear'));
       o.fSt = chips(['Calisthenics', 'Strength', 'Cardio', 'Core', 'Stretch'], on('type'), flip('type'));
     }
-    o.active = (o.tabProgs ? ['muscles', 'level', 'gear', 'goal', 'weeks'] : ['muscles', 'level', 'gear', 'type']).flatMap((key) => F[key].map((t) => ({ t, cut: () => flip(key)(t) })));
+    o.fLen = chips(T.LENGTH_GROUPS, on('length'), flip('length'));
+    o.active = (o.tabProgs ? ['level', 'weeks', 'days', 'length', 'muscles', 'gear', 'goal'] : o.tabWorks ? ['level', 'length', 'muscles', 'gear', 'type'] : ['level', 'muscles', 'gear', 'type']).flatMap((key) => F[key].map((t) => ({ t, cut: () => flip(key)(t) })));
     o.hasF = o.active.length > 0; o.fLabel = o.hasF ? `Filter (${o.active.length})` : 'Filter'; o.fB = o.hasF ? BRAND : 'var(--soft)'; o.fC = o.hasF ? ON_BRAND : 'var(--brand-ink)';
     o.sheet = U.filtersOpen; o.openF = () => act.show({ filtersOpen: true }); o.closeF = () => act.show({ filtersOpen: false }); o.clearF = act.clearFilters;
   },
@@ -225,7 +227,7 @@ const SCREENS = {
 
   myp(o, S, U, act) {
     const D = U.plan, set = (more) => act.show({ plan: { ...D, ...more } });
-    o.mpN = D.name; o.mpType = (e) => set({ name: e.target.value }); o.mpWk = chips([2, 4, 6, 8, 10, 12], (n) => n === D.weeks, (n) => set({ weeks: n }));
+    o.mpN = D.name; o.mpType = (e) => set({ name: e.target.value }); o.mpWk = chips([1, 2, 4, 6, 8, 10], (n) => n === D.weeks, (n) => set({ weeks: n }));
     o.mpDays = DAYS.map((a, i) => ({ a, t: D.on[i] || 'Rest', c: D.on[i] ? INK : INK2, open: () => act.show({ picking: { day: i } }) }));
     o.mpGo = Object.keys(D.on).length ? D.was ? 'Save my program' : 'Start my program' : 'Pick a workout first'; o.mpSave = act.saveProgram;
   },
@@ -287,7 +289,7 @@ function questions(S, act) {
     { key: 'goal', title: 'What’s your goal?', color: 'pink', options: one('goal', T.GOALS) },
     { key: 'level', title: 'How often do you work out now?', color: 'butter', options: one('level', T.HOW_OFTEN) },
     { key: 'where', title: 'Where do you work out?', color: 'mint', options: one('where', ['At home', 'At the gym', 'Both']) },
-    { key: 'days', title: 'How many days a week?', color: 'sky', options: one('days', ['2', '3', '4', '5']) },
+    { key: 'days', title: 'How many days a week?', color: 'sky', options: one('days', ['2', '3', '4', '5', '6']) },
     { key: 'care', title: 'Anything to go easy on?', color: 'lilac', many: true, options: care },
   ];
 }
