@@ -11,7 +11,7 @@ import { THEMES } from './themes.js';
 
 const root = document.querySelector('#app');
 const draw = mount(document.querySelector('#screens'), root);
-const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], days: [], length: [], onlyMine: false };
+const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], style: [], weeks: [1, 10], days: [2, 6], length: [10, 120], onlyMine: false };
 const emptyDraft = () => ({ name: '', moves: [], was: '' });
 const emptyPlan = () => ({ name: '', weeks: 6, on: {}, was: '' });
 const DEMO_MS = 2800, STILL = 0.48;
@@ -202,7 +202,7 @@ const act = {
     const { on, weeks, was } = U.plan;
     if (!Object.keys(on).length) return;
     const name = freeName(U.plan.name.trim() || 'My program', T.allPrograms(S).map((p) => p.name), was);
-    S.myPrograms = [withDays({ name, type: 'Mine', weeks, color: 'lilac', about: 'Made by you.', goals: [], mine: true }, on), ...S.myPrograms.filter((p) => p.name !== was)];
+    S.myPrograms = [withDays({ name, weeks, color: 'lilac', about: 'Made by you.', goals: [], mine: true }, on), ...S.myPrograms.filter((p) => p.name !== was)];
     if (was && S.program && S.program.name === was) S.program = { ...S.program, name };
     keep();
     U.plan = emptyPlan();

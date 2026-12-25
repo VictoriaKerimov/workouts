@@ -17,6 +17,8 @@ export function frame(m, f = 0.48, tint = moveColor(m)) {
   const mix = m.from.map((a, i) => i ? a + (m.to[i] - a) * e : a), a = m.anchor;
   const j = joints(mix), dx = mix[0] === undefined ? 0 : mix[11] - j[a][0], dy = mix[12] - j[a][1];
   Object.keys(j).forEach((k) => { j[k] = [j[k][0] + dx, j[k][1] + dy]; });
+  /* Feet that swing past the floor halfway through a move stay on it. */
+  [['k'], ['K'], ['f', 't'], ['F', 'T']].forEach(([k, toe]) => { const under = Math.max(0, j[k][1] - 208); j[k][1] -= under; if (toe) j[toe][1] -= under; });
   const lift = Math.max(0, j.c[1] - 201); ['c', 'b', 'q'].forEach((k) => { j[k][1] -= lift; });
   const out = [], P = (pts, c, w, o) => out.push({ p: pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), c, w, o: o || 1 }), dot = (q, c, w) => P([q, [q[0] + 0.1, q[1]]], c, w);
   const g = (n) => m.scene.indexOf(n) >= 0, wood = 'color-mix(in srgb, var(--ink2) 45%, var(--card))', steel = 'var(--ink2)', acc = 'var(--gear)', reg = tint, near = 'var(--' + reg + '-ink)', mid = 'color-mix(in srgb, var(--' + reg + '-ink) 62%, var(--' + reg + '))';

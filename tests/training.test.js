@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVES, PROGRAMS, WORKOUTS } from '../js/data.js';
+import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from '../js/data.js';
 import { fresh } from '../js/store.js';
 import { mondayOf } from '../js/dates.js';
 import * as T from '../js/training.js';
@@ -10,8 +10,8 @@ const LB = { dumbbells: [[10, 2], [15, 2], [20, 1]] };
 
 test('every workout and program only names things that exist', () => {
   WORKOUTS.forEach((w) => w.moves.forEach((m) => assert.ok(T.moveNamed(m), m)));
-  PROGRAMS.forEach((p) => p.workouts.forEach((w) => assert.ok(T.workoutNamed(person(), w), w)));
-  assert.equal(new Set(MOVES.map((m) => m.name)).size, MOVES.length);
+  PROGRAMS.concat(OLD_PROGRAMS).forEach((p) => p.workouts.forEach((w) => assert.ok(T.workoutNamed(person(), w), w)));
+  [MOVES, WORKOUTS, PROGRAMS.concat(OLD_PROGRAMS)].forEach((list) => assert.equal(new Set(list.map((x) => x.name)).size, list.length));
 });
 
 test('a workout only uses gear that is there and leaves sore spots alone', () => {
@@ -94,23 +94,46 @@ test('every program fills every week with the right number of days', () => {
   assert.equal(mondayOf('2026-12-27'), '2026-12-21');
 });
 
+const ANY = { muscles: [], level: [], gear: [], type: [], goal: [], style: [], weeks: [1, 10], days: [2, 6], length: [10, 120] };
+const count = (list, f, words = '') => list.filter((x) => T.matches(person(), x, { ...ANY, ...f }, words)).length;
+
 test('library filters', () => {
-  const S = person(), none = { muscles: [], level: [], gear: [], type: [], goal: [], weeks: [], days: [], length: [] }, count = (list, f, words = '') => list.filter((x) => T.matches(S, x, { ...none, ...f }, words)).length;
   assert.equal(count(PROGRAMS, {}), PROGRAMS.length);
-  assert.equal(count(MOVES, { length: ['10 to 20 min'] }), MOVES.length);
-  assert.equal(count(MOVES, {}, 'squat'), 4);
+  assert.equal(count(MOVES, { length: [10, 20] }), MOVES.length);
+  assert.equal(count(MOVES, {}, 'goblet squat'), 1);
   assert.equal(count(PROGRAMS, { type: ['Stretch'] }), PROGRAMS.length);
-  /* Every pair of program filters finds something. */
-  const groups = { level: T.LEVELS, gear: ['Gym', 'Some equipment', 'No gear'], weeks: T.WEEK_GROUPS, days: T.DAY_GROUPS, length: T.LENGTH_GROUPS, goal: T.GOALS };
-  const names = Object.keys(groups);
-  names.forEach((a, i) => {
-    groups[a].forEach((x) => {
-      const total = count(PROGRAMS, { [a]: [x] });
-      assert.ok(total >= 3, `${x}: ${total}`);
-      names.slice(i + 1).forEach((b) => groups[b].forEach((y) => assert.ok(count(PROGRAMS, { [a]: [x], [b]: [y] }) >= 1, `${x} and ${y}`)));
-    });
-  });
-  names.filter((k) => !['gear', 'goal'].includes(k)).forEach((k) => assert.equal(groups[k].reduce((n, x) => n + count(PROGRAMS, { [k]: [x] }), 0), PROGRAMS.length, k));
+  /* Every pair of program filters finds something, apart from a few that contradict each other. */
+  const LENGTHS = [[10, 20], [25, 45], [50, 75], [80, 120]], groups = { level: T.LEVELS, style: T.STYLES, gear: ['Gym', 'Some equipment', 'No gear'], goal: T.GOALS, days: [2, 3, 4, 5, 6].map((n) => [n, n]), weeks: [1, 3, 5, 7, 9].map((n) => [n, n + 1]), length: LENGTHS };
+  const names = Object.keys(groups), pick = (k, v) => ({ [k]: T.SLIDERS[k] ? v : [v] }), skip = ['Easy and High intensity', 'Medium and Low intensity', 'Hard and Low intensity', 'Calisthenics and Gym'], missing = [];
+  names.forEach((a, i) => groups[a].forEach((x) => {
+    assert.ok(count(PROGRAMS, pick(a, x)) >= 3, `${a} ${x}`);
+    names.slice(i + 1).filter((b) => !(a === 'style' && ['goal', 'length'].includes(b))).forEach((b) => groups[b].forEach((y) => { if (!skip.includes(`${x} and ${y}`) && !count(PROGRAMS, { ...pick(a, x), ...pick(b, y) })) missing.push(`${x} and ${y}`); }));
+  }));
+  assert.deepEqual(missing, []);
+  assert.ok(count(PROGRAMS, { level: ['Hard'], days: [6, 6] }) >= 10);
+});
+
+test('an open end of a slider lets longer and shorter ones through', () => {
+  const mine = { name: 'Mine', weeks: 12, days: 1, gear: ['No gear'], level: 'Easy', workouts: ['Calm core'], about: '' };
+  assert.equal(count([mine], {}), 1);
+  assert.equal(count([mine], { weeks: [4, 10], days: [2, 3] }), 1);
+  assert.equal(count([mine], { weeks: [1, 9] }), 0);
+  assert.equal(count([mine], { days: [3, 6] }), 0);
+});
+
+test('programs are mostly full body, and so is the filter', () => {
+  PROGRAMS.forEach((p) => assert.ok(T.fullBodyShare(person(), p) > 0.5, p.name));
+  assert.equal(count(PROGRAMS, { muscles: ['Full body'] }), PROGRAMS.length);
+  assert.equal(count(WORKOUTS.filter((w) => ['Dumbbell full body', 'Machine full body'].includes(w.name)), { muscles: ['Full body'] }), 2);
+  assert.equal(count(WORKOUTS.filter((w) => ['Gym push', 'Calm core', 'Wind-down stretch'].includes(w.name)), { muscles: ['Full body'] }), 0);
+  assert.equal(T.isFullBody(T.moveNamed('Dumbbell curl')), false);
+  assert.equal(T.isFullBody(T.moveNamed('Squat to press')), true);
+});
+
+test('someone in the middle of a program that left the library keeps it', () => {
+  const S = person({ program: { name: 'Push Pull Legs', monday: '2026-12-21', from: '2026-12-21' } });
+  assert.equal(T.plannedFor(S, '2026-12-25'), 'Gym legs');
+  assert.equal(PROGRAMS.some((p) => p.name === 'Push Pull Legs'), false);
 });
 
 test('programs run from 1 to 10 weeks, 2 to 6 days and 10 minutes to 2 hours', () => {

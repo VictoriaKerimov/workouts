@@ -6,7 +6,7 @@ import { addDays, mondayOf } from './dates.js';
 import { MUSCLES, addLoads } from './muscles.js';
 import { dose, moveNamed, plannedFor, programNamed, weekNumber } from './training.js';
 
-export const TYPE_COLORS = { Strength: 'sky', Calisthenics: 'pink', Cardio: 'mint', Core: 'butter', Stretch: 'lilac' };
+export const TYPE_COLORS = { Strength: 'sky', Calisthenics: 'pink', Cardio: 'mint', Core: 'butter', Pilates: 'lilac', Stretch: 'lilac' };
 
 /* Sets per muscle for a list of [move name, sets]. A muscle that only helps counts half. */
 export function tally(list) {

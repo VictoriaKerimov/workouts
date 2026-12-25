@@ -31,6 +31,22 @@ const minuteTicks = (now, color) => Array.from({ length: 24 }, (_, i) => {
   const n = 5 + i * 5, big = n % 30 === 0 || n === 5;
   return { x: place(n, 5, 120), h: big ? '20px' : '11px', c: n <= now ? 'var(--brand-line)' : `color-mix(in srgb, ${color} 35%, transparent)`, l: big ? String(n) : '' };
 });
+/* A ruler with two handles. Moving one handle past the other takes it along. */
+const RULERS = { weeks: ['Weeks', 'week', 1], days: ['Days a week', 'day', 1], length: ['Workout length', 'min', 30] };
+function rangeText(key, [low, high]) {
+  if (key !== 'length') return low === high ? plural(low, RULERS[key][1]) : `${low} to ${high} ${RULERS[key][1]}s`;
+  return low === high ? minutesText(low) : high < 60 ? `${low} to ${high} min` : `${minutesText(low)} to ${minutesText(high)}`;
+}
+function ruler(key, [low, high], set) {
+  const { min, max, step } = T.SLIDERS[key], [title, , every] = RULERS[key], near = (n) => Math.abs(n - low) < Math.abs(n - high) || (low === high && n < low);
+  return { title, min, max, step, low: String(low), high: String(high), x: place(low, min, max), x2: place(high, min, max), w: `${(high - low) / (max - min) * 100}%`,
+    value: T.wholeRange(key, [low, high]) ? 'Any' : rangeText(key, [low, high]), lowName: `${title}, from`, highName: `${title}, to`,
+    ticks: Array.from({ length: (max - min) / step + 1 }, (_, i) => { const n = min + i * step, big = n === min || n % every === 0; return { x: place(n, min, max), h: big ? '20px' : '11px', c: n >= low && n <= high ? 'var(--brand-line)' : 'var(--knob)', l: big ? String(n) : '' }; }),
+    setLow: (e) => { const n = +e.target.value; set([n, Math.max(n, high)]); }, setHigh: (e) => { const n = +e.target.value; set([Math.min(n, low), n]); },
+    /* A tap on the ruler moves the nearest handle there. */
+    tap: (e) => { if (e.target !== e.currentTarget) return; const box = e.currentTarget.getBoundingClientRect(), part = Math.min(1, Math.max(0, (e.clientX - box.left - 22) / (box.width - 44))), n = min + Math.round(part * (max - min) / step) * step; set(near(n) ? [n, high] : [low, n]); } };
+}
+const FULL_BODY = [{ t: 'Full body', b: 'var(--lilac)', c: 'var(--lilac-ink)' }];
 const still = {};
 const picture = (move) => (still[move.name] ||= frame(move));
 const setsText = (name, sets) => `${plural(sets, 'set')}, ${T.moveNamed(name).dose}`;
@@ -45,7 +61,7 @@ const medal = (b) => ({
 });
 function programCard(S, p, act) {
   const first = T.moveNamed(T.workoutNamed(S, p.workouts[0]).moves[0]), [low, high] = T.programMinutes(S, p);
-  return { n: p.name, b: p.about, bg: tint(p.color), ink: dark(p.color), wk: p.weeks, wkL: p.weeks === 1 ? 'week' : 'weeks', dy: p.days, sub: `${plural(p.weeks, 'week')}, ${plural(p.days, 'day')} a week`, gt: T.shortGear(p.gear), time: low === high ? minutesText(high) : high < 60 ? `${low} to ${high} min` : `${minutesText(low)} to ${minutesText(high)}`, ...level(p.level),
+  return { n: p.name, b: p.about, st: (p.styles || []).map((x, i) => i ? x.toLowerCase() : x).join(', '), bg: tint(p.color), ink: dark(p.color), wk: p.weeks, wkL: p.weeks === 1 ? 'week' : 'weeks', dy: p.days, sub: `${plural(p.weeks, 'week')}, ${plural(p.days, 'day')} a week`, gt: T.shortGear(p.gear), time: low === high ? minutesText(high) : high < 60 ? `${low} to ${high} min` : `${minutesText(low)} to ${minutesText(high)}`, ...level(p.level),
     fig: frame(first, 0.48, p.color), open: () => act.go('prog', { program: p.name, week: 0 }) };
 }
 const programOver = (S, today) => { const p = S.program && T.programNamed(S, S.program.name); return !!p && T.weekNumber(S, today) > p.weeks; };
@@ -130,6 +146,7 @@ const SCREENS = {
   lib(o, S, U, act) {
     const F = U.filters, tab = U.tab, find = (list) => list.filter((x) => T.matches(S, x, F, U.words));
     const on = (key) => (t) => F[key].includes(t);
+    const slide = (key) => (range) => act.show({ filters: { ...F, [key]: range } });
     const flip = (key) => (t) => act.show({ filters: { ...F, onlyMine: key === 'gear' ? false : F.onlyMine, [key]: on(key)(t) ? F[key].filter((x) => x !== t) : F[key].concat(t) } });
     o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t }));
     o.tabMoves = tab === 'Moves'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
@@ -143,26 +160,25 @@ const SCREENS = {
       found = find(T.allWorkouts(S));
       o.wlist = found.map((w) => {
         const first = T.moveNamed(w.moves[0]);
-        return { n: w.name, sub: `${w.type}, ${w.minutes} min`, gt: T.shortGear(w.gear), fig: picture(first), bg: tint(moveColor(first)), tags: muscleTags(T.workoutMuscles(w).slice(0, 3)), ...level(w.level), open: () => act.go('wdetail', { workout: w.name }) };
+        return { n: w.name, sub: `${w.type}, ${w.minutes} min`, gt: T.shortGear(w.gear), fig: picture(first), bg: tint(moveColor(first)), tags: T.isFullBody(w) ? FULL_BODY : muscleTags(T.workoutMuscles(w).slice(0, 3)), ...level(w.level), open: () => act.go('wdetail', { workout: w.name }) };
       });
     } else {
       found = find(T.allPrograms(S));
       o.plist = found.map((p) => programCard(S, p, act));
     }
     o.count = plural(found.length, tab.toLowerCase().slice(0, -1)); o.show = `Show ${o.count}`; o.none = !found.length;
-    o.fMu = chips(Object.values(MUSCLES), on('muscles'), flip('muscles')); o.fLv = chips(T.LEVELS, on('level'), flip('level'));
+    o.fMu = chips(['Full body', ...Object.values(MUSCLES)], on('muscles'), flip('muscles')); o.fLv = chips(T.LEVELS, on('level'), flip('level'));
     if (o.tabProgs) {
       const word = { None: 'No gear' };
       o.fG = chips(['All', 'Gym', 'Some equipment', 'None'], (t) => t === 'All' ? !F.gear.length : on('gear')(word[t] || t), (t) => t === 'All' ? act.show({ filters: { ...F, gear: [], onlyMine: false } }) : flip('gear')(word[t] || t));
-      o.fGo = chips(T.GOALS, on('goal'), flip('goal'));
-      o.fWk = chips(T.WEEK_GROUPS, on('weeks'), flip('weeks')).map((x) => ({ ...x, t: x.t.replace(' weeks', '') }));
-      o.fDy = chips(T.DAY_GROUPS, on('days'), flip('days')).map((x) => ({ ...x, t: x.t.replace(' days', '') }));
+      o.fGo = chips(T.GOALS, on('goal'), flip('goal')); o.fSty = chips(T.STYLES, on('style'), flip('style'));
     } else {
       o.fG = chips(['No gear', 'Gym', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Bench', 'Pull-up bar', 'Machine'], on('gear'), flip('gear'));
-      o.fSt = chips(['Calisthenics', 'Strength', 'Cardio', 'Core', 'Stretch'], on('type'), flip('type'));
+      o.fSt = chips(['Calisthenics', 'Strength', 'Cardio', 'Pilates', 'Core', 'Stretch'], on('type'), flip('type'));
     }
-    o.fLen = chips(T.LENGTH_GROUPS, on('length'), flip('length'));
-    o.active = (o.tabProgs ? ['level', 'weeks', 'days', 'length', 'muscles', 'gear', 'goal'] : o.tabWorks ? ['level', 'length', 'muscles', 'gear', 'type'] : ['level', 'muscles', 'gear', 'type']).flatMap((key) => F[key].map((t) => ({ t, cut: () => flip(key)(t) })));
+    o.rulers = (o.tabProgs ? ['weeks', 'days', 'length'] : o.tabWorks ? ['length'] : []).map((key) => ruler(key, F[key], slide(key)));
+    o.active = (o.tabProgs ? ['level', 'style', 'weeks', 'days', 'length', 'muscles', 'gear', 'goal'] : o.tabWorks ? ['level', 'length', 'muscles', 'gear', 'type'] : ['level', 'muscles', 'gear', 'type']).flatMap((key) => !T.SLIDERS[key] ? F[key].map((t) => ({ t, cut: () => flip(key)(t) }))
+      : T.wholeRange(key, F[key]) ? [] : [{ t: rangeText(key, F[key]), cut: () => slide(key)([T.SLIDERS[key].min, T.SLIDERS[key].max]) }]);
     o.hasF = o.active.length > 0; o.fLabel = o.hasF ? `Filter (${o.active.length})` : 'Filter'; o.fB = o.hasF ? BRAND : 'var(--soft)'; o.fC = o.hasF ? ON_BRAND : 'var(--brand-ink)';
     o.sheet = U.filtersOpen; o.openF = () => act.show({ filtersOpen: true }); o.closeF = () => act.show({ filtersOpen: false }); o.clearF = act.clearFilters;
   },
@@ -327,7 +343,9 @@ function calendar(o, S, U, act, today) {
     used.add(type);
     return { ...cell, l: `${longDate(d)}, ${plural(list.length, 'workout')}`, b: tint(color), c: dark(color), open: () => act.show({ day: d }) };
   }));
-  o.legend = Object.keys(TYPE_COLORS).filter((t) => used.has(t)).map((t) => ({ t, b: tint(TYPE_COLORS[t]), c: dark(TYPE_COLORS[t]) })); o.hasLegend = used.size > 0;
+  const kinds = Object.keys(TYPE_COLORS).filter((t) => used.has(t));
+  /* Pilates and stretching share a colour, so they share a line. */
+  o.legend = kinds.filter((t, i) => kinds.findIndex((x) => TYPE_COLORS[x] === TYPE_COLORS[t]) === i).map((t) => ({ t: kinds.filter((x) => TYPE_COLORS[x] === TYPE_COLORS[t]).join(', '), b: tint(TYPE_COLORS[t]), c: dark(TYPE_COLORS[t]) })); o.hasLegend = used.size > 0;
   const oldest = S.sessions.reduce((min, s) => s.date < min ? s.date : min, today).slice(0, 7), canBack = first.slice(0, 7) > oldest;
   o.mPrev = () => { if (canBack) act.show({ month: U.month - 1 }); }; o.mNext = () => { if (U.month < 0) act.show({ month: U.month + 1 }); }; o.mPrevO = canBack ? '1' : '.3'; o.mNextO = U.month < 0 ? '1' : '.3';
 }

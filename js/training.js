@@ -1,11 +1,12 @@
 // The coach: which moves fit someone's equipment, sore spots and time, how heavy, how long to rest, and what is planned.
 // Everything here is a plain function of the saved data (S), so it can be tested without a browser.
-import { MOVES, WORKOUTS, PROGRAMS } from './data.js';
+import { MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
 import { MUSCLES, moveColor, musclesOf } from './muscles.js';
 import { addDays, mondayOf, weekday, weeksBetween } from './dates.js';
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'];
 export const GOALS = ['Get stronger', 'Build muscle', 'More energy', 'Stay healthy'];
+export const STYLES = ['Strength', 'Muscle building', 'Calisthenics', 'Pilates', 'Fat burning', 'High intensity', 'Low intensity'];
 export const HOW_OFTEN = ['Just starting', 'Now and then', 'Every week', 'Most days'];
 const GYM_GEAR = ['Barbell', 'Machine', 'Bench'];
 
@@ -14,7 +15,7 @@ export const moveNamed = (name) => BY_NAME[name];
 export const allWorkouts = (S) => S.myWorkouts.concat(WORKOUTS);
 export const allPrograms = (S) => S.myPrograms.concat(PROGRAMS);
 export const workoutNamed = (S, name) => allWorkouts(S).find((w) => w.name === name);
-export const programNamed = (S, name) => allPrograms(S).find((p) => p.name === name);
+export const programNamed = (S, name) => allPrograms(S).concat(OLD_PROGRAMS).find((p) => p.name === name);
 
 /* ---------- Equipment ---------- */
 export function ownGear(S, place = S.place) {
@@ -70,7 +71,7 @@ const safeMoves = (S, names, place) => { const list = fitMoves(S, names, place);
 export function restAdvice(name) {
   const m = BY_NAME[name];
   if (m.type === 'Stretch') return 15;
-  if (m.type === 'Cardio') return 30;
+  if (m.type === 'Cardio' || m.type === 'Pilates') return 30;
   if (m.type === 'Core') return 45;
   return m.gear[0] === 'Barbell' ? 180 : { Easy: 60, Medium: 90, Hard: 120 }[m.level];
 }
@@ -250,12 +251,28 @@ export function workoutMuscles(workout) {
   workout.moves.forEach((n) => musclesOf(BY_NAME[n]).forEach((m) => { count[m] = (count[m] || 0) + 1; }));
   return Object.keys(count).sort((a, b) => count[b] - count[a]);
 }
-const groupOf = (groups, n) => (groups.find(([, most]) => n <= most) || groups[groups.length - 1])[0];
-const WEEKS = [['1 to 2 weeks', 2], ['3 to 4 weeks', 4], ['5 to 6 weeks', 6], ['7 to 8 weeks', 8], ['9 to 10 weeks', 10]];
-const LENGTHS = [['10 to 20 min', 20], ['25 to 45 min', 45], ['50 to 75 min', 75], ['80 min to 2 hr', 120]];
-export const WEEK_GROUPS = WEEKS.map(([name]) => name), LENGTH_GROUPS = LENGTHS.map(([name]) => name);
-export const DAY_GROUPS = [2, 3, 4, 5, 6].map((n) => `${n} days`);
-/* The shortest and longest workout in a program. Its longest one decides which length filter it is under. */
+const LEGS = ['quadriceps', 'gluteal', 'hamstring', 'adductors', 'calves'], CORE = ['abs', 'obliques', 'lower-back'];
+/* Full body is legs, upper body and core. A workout must train the first two properly; for one move, helping counts. */
+function worksAll(main, helped) {
+  const upper = (m) => !LEGS.includes(m) && !CORE.includes(m);
+  return main.some((m) => LEGS.includes(m)) && main.some(upper) && helped.some((m) => CORE.includes(m));
+}
+export function isFullBody(item) {
+  if (!item.moves) { const all = item.main.concat(item.also); return worksAll(all, all); }
+  const moves = item.moves.map((n) => BY_NAME[n]), main = moves.flatMap((m) => m.main);
+  return worksAll(main, main.concat(moves.flatMap((m) => m.also)));
+}
+/* The part of a program's training days that are full body, from 0 to 1. */
+export function fullBodyShare(S, program) {
+  const days = Array.from({ length: program.weeks }, (_, i) => programWeek(program, i + 1)).flat();
+  return days.filter((x) => isFullBody(workoutNamed(S, x.workout))).length / days.length;
+}
+/* The ends and steps of the sliders in the filters. */
+export const SLIDERS = { weeks: { min: 1, max: 10, step: 1 }, days: { min: 2, max: 6, step: 1 }, length: { min: 10, max: 120, step: 5 } };
+export const wholeRange = (key, [low, high]) => low === SLIDERS[key].min && high === SLIDERS[key].max;
+/* An end left where it starts lets everything past it through too. */
+const inRange = (key, n, [low, high]) => (n >= low || low === SLIDERS[key].min) && (n <= high || high === SLIDERS[key].max);
+/* The shortest and longest workout in a program. Its longest one decides if it fits the length filter. */
 export function programMinutes(S, program) {
   const all = program.workouts.map((w) => workoutNamed(S, w).minutes);
   return [Math.min(...all), Math.max(...all)];
@@ -265,11 +282,12 @@ export function matches(S, item, filters, words) {
   const any = (values, wanted) => !wanted.length || values.some((v) => wanted.includes(v));
   const muscles = item.weeks ? item.workouts.flatMap((w) => workoutMuscles(workoutNamed(S, w)).map((m) => MUSCLES[m]))
     : item.moves ? workoutMuscles(item).map((m) => MUSCLES[m]) : muscleNames(item);
-  const text = [item.name, item.type, gearText(item.gear), item.about, ...muscles, ...(item.weeks ? [] : item.moves || [])].join(' ').toLowerCase();
+  if (item.weeks ? fullBodyShare(S, item) > 0.5 : isFullBody(item)) muscles.push('Full body');
+  const text = [item.name, item.type, ...(item.styles || []), gearText(item.gear), item.about, ...muscles, ...(item.weeks ? [] : item.moves || [])].join(' ').toLowerCase();
   const length = item.weeks ? programMinutes(S, item)[1] : item.minutes;
   return any([item.level], filters.level) && any(muscles, filters.muscles) && text.includes(words.trim().toLowerCase())
     && (filters.onlyMine ? hasGear(item, filters.gear) : any(gearWords(item), filters.gear))
-    && (item.weeks ? any(item.goals || [], filters.goal) && any([groupOf(WEEKS, item.weeks)], filters.weeks) && any([`${item.days} days`], filters.days) : any([item.type], filters.type))
-    && (!length || any([groupOf(LENGTHS, length)], filters.length));
+    && (item.weeks ? any(item.goals || [], filters.goal) && any(item.styles || [], filters.style) && inRange('weeks', item.weeks, filters.weeks) && inRange('days', item.days, filters.days) : any([item.type], filters.type))
+    && (!length || inRange('length', length, filters.length));
 }
 export const colorOfMove = (name) => moveColor(BY_NAME[name]);
