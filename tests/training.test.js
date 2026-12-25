@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from '../js/data.js';
+import { MOVES, OLD_MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from '../js/data.js';
 import { fresh, tidy } from '../js/store.js';
 import { mondayOf } from '../js/dates.js';
 import * as T from '../js/training.js';
@@ -11,7 +11,7 @@ const LB = { dumbbells: [[10, 2], [15, 2], [20, 1]] };
 test('every workout and program only names things that exist', () => {
   WORKOUTS.forEach((w) => w.moves.forEach((m) => assert.ok(T.moveNamed(m), m)));
   PROGRAMS.concat(OLD_PROGRAMS).forEach((p) => p.workouts.forEach((w) => assert.ok(T.workoutNamed(person(), w), w)));
-  [MOVES, WORKOUTS, PROGRAMS.concat(OLD_PROGRAMS)].forEach((list) => assert.equal(new Set(list.map((x) => x.name)).size, list.length));
+  [MOVES.concat(OLD_MOVES), WORKOUTS, PROGRAMS.concat(OLD_PROGRAMS)].forEach((list) => assert.equal(new Set(list.map((x) => x.name)).size, list.length));
 });
 
 test('a workout only uses gear that is there and leaves sore spots alone', () => {
@@ -206,7 +206,7 @@ test('fat burning programs last six weeks or more and add up to enough minutes',
   });
 });
 test('strength workouts put big lifts before curls, and core and cardio after them', () => {
-  const small = ['Dumbbell curl', 'Band curl', 'Towel curl', 'Hand-resisted curl', 'Triceps pushdown', 'Leg extension'];
+  const small = ['Dumbbell curl', 'Band curl', 'Hand-resisted curl', 'Triceps pushdown', 'Leg extension'];
   const rank = (m) => m.type === 'Stretch' ? 3 : (m.type === 'Cardio' && !['Kettlebell swing', 'Squat jump'].includes(m.name)) || (m.main.length && m.main.every((x) => ['abs', 'obliques', 'lower-back'].includes(x))) || m.name === 'Plank' ? 2 : small.includes(m.name) ? 1 : 0;
   WORKOUTS.filter((w) => ['Strength', 'Calisthenics'].includes(w.type) && T.isFullBody(w) && w.name !== 'Light full body hour').forEach((w) => {
     const list = w.moves.map((n) => rank(T.moveNamed(n))), last = list.lastIndexOf(0), first = list.findIndex((r) => r >= 1);
@@ -219,4 +219,10 @@ test('a plan that uses an old library name carries on', () => {
   assert.equal(T.plannedFor(S, '2026-12-28'), 'Full body hour');
   assert.equal(T.plannedFor(S, '2027-01-03'), 'Full body hour');
   assert.deepEqual([S.liked, S.myPrograms[0].workouts], [['Full body hour 2'], ['Light full body hour']]);
+});
+
+test('no workout needs a towel, and past ones that did still open', () => {
+  assert.deepEqual(WORKOUTS.filter((w) => w.moves.some((m) => m.startsWith('Towel'))), []);
+  assert.equal(MOVES.some((m) => m.name.startsWith('Towel')), false);
+  assert.equal(T.moveNamed('Towel row').name, 'Towel row');
 });

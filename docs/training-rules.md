@@ -11,3 +11,4 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Fat burning**: 6 weeks or more, and at least 90 minutes a week (75 when hard).* The minutes are our own floor. [Review](https://pmc.ncbi.nlm.nih.gov/articles/PMC10048683/), [WHO](https://www.who.int/europe/news-room/fact-sheets/detail/physical-activity)
 - **Pilates**: 2 or 3 full sessions a week is what most studies use; other days are lighter. [Review of adults over 55](https://pmc.ncbi.nlm.nih.gov/articles/PMC8574969)
 - **Lighter weeks** are left out: the case for them is coaches' opinion about athletes, not trials. [Consensus](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)
+- **No equipment means no towel either.** Rows use a door frame, and curls use the other hand to push down. In a small six-week study, curls with no weight grew the biceps about as much as heavy ones, but added less strength. [Counts 2016](https://egrove.olemiss.edu/etd/1305/)

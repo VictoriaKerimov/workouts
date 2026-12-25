@@ -1,6 +1,6 @@
 // The coach: which moves fit someone's equipment, sore spots and time, how heavy, how long to rest, and what is planned.
 // Everything here is a plain function of the saved data (S), so it can be tested without a browser.
-import { MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
+import { MOVES, OLD_MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
 import { MUSCLES, moveColor, musclesOf } from './muscles.js';
 import { addDays, mondayOf, weekday, weeksBetween } from './dates.js';
 
@@ -10,7 +10,7 @@ export const STYLES = ['Strength', 'Muscle building', 'Calisthenics', 'Pilates',
 export const HOW_OFTEN = ['Just starting', 'Now and then', 'Every week', 'Most days'];
 const GYM_GEAR = ['Barbell', 'Machine', 'Bench'];
 
-const BY_NAME = Object.fromEntries(MOVES.map((m) => [m.name, m]));
+const BY_NAME = Object.fromEntries(MOVES.concat(OLD_MOVES).map((m) => [m.name, m]));
 export const moveNamed = (name) => BY_NAME[name];
 export const allWorkouts = (S) => S.myWorkouts.concat(WORKOUTS);
 export const allPrograms = (S) => S.myPrograms.concat(PROGRAMS);
