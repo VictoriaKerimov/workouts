@@ -1957,6 +1957,33 @@
             </div>
           </div>
         </section>
+        <section class="section">
+          <div class="section-head"><div><h2 class="h2">Connected apps</h2></div></div>
+          <div class="list">
+            <div class="settle">
+              <button type="button" @click="go.link" class="row-button" >
+                <span class="row-lead">
+                  <span style="width:36px;height:36px;border-radius:11px;background:var(--lilac);color:var(--lilac-ink);display:flex;align-items:center;justify-content:center;flex:none">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M10 14a4 4 0 0 0 5.700 0l3.300-3.300a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0L5 13.300a4 4 0 0 0 5.700 5.700L12 17.700"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span class="row-text">
+                  <span class="row-middle">
+                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Calorie Tracker</span>
+                    <span class="sub">{{ linkT }}</span>
+                  </span>
+                  <span class="chevron">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M9 5l7 7-7 7"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
         <show when="canSave">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Backup</h2></div></div>
@@ -2004,6 +2031,30 @@
           </section>
         </show>
         <p style="margin:0;font-size:13px;color:var(--ink2)">Muscle map drawings by react-native-body-highlighter, © 2022 ELABBASSI Hicham, MIT License</p>
+      </div>
+    </show>
+
+    <!-- the Calorie Tracker connection -->
+    <show when="is_link">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Calorie Tracker</h1>
+        </div>
+        <show when="linkOff">
+          <p style="margin:0;font-size:17px;line-height:1.4;color:var(--ink2)">Your workouts and the calories they burn will show in your Calorie Tracker.</p>
+          <p style="margin:0;font-size:17px;line-height:1.4;color:var(--ink2)">In the Calorie Tracker, open Settings, tap Connect workout app and copy the code. Then paste it here.</p>
+          <input id="code" type="text" aria-label="Sync code" placeholder="Sync code" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="60" :value="{{ code }}" @input="codeType" class="field" style="flex:none">
+          <button type="button" @click="linkGo" class="button-main" style="flex:none">Connect</button>
+        </show>
+        <show when="linkOn">
+          <p role="status" style="margin:0;font-size:17px;font-weight:700;line-height:1.4">{{ linkT }}</p>
+          <button type="button" @click="linkEnd" class="button-soft" style="flex:none">Disconnect</button>
+        </show>
       </div>
     </show>
 

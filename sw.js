@@ -1,7 +1,7 @@
 // Keeps the app working without internet. It asks the network first, so an update shows the next time the app opens online.
 const CACHE = 'workouts-1';
 const FILES = ['./', 'index.html', 'manifest.json', 'css/themes.css', 'css/app.css', 'fonts/nunito-latin.woff2', 'img/app-180.png', 'img/app-512.png',
-  ...['activities', 'app', 'body', 'custom', 'data', 'dates', 'figure', 'history', 'muscles', 'names', 'screens', 'sound', 'store', 'themes', 'training', 'view'].map((f) => `js/${f}.js`)];
+  ...['activities', 'app', 'body', 'connect', 'custom', 'data', 'dates', 'figure', 'history', 'muscles', 'names', 'screens', 'sound', 'store', 'sync', 'themes', 'training', 'view'].map((f) => `js/${f}.js`)];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('workouts-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

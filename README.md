@@ -1,6 +1,6 @@
 # Yum! - Workouts
 
-A workout app for your phone: it plans your week, shows you each move, keeps track of what you did and shows your progress. No account. Everything you save stays on your phone. It looks the same as Yum! and has the same 16 themes.
+A workout app for your phone: it plans your week, shows you each move, keeps track of what you did and shows your progress. No account. Everything you save stays on your phone, unless you connect the Calorie Tracker. It looks the same as Yum! and has the same 16 themes.
 
 ## What it does
 
@@ -9,6 +9,7 @@ A workout app for your phone: it plans your week, shows you each move, keeps tra
 - **Doing a workout:** weights, reps, sets, and a rest timer with a chime near the end. Next time it suggests a little more, from what you did and how it felt.
 - **Progress:** a body that gets redder where you train, a calendar, a chart for each move, week streaks and 20 badges.
 - **Quick log** for walks, runs, classes and more, and workouts pasted from Apple Health.
+- **Calorie Tracker** (Settings): enter its sync code and your workouts show up there with the calories they burned. They are encrypted on your phone before they are sent.
 
 ## Put it on your phone
 
@@ -32,6 +33,8 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/names.js` | Library names that changed, so old plans carry on |
 | `js/view.js` | Draws the screens |
 | `js/store.js` | Saving on the phone, and backups |
+| `js/connect.js` | Sends finished workouts to the Calorie Tracker |
+| `js/sync.js` | Sync codes and encryption, the same as in the `plate` repo |
 | `css/themes.css` | The colours of each theme |
 
 Run it with `npm start` and open `http://localhost:8080`. Run the tests with `npm test`.
