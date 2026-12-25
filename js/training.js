@@ -7,14 +7,19 @@ import { addDays, mondayOf, weekday, weeksBetween } from './dates.js';
 export const LEVELS = ['Easy', 'Medium', 'Hard'];
 export const GOALS = ['Get stronger', 'Build muscle', 'More energy', 'Stay healthy'];
 export const STYLES = ['Strength', 'Muscle building', 'Calisthenics', 'Pilates', 'Fat burning', 'High intensity', 'Low intensity'];
-export const HOW_OFTEN = ['Just starting', 'Now and then', 'Every week', 'Most days'];
-/* The saved answer is still one of HOW_OFTEN, from when setup asked that. Setup now asks about experience. */
-export const EXPERIENCE = { 'Just starting': 'New to working out', 'Now and then': 'Some experience', 'Every week': 'Experienced', 'Most days': 'Very experienced' };
+/* Two sliders from 1 to 5. Intensity is how much work: harder moves, more sets, shorter rests. Difficulty is how hard the moves are to
+   get right, which is the `skill` of a move. A move's `level` is how hard it is on the muscles. */
+export const INTENSITY = ['Very light', 'Light', 'Moderate', 'Hard', 'Very hard'];
+export const DIFFICULTY = ['Very simple', 'Simple', 'Moderate', 'Tricky', 'Very tricky'];
+/* The hardest level of move for an intensity. */
+export const topLevel = (intensity) => [0, 1, 1, 2, 2][intensity - 1];
 const GYM_GEAR = ['Barbell', 'Machine', 'Bench'];
 
 const BY_NAME = Object.fromEntries(MOVES.concat(OLD_MOVES).map((m) => [m.name, m]));
 export const moveNamed = (name) => BY_NAME[name];
 export const allWorkouts = (S) => S.myWorkouts.concat(S.custom ? S.custom.workouts : [], WORKOUTS);
+/* A workout made only for a split program is `part` of it, so it is left out of lists. */
+export const listedWorkouts = (S) => allWorkouts(S).filter((w) => !w.part);
 export const allPrograms = (S) => (S.custom ? [S.custom.program] : []).concat(S.myPrograms, PROGRAMS);
 export const workoutNamed = (S, name) => allWorkouts(S).find((w) => w.name === name);
 export const programNamed = (S, name) => allPrograms(S).concat(OLD_PROGRAMS).find((p) => p.name === name);
@@ -51,7 +56,8 @@ export const soreSpots = (S, move) => move.care.filter((c) => S.care.includes(c)
 export function swapFor(S, move, not = [], gear = ownGear(S)) {
   const fits = MOVES.filter((x) => x.name !== move.name && !not.includes(x.name) && !soreSpots(S, x).length
     && x.main.some((m) => move.main.includes(m)) && LEVELS.indexOf(x.level) <= LEVELS.indexOf(move.level) && hasGear(x, gear));
-  return (usesWeight(move.name) && fits.find((x) => usesWeight(x.name))) || fits[0];
+  const simple = fits.filter((x) => x.skill <= move.skill), list = simple.length ? simple : fits;
+  return (usesWeight(move.name) && list.find((x) => usesWeight(x.name))) || list[0];
 }
 /* The list with moves that hurt swapped or left out. With a place, moves that need gear it doesn't have are swapped too. */
 export function fitMoves(S, names, place) {
@@ -69,15 +75,15 @@ export function fitMoves(S, names, place) {
 const safeMoves = (S, names, place) => { const list = fitMoves(S, names, place); return list.length ? list : ['Dead bug', 'Glute bridge']; };
 
 /* ---------- Rest and time ---------- */
-/* Heavy lifts rest longest and stretches shortest. */
-export function restAdvice(name) {
-  const m = BY_NAME[name];
+/* Heavy lifts rest longest and stretches shortest. A higher intensity rests less, but a lift never gets under a minute and heavy barbell lifts keep theirs. */
+export function restAdvice(name, intensity = 3) {
+  const m = BY_NAME[name], times = [1.25, 1.1, 1, 0.85, 0.7][intensity - 1], scaled = (n, least) => Math.max(least, Math.round(n * times / 5) * 5);
   if (m.type === 'Stretch') return 15;
-  if (m.type === 'Cardio' || m.type === 'Pilates') return 30;
-  if (m.type === 'Core') return 45;
-  return m.gear[0] === 'Barbell' ? 180 : { Easy: 60, Medium: 90, Hard: 120 }[m.level];
+  if (m.type === 'Cardio' || m.type === 'Pilates') return scaled(30, 20);
+  if (m.type === 'Core') return scaled(45, 30);
+  return m.gear[0] === 'Barbell' ? 180 : scaled({ Easy: 60, Medium: 90, Hard: 120 }[m.level], 60);
 }
-export const restFor = (S, name) => S.rests[name] || restAdvice(name);
+export const restFor = (S, name) => S.rests[name] || restAdvice(name, S.intensity);
 /* "8 each side" is { count: 8, unit: 'each side', step: 1 }. */
 export function dose(name) {
   const [count, ...unit] = BY_NAME[name].dose.split(' ');
@@ -88,7 +94,8 @@ export function setMinutes(S, name) {
   const work = unit === 'seconds' ? count : count * 4 * (unit === 'each side' ? 2 : 1);
   return (work + restFor(S, name)) / 60;
 }
-export const levelMinutes = (S) => ({ 'Just starting': 20, 'Now and then': 30, 'Every week': 45, 'Most days': 60 })[S.level] || 30;
+/* The length someone gets who never chose one. `level` is a setup answer from older versions. */
+export const lengthOf = (S) => S.length || ({ 'Just starting': 20, 'Now and then': 30, 'Every week': 45, 'Most days': 60 })[S.level] || 30;
 export const guessMinutes = (S, names, sets = 3) => Math.max(5, Math.round(names.reduce((sum, n) => sum + setMinutes(S, n) * sets, 0) / 5) * 5);
 
 /* ---------- Today's workout ---------- */
@@ -110,10 +117,10 @@ export function buildWorkout(S, plannedName, minutes) {
     const names = fitMoves(S, planned.moves, S.place);
     if (names.length === planned.moves.length) return workoutItems(S, planned, names);
   }
-  const starter = LEVELS.indexOf(S.level === 'Just starting' ? 'Easy' : S.level === 'Now and then' ? 'Medium' : 'Hard');
+  const top = topLevel(S.intensity);
   const fillers = planned && planned.type === 'Stretch' ? [] : FULL_BODY[S.place].map((n) => {
-    if (LEVELS.indexOf(BY_NAME[n].level) <= starter) return n;
-    const easier = swapFor(S, { ...BY_NAME[n], level: LEVELS[starter] }, FULL_BODY[S.place]);
+    if (LEVELS.indexOf(BY_NAME[n].level) <= top && BY_NAME[n].skill <= S.difficulty) return n;
+    const easier = swapFor(S, { ...BY_NAME[n], level: LEVELS[top], skill: S.difficulty }, FULL_BODY[S.place]);
     return easier && easier.name;
   }).filter(Boolean);
   const list = safeMoves(S, (planned ? planned.moves : []).concat(fillers), S.place);
@@ -234,19 +241,7 @@ export function startProgram(S, name, today) {
 }
 export const usesGymToo = (S) => S.where !== 'At home';
 /* Workouts this person has the equipment for. */
-export const doableWorkouts = (S) => { const gear = ownGear(S, usesGymToo(S) ? 'Gym' : 'Home'); return allWorkouts(S).filter((w) => hasGear(w, gear)); };
-
-/* The program that fits the setup answers best. */
-export function suggestProgram(S) {
-  const gear = ownGear(S, usesGymToo(S) ? 'Gym' : 'Home'), wanted = { 'Just starting': 0, 'Now and then': 0.6, 'Every week': 1, 'Most days': 1.6 }[S.level];
-  const score = (p) => {
-    const moves = p.workouts.flatMap((w) => workoutNamed(S, w).moves), sore = moves.filter((m) => soreSpots(S, BY_NAME[m]).length).length;
-    return (p.goals.includes(S.goal) ? 4 : 0) + (S.where === 'At the gym' && gearWords(p).includes('Gym') ? 3 : 0)
-      - Math.abs(p.days - S.days) * 1.5 - Math.abs(LEVELS.indexOf(p.level) - wanted) * 3
-      - Math.abs(programMinutes(S, p)[1] - levelMinutes(S)) / 15 - (p.weeks < 4 ? 3 : 0) - sore / moves.length * 3;
-  };
-  return PROGRAMS.filter((p) => hasGear(p, gear)).sort((a, b) => score(b) - score(a))[0].name;
-}
+export const doableWorkouts = (S) => { const gear = ownGear(S, usesGymToo(S) ? 'Gym' : 'Home'); return listedWorkouts(S).filter((w) => hasGear(w, gear)); };
 
 /* ---------- Library search ---------- */
 export const muscleNames = (move) => musclesOf(move).map((m) => MUSCLES[m]);

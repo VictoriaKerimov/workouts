@@ -8,20 +8,24 @@ export const VERSION = 1;
 /* What a new person starts with. `run` is a workout in progress, so closing the app never loses it. */
 export const fresh = () => ({
   version: VERSION, ready: false,
-  goal: 'Get stronger', level: 'Just starting', where: 'At home', days: 3, care: [], intensity: 'Medium', length: 0, focus: [], types: [],
+  goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [],
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
   quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 /* Fills in anything a saved copy from an older version doesn't have, and drops values of the wrong kind. */
-export function tidy(saved) {
-  const S = fresh();
+export function tidy(old) {
+  const S = fresh(), saved = { ...old };
+  /* Intensity used to be a word, and difficulty comes from the experience question it replaced. */
+  if (typeof saved.intensity === 'string') saved.intensity = { Easy: 2, Medium: 3, Hard: 5 }[saved.intensity];
+  if (saved.difficulty === undefined && saved.level) saved.difficulty = { 'Just starting': 2, 'Now and then': 3, 'Every week': 4, 'Most days': 5 }[saved.level];
   Object.keys(S).forEach((key) => {
     const value = saved[key], like = S[key];
     if (value === undefined) return;
     if (like === null ? value === null || isObject(value) : Array.isArray(like) ? Array.isArray(value) : isObject(like) ? isObject(value) : typeof value === typeof like) S[key] = value;
   });
+  ['intensity', 'difficulty'].forEach((key) => { S[key] = Math.min(5, Math.max(1, Math.round(S[key]) || 3)); });
   /* Names that changed in the library. Something the person made themselves keeps its name. */
   const own = (list) => list.map((x) => x.name), program = own(S.myPrograms), workout = own(S.myWorkouts);
   const nowNamed = (name) => (!workout.includes(name) && NEW_WORKOUT_NAMES[name]) || name;
