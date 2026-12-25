@@ -95,10 +95,10 @@ const FULL_BODY = {
   Gym: ['Leg press', 'Barbell bench press', 'Lat pulldown', 'Leg curl', 'Barbell overhead press', 'Cable row', 'Plank', 'Triceps pushdown', 'Leg extension', 'Dumbbell curl'],
 };
 const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 100 ? 4 : 5;
-/* A workout's moves with as many sets as fill its time. */
+/* A workout's moves with as many sets as fill its time. Past four sets a move adds little, so only very long workouts get five. */
 export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
   const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0);
-  return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(5, Math.round(workout.minutes / once))) }));
+  return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round(workout.minutes / once))) }));
 }
 /* The moves for a day in the time there is: the planned workout as it is when it gets its own time. Otherwise its moves first, then full-body moves while there is time left. */
 export function buildWorkout(S, plannedName, minutes) {
@@ -251,16 +251,13 @@ export function workoutMuscles(workout) {
   workout.moves.forEach((n) => musclesOf(BY_NAME[n]).forEach((m) => { count[m] = (count[m] || 0) + 1; }));
   return Object.keys(count).sort((a, b) => count[b] - count[a]);
 }
-const LEGS = ['quadriceps', 'gluteal', 'hamstring', 'adductors', 'calves'], CORE = ['abs', 'obliques', 'lower-back'];
-/* Full body is legs, upper body and core. A workout must train the first two properly; for one move, helping counts. */
-function worksAll(main, helped) {
-  const upper = (m) => !LEGS.includes(m) && !CORE.includes(m);
-  return main.some((m) => LEGS.includes(m)) && main.some(upper) && helped.some((m) => CORE.includes(m));
-}
+const LEGS = ['quadriceps', 'gluteal', 'hamstring', 'adductors', 'calves'], CORE = ['abs', 'obliques', 'lower-back'], PUSH = ['chest', 'deltoids', 'triceps'], PULL = ['upper-back', 'biceps'];
+/* A full body workout has a leg move, a push and a pull. One move is full body when it works legs, upper body and core. */
 export function isFullBody(item) {
-  if (!item.moves) { const all = item.main.concat(item.also); return worksAll(all, all); }
-  const moves = item.moves.map((n) => BY_NAME[n]), main = moves.flatMap((m) => m.main);
-  return worksAll(main, main.concat(moves.flatMap((m) => m.also)));
+  const works = (list, muscles) => list.some((m) => muscles.includes(m));
+  if (item.moves) { const main = item.moves.flatMap((n) => BY_NAME[n].main); return works(main, LEGS) && works(main, PUSH) && works(main, PULL); }
+  const all = item.main.concat(item.also);
+  return works(all, LEGS) && works(all, CORE) && works(all, PUSH.concat(PULL));
 }
 /* The part of a program's training days that are full body, from 0 to 1. */
 export function fullBodyShare(S, program) {

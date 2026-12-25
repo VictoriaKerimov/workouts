@@ -12,6 +12,9 @@ export const fresh = () => ({
   quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
   minutes: null, program: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
+/* Library names that changed, so a plan that uses the old one carries on. */
+const NEW_NAMES = { 'Biceps and Full Body': 'Full Body Hour', 'Biceps and legs': 'Full body hour', 'Biceps and push-ups': 'Full body hour 2', 'Light biceps and cardio': 'Light full body hour' };
+const newName = (name) => NEW_NAMES[name] || name;
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 /* Fills in anything a saved copy from an older version doesn't have, and drops values of the wrong kind. */
 export function tidy(saved) {
@@ -21,6 +24,10 @@ export function tidy(saved) {
     if (value === undefined) return;
     if (like === null ? value === null || isObject(value) : Array.isArray(like) ? Array.isArray(value) : isObject(like) ? isObject(value) : typeof value === typeof like) S[key] = value;
   });
+  if (S.program) S.program = { ...S.program, name: newName(S.program.name) };
+  S.changed = Object.fromEntries(Object.entries(S.changed).map(([date, name]) => [date, newName(name)]));
+  S.liked = S.liked.map(newName);
+  S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: (p.workouts || []).map(newName) }));
   S.version = VERSION;
   return S;
 }

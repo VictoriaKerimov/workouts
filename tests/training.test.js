@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from '../js/data.js';
-import { fresh } from '../js/store.js';
+import { fresh, tidy } from '../js/store.js';
 import { mondayOf } from '../js/dates.js';
 import * as T from '../js/training.js';
 
@@ -104,10 +104,10 @@ test('library filters', () => {
   assert.equal(count(PROGRAMS, { type: ['Stretch'] }), PROGRAMS.length);
   /* Every pair of program filters finds something, apart from a few that contradict each other. */
   const LENGTHS = [[10, 20], [25, 45], [50, 75], [80, 120]], groups = { level: T.LEVELS, style: T.STYLES, gear: ['Gym', 'Some equipment', 'No gear'], goal: T.GOALS, days: [2, 3, 4, 5, 6].map((n) => [n, n]), weeks: [1, 3, 5, 7, 9].map((n) => [n, n + 1]), length: LENGTHS };
-  const names = Object.keys(groups), pick = (k, v) => ({ [k]: T.SLIDERS[k] ? v : [v] }), skip = ['Easy and High intensity', 'Medium and Low intensity', 'Hard and Low intensity', 'Calisthenics and Gym'], missing = [];
+  const names = Object.keys(groups), pick = (k, v) => ({ [k]: T.SLIDERS[k] ? v : [v] }), never = ([x, y]) => ['Muscle building', 'Build muscle', 'Fat burning'].includes(x) && [1, 3].includes(y[0]) && y[1] === y[0] + 1, skip = ['Fat burning and 2,2', 'Build muscle and 10,20', 'Easy and High intensity', 'Medium and Low intensity', 'Hard and Low intensity', 'Calisthenics and Gym'], missing = [];
   names.forEach((a, i) => groups[a].forEach((x) => {
     assert.ok(count(PROGRAMS, pick(a, x)) >= 3, `${a} ${x}`);
-    names.slice(i + 1).filter((b) => !(a === 'style' && ['goal', 'length'].includes(b))).forEach((b) => groups[b].forEach((y) => { if (!skip.includes(`${x} and ${y}`) && !count(PROGRAMS, { ...pick(a, x), ...pick(b, y) })) missing.push(`${x} and ${y}`); }));
+    names.slice(i + 1).filter((b) => !(a === 'style' && ['goal', 'length'].includes(b))).forEach((b) => groups[b].forEach((y) => { if (!skip.includes(`${x} and ${y}`) && !never([x, y]) && !count(PROGRAMS, { ...pick(a, x), ...pick(b, y) })) missing.push(`${x} and ${y}`); }));
   }));
   assert.deepEqual(missing, []);
   assert.ok(count(PROGRAMS, { level: ['Hard'], days: [6, 6] }) >= 10);
@@ -160,8 +160,63 @@ test('one-week programs wait for a full week', () => {
   assert.equal(T.startProgram(person(), 'Starter Week', '2026-12-21').program.monday, '2026-12-21');
 });
 
-test('the biceps program works biceps every day with no gear', () => {
-  const S = person(), p = PROGRAMS.find((x) => x.name === 'Biceps and Full Body');
+test('Full Body Hour is an hour a day with no gear, biceps included', () => {
+  const S = person(), p = PROGRAMS.find((x) => x.name === 'Full Body Hour');
   assert.deepEqual([p.weeks, p.days, p.level, p.gear, T.programMinutes(S, p), T.fullBodyShare(S, p)], [4, 6, 'Medium', ['No gear'], [60, 60], 1]);
   p.workouts.forEach((w) => assert.ok(T.workoutNamed(S, w).moves.some((m) => T.moveNamed(m).main.includes('biceps')), w));
+});
+
+/* ---------- What the training research asks of the library ---------- */
+/* Weekly sets per muscle, averaged over a program. A muscle that only helps counts half. */
+const GROUPS = { quads: ['quadriceps'], 'back of legs': ['hamstring', 'gluteal'], chest: ['chest'], back: ['upper-back'], shoulders: ['deltoids'], biceps: ['biceps'], triceps: ['triceps'] };
+function weeklySets(S, p) {
+  const sum = Object.fromEntries(Object.keys(GROUPS).map((g) => [g, 0]));
+  for (let week = 1; week <= p.weeks; week++) T.programWeek(p, week).forEach((x) => {
+    const w = T.workoutNamed(S, x.workout);
+    T.workoutItems(S, w, w.moves).forEach(({ name, sets }) => {
+      const m = T.moveNamed(name);
+      Object.entries(GROUPS).forEach(([g, list]) => { sum[g] += sets / p.weeks * (m.main.some((x) => list.includes(x)) ? 1 : m.also.some((x) => list.includes(x)) ? 0.5 : 0); });
+    });
+  });
+  return sum;
+}
+test('muscle building programs give every big muscle about ten sets a week for six weeks or more', () => {
+  const S = person({ place: 'Gym' });
+  PROGRAMS.filter((p) => p.styles.includes('Muscle building')).forEach((p) => {
+    assert.ok(p.weeks >= 6, p.name);
+    Object.entries(weeklySets(S, p)).forEach(([g, n]) => assert.ok(n >= (['shoulders', 'biceps', 'triceps'].includes(g) ? 7.5 : 9.9), `${p.name}: ${g} ${n}`));
+  });
+});
+test('strength programs work every big muscle at least three or four sets a week', () => {
+  const S = person({ place: 'Gym' });
+  PROGRAMS.filter((p) => p.styles.includes('Strength') || p.styles.includes('Calisthenics')).forEach((p) => Object.entries(weeklySets(S, p)).forEach(([g, n]) => assert.ok(n >= 2.9, `${p.name}: ${g} ${n}`)));
+});
+test('hard days are never back to back, and there are at most three a week', () => {
+  const S = person(), hard = (w) => w.level === 'Hard' || (w.level === 'Medium' && w.minutes > 35);
+  PROGRAMS.forEach((p) => { for (let week = 1; week <= p.weeks; week++) {
+    const days = T.programWeek(p, week).filter((x) => hard(T.workoutNamed(S, x.workout))).map((x) => x.day);
+    assert.ok(days.length <= 3 && !days.some((d) => days.includes(d + 1)), `${p.name}, week ${week}: ${days}`);
+  } });
+});
+test('fat burning programs last six weeks or more and add up to enough minutes', () => {
+  const S = person();
+  PROGRAMS.filter((p) => p.styles.includes('Fat burning')).forEach((p) => {
+    const minutes = T.programWeek(p, 1).reduce((n, x) => n + T.workoutNamed(S, x.workout).minutes, 0);
+    assert.ok(p.weeks >= 6 && minutes >= (p.level === 'Hard' ? 75 : 90), `${p.name}: ${p.weeks} weeks, ${minutes} min`);
+  });
+});
+test('strength workouts put big lifts before curls, and core and cardio after them', () => {
+  const small = ['Dumbbell curl', 'Band curl', 'Towel curl', 'Hand-resisted curl', 'Triceps pushdown', 'Leg extension'];
+  const rank = (m) => m.type === 'Stretch' ? 3 : (m.type === 'Cardio' && !['Kettlebell swing', 'Squat jump'].includes(m.name)) || (m.main.length && m.main.every((x) => ['abs', 'obliques', 'lower-back'].includes(x))) || m.name === 'Plank' ? 2 : small.includes(m.name) ? 1 : 0;
+  WORKOUTS.filter((w) => ['Strength', 'Calisthenics'].includes(w.type) && T.isFullBody(w) && w.name !== 'Light full body hour').forEach((w) => {
+    const list = w.moves.map((n) => rank(T.moveNamed(n))), last = list.lastIndexOf(0), first = list.findIndex((r) => r >= 1);
+    if (first >= 0 && first < last) assert.ok(list.slice(0, last).filter((r) => r >= 2).length === 0 && last - first <= 2, `${w.name}: ${w.moves[first]} comes early`);
+  });
+});
+
+test('a plan that uses an old library name carries on', () => {
+  const S = tidy({ program: { name: 'Biceps and Full Body', monday: '2026-12-28', from: '2026-12-28' }, changed: { '2027-01-03': 'Biceps and legs' }, liked: ['Biceps and push-ups'], myPrograms: [{ name: 'Mine', workouts: ['Light biceps and cardio'] }] });
+  assert.equal(T.plannedFor(S, '2026-12-28'), 'Full body hour');
+  assert.equal(T.plannedFor(S, '2027-01-03'), 'Full body hour');
+  assert.deepEqual([S.liked, S.myPrograms[0].workouts], [['Full body hour 2'], ['Light full body hour']]);
 });
