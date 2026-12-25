@@ -63,7 +63,7 @@ const medal = (b) => ({
 function programCard(S, p, act) {
   const first = T.moveNamed(T.workoutNamed(S, p.workouts[0]).moves[0]), [low, high] = T.programMinutes(S, p);
   return { n: p.name, b: p.about, st: (p.styles || []).map((x, i) => i ? x.toLowerCase() : x).join(', '), bg: tint(p.color), ink: dark(p.color), wk: p.weeks, wkL: p.weeks === 1 ? 'week' : 'weeks', dy: p.days, sub: `${p.ongoing ? 'Ongoing' : plural(p.weeks, 'week')}, ${plural(p.days, 'day')} a week`, gt: T.shortGear(p.gear), time: low === high ? minutesText(high) : high < 60 ? `${low} to ${high} min` : `${minutesText(low)} to ${minutesText(high)}`, ...level(p.level),
-    fig: frame(first, 0.48, p.color), open: () => act.go('prog', { program: p.name, week: 0 }) };
+    fig: frame(first, 0.48, p.color), open: () => act.go('prog', { program: p.name, week: 0, ahead: 0 }) };
 }
 const programOver = (S, today) => { const p = S.program && T.programNamed(S, S.program.name); return !!p && T.weekNumber(S, today) > T.lastWeek(p); };
 
@@ -100,9 +100,8 @@ const SCREENS = {
     o.qBack = () => i ? act.ask(i - 1) : act.back();
   },
   me(o, S, U, act) {
-    const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
     o.me = questions(S, U, act).map((q) => ({ t: q.title, opts: q.key === 'gear' ? [] : q.options, isLen: !!q.length, len: q.length, isGear: q.key === 'gear', gearT: T.gearText(T.ownGear(S, 'Home').slice(1)) || 'No equipment' }));
-    o.fitProgs = act.fitPrograms; o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : mine ? 'Open my plan' : 'Start my custom plan'; o.meGo = () => mine && !isStale(S) ? act.go('plan', { ahead: 0 }) : act.customPlan();
+    o.fitProgs = act.fitPrograms; o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();
   },
 
   home(o, S, U, act, today) {
@@ -135,7 +134,7 @@ const SCREENS = {
     o.wkT = ahead ? p.ongoing ? `Week ${now + ahead}` : `Week ${now + ahead} of ${p.weeks}` : 'This week'; o.wkS = `${shortDate(days[0])} to ${shortDate(days[6])}`;
     o.wPrev = () => act.show({ ahead: Math.max(0, ahead - 1) }); o.wNext = () => act.show({ ahead: Math.min(left, ahead + 1) });
     o.prevO = ahead ? '1' : '.35'; o.nextO = ahead < left ? '1' : '.35';
-    const better = betterDays(S, today); o.offer = better > 0; o.noCustom = !S.custom; o.toMe = () => act.go('me');
+    const better = betterDays(S, today); o.offer = better > 0; o.offCustom = !S.custom || !p || !p.custom; o.customBtn = S.custom ? 'See my custom plan' : 'Make a custom plan'; o.toMe = () => S.custom ? act.seeCustom() : act.go('me');
     o.offerT = `You’ve been training ${plural(better, 'day')} a week. Change your plan to match?`; o.offerYes = `Change to ${plural(better, 'day')}`; o.offerGo = () => act.fitDays(better); o.offerNo = () => act.fitDays(0);
     if (!ahead) o.week = days.map((d, i) => {
       const planned = T.plannedFor(S, d), done = S.sessions.filter((s) => s.date === d), name = done.length ? [...new Set(done.map((s) => s.name))].join(', ') : planned, isToday = d === today;
@@ -237,14 +236,15 @@ const SCREENS = {
     o.p = { ...programCard(S, p, act), mine: !!p.mine || !!p.custom, edit: () => p.custom ? act.go('me') : act.editProgram(p), cut: () => p.custom ? act.deleteCustom() : act.deleteProgram(p) };
     if (p.ongoing) { o.p.wk = T.programMinutes(S, p)[1]; o.p.wkL = 'minutes'; }
     o.byWeek = !p.ongoing; o.ongoing = !!p.ongoing;
-    if (p.custom) { o.days = T.programWeek(p, 1).map((x) => ({ a: DAYS[x.day], t: x.workout, min: `${T.workoutNamed(S, x.workout).minutes} min`, open: () => act.go('wdetail', { workout: x.workout }) })); o.log = S.custom.log.map((c) => ({ t: `${c.to} replaced ${c.from.toLowerCase()}`, d: shortDate(c.date) })); o.hasLog = o.log.length > 0; }
+    o.p.dir = p.custom ? 'row' : 'column'; o.p.big = !p.custom;
+    if (p.custom) { planCalendar(o, S, U, act, today, p, list, mine); o.log = S.custom.log.map((c) => ({ t: `${c.to} replaced ${c.from.toLowerCase()}`, d: shortDate(c.date) })); o.hasLog = o.log.length > 0; }
     o.pmap2 = bodyMap(tally(list.flatMap((w) => w.moves.map((n) => [n, 1]))), Math.max(2, list.length * 1.3));
     o.pw = list.map((w) => { const first = T.moveNamed(w.moves[0]); return { n: w.name, sub: `${w.type}, ${w.minutes} min`, fig: picture(first), bg: tint(moveColor(first)), open: () => act.go('wdetail', { workout: w.name }) }; });
     o.pweeks = Array.from({ length: p.weeks }, (_, i) => {
       const on = U.week === i;
       return { k: String(i + 1), on, r: turned(on), tap: () => act.show({ week: on ? -1 : i }), rows: on ? T.programWeek(p, i + 1).map((x) => ({ a: DAYS[x.day], t: x.workout, min: `${T.workoutNamed(S, x.workout).minutes} min`, open: () => act.go('wdetail', { workout: x.workout }) })) : [] };
     });
-    o.pBtn = mine ? 'Open my plan' : 'Start this program'; o.pGo = () => mine ? act.go('plan', { ahead: 0 }) : act.startProgram(p.name);
+    o.pBtn = mine ? 'Open my plan' : p.custom ? 'Start this plan' : 'Start this program'; o.pGo = () => mine ? act.go('plan', { ahead: 0 }) : act.startProgram(p.name);
   },
 
   build(o, S, U, act) {
@@ -308,6 +308,18 @@ const SCREENS = {
   },
   gear(o, S, U, act) { gear(o, S, U, act); },
 };
+
+/* Every workout of the custom plan, four weeks at a time. Before it starts, the dates are the ones it would get today. */
+function planCalendar(o, S, U, act, today, p, list, mine) {
+  const on = mine ? S : { ...S, ...T.startProgram(S, p.name, today) }, first = mine ? mondayOf(today) : on.program.monday, page = Math.min(5, U.ahead), from = addDays(first, page * 28);
+  o.calT = `${shortDate(from)} to ${shortDate(addDays(from, 27))}`; o.calPrev = () => act.show({ ahead: Math.max(0, page - 1) }); o.calNext = () => act.show({ ahead: Math.min(5, page + 1) }); o.calPrevO = page ? '1' : '.35'; o.calNextO = page < 5 ? '1' : '.35';
+  o.calHead = DAYS.map((d) => ({ d }));
+  o.planCal = Array.from({ length: 28 }, (_, i) => {
+    const d = addDays(from, i), w = T.workoutNamed(S, T.plannedFor(on, d)), cell = { n: String(toDate(d).getDate()), ring: d === today ? 'inset 0 0 0 2.5px var(--brand-line)' : 'none' };
+    return w ? { ...cell, w: true, t: w.name.replace(/^Full body /, 'Full ').replace(/^Light day /, 'Light '), b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true };
+  });
+  o.planRows = list.map((w) => ({ n: w.name, s: `${w.minutes} min, ${w.level.toLowerCase()}`, m: w.moves.map((n, i) => i ? n.toLowerCase() : n).join(', '), b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
+}
 
 /* ---------- Setup questions, also used in My plan ---------- */
 function questions(S, U, act) {

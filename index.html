@@ -309,7 +309,7 @@
           </div>
         </show>
         <show when="noProg"><button type="button" @click="toProgs" class="button-soft" >Choose a program</button></show>
-        <show when="noCustom"><button type="button" @click="toMe" class="button-soft" >Make a custom plan</button></show>
+        <show when="offCustom"><button type="button" @click="toMe" class="button-soft" >{{ customBtn }}</button></show>
         <show when="offer">
           <div style="background:var(--mint);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;flex:none">
             <div style="font-size:17px;font-weight:700;line-height:1.35">{{ offerT }}</div>
@@ -1651,7 +1651,7 @@
       <div data-scroll class="screen-full">
         <section :style="background:{{ p.bg }};border-radius:0 0 28px 28px;padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;flex:none">
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
-            <div style="display:flex;flex-direction:column;gap:8px">
+            <div :style="display:flex;flex-direction:{{ p.dir }};gap:8px">
               <button type="button" @click="back" class="round-card" aria-label="Back">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M15 5l-7 7 7 7"></path>
@@ -1670,11 +1670,11 @@
                 </button>
               </show>
             </div>
-            <svg aria-hidden="true" width="190" height="190" viewBox="46 0 264 264" style="display:block">
+            <show when="p.big"><svg aria-hidden="true" width="190" height="190" viewBox="46 0 264 264" style="display:block">
               <each of="p.fig" as="q">
                 <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
               </each>
-            </svg>
+            </svg></show>
           </div>
           <h1 class="h1-big">{{ p.n }}</h1>
           <p style="margin:0;font-size:17px;line-height:1.4">{{ p.b }}</p>
@@ -1693,7 +1693,7 @@
           </div>
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
-          <p style="margin:0;font-size:16px;line-height:1.6"><show when="p.st"><b style="font-weight:800">Style:</b> {{ p.st }}<br></show><b style="font-weight:800">Workouts:</b> {{ p.time }}<br><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
+          <p style="margin:0;font-size:16px;line-height:1.6"><show when="p.st"><b style="font-weight:800">Style:</b> {{ p.st }}<br></show><show when="byWeek"><b style="font-weight:800">Workouts:</b> {{ p.time }}<br></show><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
           <show when="byWeek">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Workouts in it</h2></div></div>
@@ -1729,15 +1729,42 @@
           </show>
           <show when="ongoing">
             <section class="section">
-              <div class="section-head"><div><h2 class="h2">Your week</h2></div></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                <button type="button" @click="calPrev" class="round-button" :style="opacity:{{ calPrevO }}" aria-label="Four weeks before">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M15 5l-7 7 7 7"></path>
+                  </svg>
+                </button>
+                <h2 class="h2">{{ calT }}</h2>
+                <button type="button" @click="calNext" class="round-button" :style="opacity:{{ calNextO }}" aria-label="Four weeks after">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                    <path d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+                <each of="calHead" as="h"><div style="text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ h.d }}</div></each>
+                <each of="planCal" as="d">
+                  <show when="d.w">
+                    <button type="button" @click="d.open" class="plan-day" :style="background:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}"><b>{{ d.n }}</b><span>{{ d.t }}</span></button>
+                  </show>
+                  <show when="d.rest"><div class="plan-day" :style="box-shadow:{{ d.ring }}"><b>{{ d.n }}</b></div></show>
+                </each>
+              </div>
+            </section>
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">Workouts</h2></div></div>
               <div class="list">
                 <div class="settle">
-                  <each of="days" as="m">
+                  <each of="planRows" as="m">
                     <button type="button" @click="m.open" class="row-button" >
-                      <span class="row-text-small">
-                        <span :style="width:40px;flex:none;font-size:15px;font-weight:800;color:{{ p.ink }}">{{ m.a }}</span>
-                        <span style="flex:1;min-width:0;font-size:16px;font-weight:700">{{ m.t }}</span>
-                        <span style="font-size:15px;color:var(--ink2);flex:none">{{ m.min }}</span>
+                      <span class="row-lead"><span :style="width:20px;height:44px;border-radius:8px;background:{{ m.b }};box-shadow:inset 0 0 0 1.5px {{ m.c }}"></span></span>
+                      <span class="row-text">
+                        <span class="row-middle">
+                          <span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.n }}</span>
+                          <span class="sub">{{ m.s }}</span>
+                          <span style="display:block;font-size:14px;line-height:1.4;margin-top:4px">{{ m.m }}</span>
+                        </span>
                       </span>
                     </button>
                   </each>

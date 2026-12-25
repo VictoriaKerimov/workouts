@@ -124,11 +124,13 @@ const act = {
   say: toast,
   finishSetup() {
     S.custom = makePlan(S);
-    keep({ ...T.startProgram(S, S.custom.program.name, dayKey()), ready: true });
+    keep({ ready: true });
     U.trail = [];
-    act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 });
+    act.seeCustom();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   },
+  /* Shows the whole custom plan. It only starts from the button there. */
+  seeCustom() { act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0 }); },
   /* The custom plan: made the first time, then made again from the new answers. The week it is in stays. */
   customPlan() {
     const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
@@ -138,9 +140,8 @@ const act = {
       S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
       keep();
     }
-    if (!mine) { act.startProgram(S.custom.program.name); return; }
-    act.go('plan', { ahead: 0 });
-    toast('Plan updated');
+    act.seeCustom();
+    if (mine) toast('Plan updated');
   },
   /* Trains more or fewer days than planned: change the plan, or leave it alone for four weeks. */
   fitDays(days) {
@@ -205,7 +206,7 @@ const act = {
       S.changed = swapKeys(S.changed, rename);
       S.liked = S.liked.map(rename);
       keep();
-      act.go('prog', { program: S.custom.program.name, week: 0, draft: emptyDraft() });
+      act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0, draft: emptyDraft() });
       toast('Saved');
       return;
     }
