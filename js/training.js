@@ -246,13 +246,14 @@ export function plannedFor(S, date) {
   return name && workoutNamed(S, name) ? name : '';
 }
 /* Start this week if a training day is still to come, otherwise next Monday. A program of one or two
-   weeks waits for a full week. Swaps in the old program go, workouts added to rest days stay. */
+   weeks waits for a full week. Swaps in the old program go, workouts added to rest days stay. The custom plan starts clean,
+   with nothing left from before. */
 export function startProgram(S, name, today) {
   const program = programNamed(S, name), monday = mondayOf(today);
   const days = programWeek(program, 1).map((x) => x.day), left = days.filter((d) => d >= weekday(today));
   const thisWeek = program.weeks <= 2 ? left.length === days.length : left.length > 0;
-  const changed = Object.fromEntries(Object.entries(S.changed).filter(([date]) => date < today || !programDay(S, date)));
-  return { program: { name, monday: thisWeek ? monday : addDays(monday, 7), from: thisWeek ? today : addDays(monday, 7) }, changed };
+  const changed = program.custom ? {} : Object.fromEntries(Object.entries(S.changed).filter(([date]) => date < today || !programDay(S, date)));
+  return { program: { name, monday: thisWeek ? monday : addDays(monday, 7), from: thisWeek ? today : addDays(monday, 7) }, changed, minutes: null };
 }
 export const usesGymToo = (S) => S.where !== 'At home';
 /* Workouts this person has the equipment for. */

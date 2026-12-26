@@ -1,5 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
-import { editPlan, fillUp, grow, isStale, makePlan } from './custom.js';
+import { clearOld, editPlan, fillUp, grow, isStale, makePlan } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
@@ -132,13 +132,13 @@ const act = {
   },
   /* Shows the whole custom plan. It only starts from the button there. */
   seeCustom() { act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0 }); },
-  /* The custom plan: made the first time, then made again from the new answers. The week it is in stays. */
+  /* The custom plan: made the first time, then made again from the new answers. It starts over from today, and logged workouts stay. */
   customPlan() {
     const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
     if (isStale(S)) {
       S.custom = makePlan(S);
-      if (mine) S.program = { ...S.program, name: S.custom.program.name };
-      S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
+      if (mine) Object.assign(S, T.startProgram(S, S.custom.program.name, dayKey()));
+      else S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
       keep();
     }
     act.seeCustom();
@@ -472,6 +472,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Start ---------- */
 if (S.custom && !S.custom.full) { S.custom = fillUp(S); save(S); }
+if (S.custom && !S.custom.clean) { Object.assign(S, clearOld(S, dayKey())); save(S); }
 if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   /* Left open since long ago: keep the sets that were done and close it. */
   if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else if (S.run.warm && S.run.warm.done > 0) act.saveWarm(); else S.run = null;

@@ -210,7 +210,7 @@ export function makePlan(answers) {
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
   const program = { name, weeks: 4, ongoing: true, custom: true, days, on: daysOn(days, off), workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
   const made = { workouts, ...memory };
-  return withTotals({ made: answersOf(answers), full: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+  return withTotals({ made: answersOf(answers), full: true, clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
 }
 /* Plans made before December 26, 2026 could come out shorter than the length someone picked. Fills those workouts up once and keeps the rest. */
 export function fillUp(answers) {
@@ -220,6 +220,12 @@ export function fillUp(answers) {
   const workouts = custom.workouts.map((w) => w.light || !AREAS[w.area] || w.minutes > length - 5 ? w
     : { ...w, ...makeDay(S, w.area, length, used, { skip: custom.skip, reached: custom.reached }, (m) => canDo(S, m), w.moves.map((name, i) => ({ name, sets: w.sets[i] }))) });
   return withTotals({ ...custom, workouts, full: true, ...(custom.notes ? { notes: notesFor(S, { ...custom, workouts }, custom.program.days) } : {}) });
+}
+/* Until December 26, 2026 a new custom plan kept planned days from the one before. Takes them out once; logged workouts are not touched. */
+export function clearOld(S, today) {
+  if (!S.custom || S.custom.clean) return {};
+  const mine = S.program && S.program.name === S.custom.program.name;
+  return { custom: { ...S.custom, clean: true }, ...(mine ? { changed: {}, program: { ...S.program, from: S.program.from > today ? S.program.from : today } } : {}) };
 }
 /* The plan with one workout edited by hand. Moves taken out stay out, and moves put in are kept when the plan is made again. */
 export function editPlan(S, was, name, moves) {

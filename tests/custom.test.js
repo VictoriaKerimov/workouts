@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { betterDays, editPlan, fillUp, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
+import { betterDays, clearOld, editPlan, fillUp, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import { MUSCLES } from '../js/muscles.js';
 import * as T from '../js/training.js';
@@ -122,4 +122,29 @@ test('an older plan that came out short is filled up once and keeps what it had'
   assert.deepEqual(now.workouts[1], S.custom.workouts[1]);
   assert.equal(fillUp({ ...S, custom: now }).workouts[0].moves.length, first.moves.length);
   assert.equal(fillUp({ ...S, custom: null }), null);
+});
+test('a new custom plan leaves no planned days from before, and keeps logged workouts', () => {
+  const S = person({ days: 5 });
+  Object.assign(S, T.startProgram(S, S.custom.program.name, '2026-12-21'));
+  S.changed = { '2026-12-22': 'Pull', '2026-12-27': 'Push', '2026-12-29': '', '2026-12-30': 'Core stability' };
+  S.minutes = { date: '2026-12-24', n: 80 };
+  S.sessions = [session(S, 'Push', 1, 'Just right', '2026-12-21T12:00:00Z')];
+  S.days = 2; S.custom = makePlan(S);
+  Object.assign(S, T.startProgram(S, S.custom.program.name, '2026-12-24'));
+  const planned = Array.from({ length: 11 }, (_, i) => T.plannedFor(S, `2026-12-${21 + i}`));
+  assert.deepEqual(planned.map((x) => !!x), [false, false, false, true, false, false, false, true, false, false, true]);
+  assert.ok(planned.filter(Boolean).every((name) => S.custom.program.workouts.includes(name)));
+  assert.equal(S.minutes, null);
+  assert.equal(S.sessions.length, 1);
+});
+test('days left over from an older plan are cleared once', () => {
+  const S = person({ days: 4 });
+  S.program = { name: S.custom.program.name, monday: '2026-12-14', from: '2026-12-14' }; S.changed = { '2026-12-27': 'Push' };
+  assert.deepEqual(clearOld(S, '2026-12-24'), {});
+  delete S.custom.clean;
+  const now = { ...S, ...clearOld(S, '2026-12-24') };
+  assert.deepEqual([now.changed, now.program.from, now.program.monday], [{}, '2026-12-24', '2026-12-14']);
+  assert.deepEqual(clearOld(now, '2026-12-25'), {});
+  const other = { ...S, program: { name: 'Low-Impact Strength', monday: '2026-12-14', from: '2026-12-14' } };
+  assert.equal(clearOld(other, '2026-12-24').changed, undefined);
 });
