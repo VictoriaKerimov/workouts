@@ -23,7 +23,7 @@ let S = load();
 const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
-  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
+  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
 };
@@ -103,8 +103,8 @@ const act = {
   save: keep,
   go(screen, more = {}) {
     const el = scroller();
-    if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -162,8 +162,13 @@ const act = {
   },
 
   /* The plan */
+  /* Plan, on the first day there is something to do. */
+  showStart() {
+    const now = new Date(), day = Array.from({ length: 14 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12))).find((d) => T.plannedFor(S, d) && !S.sessions.some((s) => s.date === d)) || dayKey();
+    act.go('plan', { planDay: day, planMonth: day.slice(0, 7) === dayKey().slice(0, 7) ? 0 : 1 });
+  },
   startProgram(name) {
-    const start = () => { keep(T.startProgram(S, name, dayKey())); act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 }); };
+    const start = () => { keep(T.startProgram(S, name, dayKey())); act.showStart(); };
     const old = S.program && T.programNamed(S, S.program.name), week = T.weekNumber(S, dayKey());
     if (old && old.name !== name && week > 1 && week <= T.lastWeek(old)) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
     else start();

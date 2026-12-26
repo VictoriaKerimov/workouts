@@ -92,6 +92,38 @@ export function todayPlan(S, today) {
 /* "30 min walk" */
 const warmText = (S) => `${minutesText(S.warmMinutes)} ${WARM_UPS[S.warmKind].text}`;
 
+/* A word for a calendar day: the part of the body a workout is for, or the kind of training. */
+export function shortName(w) {
+  if (w.short || w.mine) return w.short || w.name;
+  const part = w.name.match(/\b(push|pull|quads|glutes|upper|lower|legs|arms|core)\b/i);
+  return part ? part[0][0].toUpperCase() + part[0].slice(1).toLowerCase() : T.isFullBody(w) ? 'Full' : w.type;
+}
+/* The Plan tab: a month of workouts, and what is on the day that was tapped. A day in the past only shows what was done. */
+function planMonth(o, S, U, act, today) {
+  const now = toDate(today), at = (n) => dayKey(new Date(now.getFullYear(), now.getMonth() + n, 1, 12)), away = (date) => { const d = toDate(date); return (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth(); };
+  const p = S.program && T.programNamed(S, S.program.name), end = !p ? today : p.ongoing ? at(5) : addDays(S.program.monday, p.weeks * 7 - 1);
+  const least = away(S.sessions.reduce((min, s) => s.date < min ? s.date : min, today)), most = away(Object.keys(S.changed).filter((d) => S.changed[d]).reduce((max, d) => d > max ? d : max, end > today ? end : today));
+  const month = Math.min(most, Math.max(least, U.planMonth)), first = at(month), shown = toDate(first), count = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+  const inMonth = (d) => !!d && d.slice(0, 7) === first.slice(0, 7), picked = inMonth(U.planDay) ? U.planDay : month ? '' : today;
+  const on = (d) => { const done = S.sessions.filter((s) => s.date === d), w = !done.length && d >= today && T.workoutNamed(S, T.plannedFor(S, d)); return { done, w: w || null }; };
+  o.pmT = MONTHS[shown.getMonth()] + (shown.getFullYear() === now.getFullYear() ? '' : ` ${shown.getFullYear()}`); o.pmHead = DAYS.map((d) => ({ d }));
+  const go = (n) => () => { if (month + n >= least && month + n <= most) act.show({ planMonth: month + n, planDay: '' }); };
+  o.pmPrev = go(-1); o.pmNext = go(1); o.pmPrevO = month > least ? '1' : '.35'; o.pmNextO = month < most ? '1' : '.35';
+  o.pm = Array.from({ length: weekday(first) }, () => ({ blank: true })).concat(Array.from({ length: count }, (_, i) => {
+    const d = addDays(first, i), { done, w } = on(d), color = done.length ? TYPE_COLORS[typeOf(done[done.length - 1])] || 'sky' : w && w.color, what = done.length ? `${[...new Set(done.map((s) => s.name))].join(', ')}, done` : w ? w.name : d < today ? 'nothing logged' : 'rest';
+    return { day: true, n: String(i + 1), t: w ? shortName(w) : '', ok: done.length > 0, on: d === picked, b: color ? tint(color) : 'transparent', c: color ? dark(color) : INK2, l: `${longDate(d)}, ${what}`,
+      ring: d === picked ? 'inset 0 0 0 2.5px var(--brand-line)' : 'none', dot: d === today, plain: d !== today, pick: () => act.show({ planDay: d }) };
+  }));
+  o.hasPd = !!picked;
+  if (!picked) return;
+  const { done, w } = on(picked), isToday = picked === today, like = !!w && S.liked.includes(w.name);
+  o.pdT = isToday ? 'Today' : longDate(picked);
+  o.pdDone = done.map((s) => ({ t: s.name, s: minutesText(s.minutes), open: () => act.show({ day: picked }) })); o.pdAny = done.length > 0 || !!w; o.pdNone = !o.pdAny; o.pdRest = picked < today ? 'Nothing logged' : 'Rest';
+  o.pdW = !!w; o.pdGo = isToday; o.pdStart = act.startToday;
+  if (w) o.pd = { t: w.name, s: `${minutesText(isToday ? todayPlan(S, today).minutes : w.minutes)}, ${w.level.toLowerCase()}`, liked: like, lb: like ? dark('pink') : tint('pink'), lc: like ? tint('pink') : dark('pink'),
+    open: () => act.go('wdetail', { workout: w.name }), swap: () => act.swapDay(picked), like: () => act.save({ liked: like ? S.liked.filter((x) => x !== w.name) : S.liked.concat(w.name) }) };
+}
+
 /* ---------- One function per screen ---------- */
 const SCREENS = {
   welcome(o) {
@@ -135,26 +167,10 @@ const SCREENS = {
 
   plan(o, S, U, act, today) {
     myProgram(o, S, act, today);
-    const p = S.program && T.programNamed(S, S.program.name), now = T.weekNumber(S, today), left = !p ? 0 : p.ongoing ? 4 : Math.max(0, p.weeks - now), ahead = Math.min(left, U.ahead);
-    const monday = addDays(mondayOf(today), ahead * 7), days = DAYS.map((_, i) => addDays(monday, i));
-    o.thisW = !ahead; o.laterW = !!ahead;
-    o.wkT = ahead ? p.ongoing ? ahead === 1 ? 'Next week' : `In ${ahead} weeks` : `Week ${now + ahead} of ${p.weeks}` : 'This week'; o.wkS = `${shortDate(days[0])} to ${shortDate(days[6])}`;
-    o.wPrev = () => act.show({ ahead: Math.max(0, ahead - 1) }); o.wNext = () => act.show({ ahead: Math.min(left, ahead + 1) });
-    o.prevO = ahead ? '1' : '.35'; o.nextO = ahead < left ? '1' : '.35';
+    const p = S.program && T.programNamed(S, S.program.name);
     const better = betterDays(S, today); o.offer = better > 0; o.offCustom = !S.custom || !p || !p.custom; o.customBtn = S.custom ? 'See my custom plan' : 'Make a custom plan'; o.toMe = () => S.custom ? act.seeCustom() : act.go('me');
     o.offerT = `You’ve been training ${plural(better, 'day')} a week. Change your plan to match?`; o.offerYes = `Change to ${plural(better, 'day')}`; o.offerGo = () => act.fitDays(better); o.offerNo = () => act.fitDays(0);
-    if (!ahead) o.week = days.map((d, i) => {
-      const planned = T.plannedFor(S, d), done = S.sessions.filter((s) => s.date === d), name = done.length ? [...new Set(done.map((s) => s.name))].join(', ') : planned, isToday = d === today;
-      const known = T.workoutNamed(S, planned), minutes = done.length ? done.reduce((n, s) => n + s.minutes, 0) : known ? isToday ? todayPlan(S, today).minutes : known.minutes : 0;
-      return { a: DAYS[i], n: String(toDate(d).getDate()), t: name, s: minutesText(minutes), isW: !!name, isR: !name, c: done.length || d >= today ? INK : INK2, bg: isToday ? 'var(--butter)' : 'transparent',
-        ok: done.length > 0, go: isToday && !!planned && !done.length, can: d >= today && !!planned && !done.length,
-        start: act.startToday, swap: () => act.swapDay(d), open: () => done.length ? act.show({ day: d }) : act.go('wdetail', { workout: name }) };
-    });
-    else o.wRows = days.filter((d) => T.plannedFor(S, d)).map((d) => {
-      const w = T.workoutNamed(S, T.plannedFor(S, d)), like = S.liked.includes(w.name);
-      return { d: DAYS[weekday(d)], n: String(toDate(d).getDate()), t: w.name, min: `${w.minutes} min`, ...level(w.level), liked: like, lb2: like ? dark('pink') : tint('pink'), lc2: like ? tint('pink') : dark('pink'),
-        open: () => act.go('wdetail', { workout: w.name }), like: () => act.save({ liked: like ? S.liked.filter((x) => x !== w.name) : S.liked.concat(w.name) }), swap: () => act.swapDay(d) };
-    });
+    planMonth(o, S, U, act, today);
   },
 
   lib(o, S, U, act) {
@@ -165,7 +181,7 @@ const SCREENS = {
     o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t }));
     o.tabMoves = tab === 'Moves'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
     o.ph = o.tabMoves ? 'Move or muscle' : `Search ${tab.toLowerCase()}`; o.s = U.words; o.typeS = (e) => act.show({ words: e.target.value });
-    o.ownL = o.tabProgs ? 'Make my own program' : 'Make my own workout'; o.ownGo = () => o.tabProgs ? act.newProgram() : act.newWorkout();
+    o.ownL = o.tabProgs ? 'Add a program' : 'Add a workout'; o.ownGo = () => o.tabProgs ? act.newProgram() : act.newWorkout();
     let found;
     if (o.tabMoves) {
       found = find(MOVES);
@@ -260,7 +276,7 @@ const SCREENS = {
       const on = U.week === i;
       return { k: String(i + 1), on, r: turned(on), tap: () => act.show({ week: on ? -1 : i }), rows: on ? T.programWeek(p, i + 1).map((x) => ({ a: DAYS[x.day], t: x.workout, min: `${T.workoutNamed(S, x.workout).minutes} min`, open: () => act.go('wdetail', { workout: x.workout }) })) : [] };
     });
-    o.pBtn = mine ? 'Open my plan' : p.custom ? 'Start this plan' : 'Start this program'; o.pGo = () => mine ? act.go('plan', { ahead: 0 }) : act.startProgram(p.name);
+    o.pBtn = mine ? 'Open my plan' : p.custom ? 'Start this plan' : 'Start this program'; o.pGo = () => mine ? act.go('plan') : act.startProgram(p.name);
   },
 
   build(o, S, U, act) {
@@ -341,7 +357,7 @@ function planCalendar(o, S, U, act, today, p, list, mine) {
   o.calHead = DAYS.map((d) => ({ d }));
   o.planCal = Array.from({ length: 28 }, (_, i) => {
     const d = addDays(from, i), w = T.workoutNamed(S, T.plannedFor(on, d)), cell = { n: String(toDate(d).getDate()), ring: d === today ? 'inset 0 0 0 2.5px var(--brand-line)' : 'none' };
-    return w ? { ...cell, w: true, t: w.short || w.name, b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true };
+    return w ? { ...cell, w: true, t: shortName(w), b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true };
   });
   o.planRows = list.map((w) => ({ n: w.name, s: `${w.minutes} min, ${w.level.toLowerCase()}`, m: w.moves.map((n, i) => i ? n.toLowerCase() : n).join(', '), b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
 }
@@ -530,7 +546,7 @@ function overlays(o, S, U, act, today) {
 }
 
 export function values(S, U, act) {
-  const today = dayKey(), o = { [`is_${U.screen}`]: true, go: {}, back: act.back, startQuiz: () => act.go('quiz', { question: 0 }), startToday: act.startToday, seePlan: () => act.go('plan', { ahead: 0 }) };
+  const today = dayKey(), o = { [`is_${U.screen}`]: true, go: {}, back: act.back, startQuiz: () => act.go('quiz', { question: 0 }), startToday: act.startToday, seePlan: () => act.go('plan') };
   ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm'].forEach((k) => { o.go[k] = () => act.go(k); });
   o.go.build = act.newWorkout; o.go.myp = act.newProgram; o.go.log = () => act.show({ quick: 'menu' });
   const streak = weekStreak(S.sessions, today); o.streakT = plural(streak, 'week');
