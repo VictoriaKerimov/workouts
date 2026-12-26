@@ -85,6 +85,14 @@
             </div>
           </div>
         </show>
+        <show when="q.isAsk">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="q.ask.set" :value="{{ q.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--tint-plus);border-radius:20px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:600;line-height:1.5;resize:none"></textarea>
+            <div role="status" style="display:flex;flex-direction:column;gap:6px">
+              <each of="q.ask.lines" as="l"><div :style="font-size:16px;font-weight:700;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
+            </div>
+          </div>
+        </show>
         <each of="q.groups" as="g">
           <h2 style="margin:22px 0 10px;font-size:18px;font-weight:800">{{ g.t }}</h2>
           <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
@@ -1727,6 +1735,18 @@
             </div>
           </section>
           </show>
+          <show when="hasNotes">
+            <section class="section">
+              <div class="section-head"><div><h2 class="h2">You asked for</h2></div></div>
+              <div class="list">
+                <div class="settle">
+                  <each of="notes" as="m">
+                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere">{{ m.t }}</span><show when="m.ok"><svg role="img" aria-label="Done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></show></span></div>
+                  </each>
+                </div>
+              </div>
+            </section>
+          </show>
           <show when="ongoing">
             <section class="section">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
@@ -2026,6 +2046,14 @@
                 <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
+            <show when="x.isAsk">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="x.ask.set" :value="{{ x.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:17px;font-weight:600;line-height:1.5;resize:none"></textarea>
+                <div role="status" style="display:flex;flex-direction:column;gap:6px">
+                  <each of="x.ask.lines" as="l"><div :style="font-size:16px;font-weight:700;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
+                </div>
+              </div>
+            </show>
             <show when="x.isGear"><button type="button" @click="go.gear" class="button-soft" >{{ x.gearT }}</button></show>
             <show when="x.isLen">
               <div>
@@ -2044,7 +2072,6 @@
             </show>
           </section>
         </each>
-        <button type="button" @click="fitProgs" class="button-soft" >See programs for this</button>
       </div>
     </show>
 

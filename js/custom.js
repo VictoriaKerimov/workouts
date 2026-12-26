@@ -1,10 +1,11 @@
 // The custom plan: made from the setup answers, then changed a little after each workout. docs/training-rules.md has the reasons.
-// S.custom is { made, program, workouts, skip, reached, log, asked }. `skip` holds moves to leave out, `reached` moves that were
+// S.custom is { made, program, workouts, skip, reached, log, asked, ask, notes }. `ask` is what was typed under "Anything else?" and `notes` what came of it. `skip` holds moves to leave out, `reached` moves that were
 // grown into or picked by hand, so making the plan again never starts from zero.
 import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from './data.js';
 import { addDays, mondayOf } from './dates.js';
 import { MUSCLES } from './muscles.js';
 import * as T from './training.js';
+import { dayNames, readWishes, spotNames } from './wishes.js';
 
 export const TYPES = ['Strength', 'Calisthenics', 'Pilates', 'Cardio', 'Core', 'Stretching'];
 export const FOCUS = ['Chest', 'Shoulders', 'Biceps', 'Triceps', 'Upper back', 'Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves'];
@@ -19,11 +20,13 @@ const LADDERS = [
 const levelOf = (move) => T.LEVELS.indexOf(move.level);
 const CORE = ['abs', 'obliques', 'lower-back'];
 const planPlace = (S) => S.where === 'At home' ? 'Home' : 'Gym';
-/* The right equipment, a weight to use with it, and no sore spot in the way. */
-function canDo(S, move) {
+/* The right equipment and a weight to use with it. */
+function hasGear(S, move) {
   const at = { ...S, place: planPlace(S) }, gear = T.ownGear(at);
-  return move.gear.every((g) => gear.includes(g)) && !T.soreSpots(S, move).length && (!T.usesWeight(move.name) || at.place === 'Gym' || T.weightsFor(at, move.name).length > 0);
+  return move.gear.every((g) => gear.includes(g)) && (!T.usesWeight(move.name) || at.place === 'Gym' || T.weightsFor(at, move.name).length > 0);
 }
+/* The gear for it, no sore spot in the way, and not something its person asked to leave out. */
+const canDo = (S, move) => hasGear(S, move) && !T.isUnwanted(S, move);
 
 /* ---------- Making the plan ---------- */
 const works = (...muscles) => (m) => ['Strength', 'Calisthenics'].includes(m.type) && m.main.some((x) => muscles.includes(x));
@@ -50,6 +53,7 @@ const AREAS = {
   quads: ['Quads', 'Quads', ['quadriceps', 'gluteal', 'adductors', 'calves'], ['legs', 'legs', 'legs', 'legs', 'calves']],
   glutes: ['Hamstrings and glutes', 'Glutes', ['gluteal', 'hamstring', 'adductors'], ['hinge', 'hinge', 'glutes', 'hinge', 'glutes', 'hinge']],
   arms: ['Shoulders and arms', 'Arms', ['deltoids', 'biceps', 'triceps', 'chest'], ['shoulders', 'biceps', 'triceps', 'shoulders', 'biceps', 'triceps']],
+  only: ['', '', Object.keys(MUSCLES), []],
   core: ['Core', 'Core', [], ['core', 'core', 'core', 'pilates', 'core']],
   light: ['Light day', 'Light', Object.keys(MUSCLES), ['cardio', 'core', 'pilates', 'stretch', 'cardio', 'core', 'pilates', 'stretch', 'core', 'pilates', 'stretch']],
 };
@@ -60,13 +64,15 @@ export const SPLITS = { 1: ['full'], 2: ['upper', 'lower'], 3: ['push', 'lower',
 const FILL = { Pilates: 'pilates', Cardio: 'cardio', Core: 'core', Stretching: 'stretch' };
 /* The parts of a day, most important first. `first` is its two main lifts, muscles to focus on, the kinds of training someone likes,
    the other lifts and one core move. `rest` fills whatever time is left once the lifts have enough sets. */
+const onlyKinds = (S) => readWishes(S.ask).types.filter((x) => x.only && FILL[x.name]).map((x) => x.name);
 function slotsFor(S, key) {
   const [, , muscles, lifts] = AREAS[key], liked = S.types.map((t) => FILL[t]).filter(Boolean);
+  if (key === 'only') return { first: Array(12).fill(onlyKinds(S).map((t) => FILL[t])).flat(), rest: ['stretch', 'stretch'] };
   if (key === 'light') return { first: [...liked, ...lifts], rest: [] };
   const focus = S.focus.map((name) => Object.keys(MUSCLES).find((m) => MUSCLES[m] === name)).filter((m) => muscles.includes(m) || CORE.includes(m)).map((m) => `focus:${m}`);
-  const onlyLiked = liked.length > 0 && liked.length === S.types.length, cardio = ['More energy', 'Stay healthy'].includes(S.goal) ? ['cardio'] : [], start = key === 'full' ? 3 : 2;
+  const asked = readWishes(S.ask).want.map((_, i) => `want:${i}`), onlyLiked = liked.length > 0 && liked.length === S.types.length, cardio = ['More energy', 'Stay healthy'].includes(S.goal) ? ['cardio'] : [], start = key === 'full' ? 3 : 2;
   const wanted = { push: 'Chest', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', pull: 'Upper back', legs: 'Quads', hinge: 'Hamstrings', glutes: 'Glutes', calves: 'Calves' }, others = lifts.slice(start), mine = others.filter((slot) => S.focus.includes(wanted[slot]));
-  return { first: [...lifts.slice(0, start), ...focus, ...liked, ...(onlyLiked ? [...liked, ...liked] : []), ...mine, ...focus, ...others.filter((slot) => !mine.includes(slot)), ...cardio, 'core'], rest: ['core', 'pilates', 'cardio', 'core', 'stretch', 'pilates', 'core', 'stretch'] };
+  return { first: [...asked, ...lifts.slice(0, start), ...focus, ...liked, ...(onlyLiked ? [...liked, ...liked] : []), ...mine, ...focus, ...others.filter((slot) => !mine.includes(slot)), ...cardio, 'core'], rest: ['core', 'pilates', 'cardio', 'core', 'stretch', 'pilates', 'core', 'stretch'] };
 }
 /* May a move be part of a day? Cardio may, unless it is as hard as a lift. */
 function belongs(m, key) {
@@ -74,11 +80,17 @@ function belongs(m, key) {
   return m.type === 'Stretch' || fits(m.main) || (m.type === 'Cardio' && m.level !== 'Hard');
 }
 function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached }) {
+  const wishes = readWishes(S.ask), want = slot.startsWith('want:') ? wishes.want[slot.slice(5)].moves : null;
   const muscle = slot.startsWith('focus:') ? slot.slice(6) : { glutes: 'gluteal', calves: 'calves' }[slot], light = key === 'light';
-  const fits = muscle ? (m) => m.type !== 'Stretch' && m.main.includes(muscle) : SLOTS[slot];
+  const fits = want ? (m) => want.includes(m.name) : muscle ? (m) => m.type !== 'Stretch' && m.main.includes(muscle) : SLOTS[slot];
   /* A much easier version of a move that is already in adds nothing. */
   const far = (m) => LADDERS.some((l) => l.includes(m.name) && taken.some((n) => l.includes(n) && Math.abs(l.indexOf(n) - l.indexOf(m.name)) > 1));
-  const open = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && !far(m) && can(m) && ((levelOf(m) <= level && m.skill <= skill) || (!light && reached.includes(m.name))));
+  /* Something to do less of comes up once in a workout at most. */
+  const enough = (m) => wishes.less.some((x) => x.moves.includes(m.name) && x.moves.some((n) => taken.includes(n)));
+  const all = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && (want || (!far(m) && !enough(m))) && can(m));
+  let open = all.filter((m) => ((levelOf(m) <= level && m.skill <= skill) || (!light && reached.includes(m.name))));
+  /* A move asked for by name is in even when it is harder than the sliders. */
+  if (want && !open.length) open = all.sort((a, b) => a.skill - b.skill).slice(0, 1);
   const likesOnly = (type) => S.types.includes(type) && !S.types.includes(type === 'Strength' ? 'Calisthenics' : 'Strength');
   const score = (m) => (likesOnly(m.type) ? 4 : 0) + (T.usesWeight(m.name) && !likesOnly('Calisthenics') ? 3 : 0) + (reached.includes(m.name) ? 4 : 0) + (light ? 0 : levelOf(m) * [0, 0, 2, 2, 3][S.intensity - 1] + m.skill)
     + (m.main.some((x) => S.focus.includes(MUSCLES[x])) ? 1 : 0) + (AREAS[key][2].includes(m.main[0]) ? 2 : 0) - Math.min(2, used[m.name] || 0) * 1.4 - (m.name === 'Dead hang' ? 3 : 0);
@@ -88,19 +100,20 @@ function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached 
 export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached: [] }, can = (m) => canDo(S, m)) {
   const light = key === 'light', level = light ? 0 : T.topLevel(S.intensity), skill = light ? Math.min(2, S.difficulty) : S.difficulty;
   const base = light || minutes <= 20 ? 2 : minutes <= 75 && S.intensity < 5 && S.goal !== 'Build muscle' ? 3 : 4, most = light ? 3 : minutes >= 90 || S.intensity >= 4 ? 5 : 4;
-  const chosen = [], cost = (x) => T.setMinutes(S, x.name) * x.sets, total = () => chosen.reduce((sum, x) => sum + cost(x), 0), inFocus = (m) => !light && m.main.some((x) => S.focus.includes(MUSCLES[x]));
+  const chosen = [], cost = (x) => T.setMinutes(S, x.name) * x.sets, total = () => chosen.reduce((sum, x) => sum + cost(x), 0), wishes = readWishes(S.ask), wanted = (m) => wishes.want.some((x) => x.moves.includes(m.name)), inFocus = (m) => !light && (wanted(m) || m.main.some((x) => S.focus.includes(MUSCLES[x])));
+  const less = (m) => wishes.less.some((x) => x.moves.includes(m.name));
   const fill = (slots, skill) => slots.forEach((slot) => {
     if (chosen.length >= 12) return;
     const move = pickMove(S, slot, { key, level, can, taken: chosen.map((x) => x.name), used, ...memory, skill });
     if (!move) return;
-    const item = { name: move.name, sets: move.type === 'Stretch' ? Math.min(2, base) : base + (inFocus(move) && base < 5 ? 1 : 0) };
+    const item = { name: move.name, sets: move.type === 'Stretch' || less(move) ? Math.min(2, base) : base + (inFocus(move) && base < 5 ? 1 : 0) };
     if (chosen.length < 2 || total() + cost(item) <= minutes + 1) chosen.push(item);
   });
   const moreSets = (which) => {
     for (let added = true; added;) {
       added = false;
       chosen.map((x) => [x, T.moveNamed(x.name)]).filter(([, m]) => which(m)).forEach(([x, m]) => {
-        if (x.sets < (m.type === 'Stretch' ? 2 : inFocus(m) ? 5 : most) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
+        if (x.sets < (m.type === 'Stretch' || less(m) ? 2 : inFocus(m) ? 5 : most) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
       });
     }
   };
@@ -110,25 +123,38 @@ export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached
   if (total() < minutes * 0.9) fill(rest, skill);
   /* Too few simple moves to fill the time: let in ones that are a step trickier. */
   if (total() < minutes * 0.8) fill([...first, ...rest], skill + 1);
-  if (!chosen.length) chosen.push({ name: 'Dead bug', sets: base }, { name: 'Glute bridge', sets: base });
+  if (!chosen.length) {
+    const any = MOVES.filter((m) => can(m) && m.main.length && m.skill <= skill + 1).map((m) => m.name);
+    (any.length ? any.slice(0, 2) : ['Dead bug', 'Glute bridge']).forEach((name) => chosen.push({ name, sets: base }));
+  }
   while (total() > minutes + 1 && chosen.some((x) => x.sets > 1)) chosen.reduce((a, b) => b.sets >= a.sets ? b : a).sets--;
   moreSets(() => true);
   chosen.sort((a, b) => order(T.moveNamed(a.name)) - order(T.moveNamed(b.name)));
   chosen.forEach((x) => { used[x.name] = (used[x.name] || 0) + 1; });
   const real = total(), count = {};
   chosen.forEach((x) => { const { type } = T.moveNamed(x.name); count[type] = (count[type] || 0) + x.sets; });
-  return { type: Object.keys(count).sort((a, b) => count[b] - count[a])[0], about: ABOUT[key], minutes: Math.abs(real - minutes) <= 7 ? minutes : Math.max(5, Math.round(real / 5) * 5), moves: chosen.map((x) => x.name), sets: chosen.map((x) => x.sets) };
+  return { type: Object.keys(count).sort((a, b) => count[b] - count[a])[0], about: ABOUT[key] || `${onlyKinds(S).join(' and ')}.`, minutes: Math.abs(real - minutes) <= 7 ? minutes : Math.max(5, Math.round(real / 5) * 5), moves: chosen.map((x) => x.name), sets: chosen.map((x) => x.sets) };
 }
 export const areaName = (key) => AREAS[key][0];
 const ON = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+/* The days of the week to train on, without the ones asked to be free: the usual days when they fit, otherwise the most spread out ones. */
+export function daysOn(days, off) {
+  if (ON[days] && !ON[days].some((d) => off.includes(d))) return ON[days];
+  const open = [0, 1, 2, 3, 4, 5, 6].filter((d) => !off.includes(d)), pick = (n, from) => n === 0 ? [[]] : open.filter((d) => d >= from).flatMap((d) => pick(n - 1, d + 1).map((more) => [d, ...more]));
+  const tight = (week) => week.reduce((sum, d, i) => { const gap = (week[(i + 1) % week.length] - d + 7) % 7 || 7; return sum + 1 / gap ** 2; }, 0);
+  return pick(days, 0).sort((a, b) => tight(a) - tight(b))[0];
+}
+/* The areas for some days. One whose every muscle was asked to be left out becomes a core day.
+   Asking for only Pilates, cardio, core or stretching makes every day that. */
+const areasFor = (S, days) => { if (onlyKinds(S).length) return Array(days).fill('only'); const avoid = readWishes(S.ask).avoid.flatMap((x) => x.muscles); return SPLITS[days].map((key) => AREAS[key][2].slice(0, { push: 3, pull: 2, quads: 2, glutes: 2, arms: 3, lower: 3, upper: 5 }[key]).every((m) => avoid.includes(m)) ? 'core' : key); };
 /* Which area each training day gets. Light days are only there when someone asks for them, spread over the week. */
-export function weekOf(days, light) {
-  const at = Array.from({ length: light }, (_, k) => Math.floor((k + 0.5) * days / light)), areas = SPLITS[days - light].slice();
+export function weekOf(days, light, areas = SPLITS[days - light].slice()) {
+  const at = Array.from({ length: light }, (_, k) => Math.floor((k + 0.5) * days / light));
   return Array.from({ length: days }, (_, i) => at.includes(i) ? 'light' : areas.shift());
 }
-const COLORS = { full: 'sky', upper: 'pink', lower: 'mint', push: 'pink', pull: 'sky', quads: 'mint', glutes: 'butter', arms: 'pink', light: 'lilac' };
+const COLORS = { full: 'sky', upper: 'pink', lower: 'mint', push: 'pink', pull: 'sky', quads: 'mint', glutes: 'butter', arms: 'pink', core: 'butter', only: 'mint', light: 'lilac' };
 const ANSWERS = ['goal', 'where', 'days', 'light', 'intensity', 'difficulty', 'focus', 'types', 'care'];
-const answersOf = (S) => JSON.stringify([...ANSWERS.map((key) => S[key]), T.lengthOf(S), S.where === 'At home' ? [S.dumbbells, S.kettlebells, S.bands, S.bar > 0, S.other] : 0]);
+const answersOf = (S) => JSON.stringify([...ANSWERS.map((key) => S[key]), T.lengthOf(S), S.where === 'At home' ? [S.dumbbells, S.kettlebells, S.bands, S.bar > 0, S.other] : 0, ...(S.ask.trim() ? [S.ask.trim()] : [])]);
 /* Do the answers differ from the ones the plan was made from? */
 export const isStale = (S) => !S.custom || S.custom.made !== answersOf(S);
 
@@ -136,13 +162,40 @@ const withTotals = (custom) => {
   const workouts = custom.workouts.map((w) => ({ ...w, ...T.combined(w.moves.map(T.moveNamed)) }));
   return { ...custom, workouts, program: { ...custom.program, ...T.combined(workouts) } };
 };
-export function makePlan(S) {
-  const old = S.custom, memory = { skip: old ? old.skip : [], reached: old ? old.reached : [] }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
-  const days = Math.min(6, Math.max(2, S.days)), keys = weekOf(days, Math.min(days - 1, S.light)), seen = {}, week = [], workouts = [];
+/* The answers together with what was typed. What was typed wins. */
+function withWishes(S) {
+  const { avoid, focus, types } = readWishes(S.ask), no = avoid.flatMap((x) => x.muscles).map((m) => MUSCLES[m]), only = types.filter((x) => x.only), names = (list) => list.map((x) => x.name), out = avoid.map((x) => x.label.toLowerCase());
+  const liked = only.length ? names(only) : types.length && !S.types.length ? names(types) : S.types.concat(names(types));
+  return { ...S, focus: [...new Set(S.focus.concat(focus.flatMap((x) => x.muscles.map((m) => MUSCLES[m]))))].filter((name) => !no.includes(name)), types: [...new Set(liked)].filter((t) => !out.includes(t.toLowerCase())) };
+}
+/* What came of each thing someone typed, in one line each. `ok` is false when the plan can't do it. */
+function notesFor(S, custom, days) {
+  const w = readWishes(S.ask), names = [...new Set(custom.workouts.flatMap((x) => x.moves))], found = (x) => names.filter((n) => x.moves.includes(n)), said = (ok, t) => ({ ok, t }), low = (list) => list.map((n) => n.toLowerCase()).join(', ');
+  const why = (x) => {
+    const moves = x.moves.map(T.moveNamed), fit = moves.filter((m) => hasGear(S, m)), kind = fit.filter((m) => !T.soreSpots(S, m).length), open = kind.filter((m) => !T.isUnwanted(S, m));
+    if (!fit.length) return `needs ${moves[0].gear.map((g) => g.toLowerCase()).join(' and ')}`;
+    if (!kind.length) return `hard on: ${T.soreSpots(S, fit[0]).join(', ').toLowerCase()}`;
+    if (!open.length) return 'you asked to leave it out';
+    if (open.every((m) => custom.skip.includes(m.name))) return 'you moved on from it or took it out';
+    return open.some((m) => custom.workouts.some((y) => !y.light && belongs(m, y.area))) ? 'no time left for it' : 'it works muscles that are on different days';
+  };
+  const added = (word) => (x) => { const here = found(x); return here.length ? said(true, word === 'Added' ? `Added ${low(here)}` : `${x.only ? FILL[x.name] ? 'Only' : 'Mostly' : word} ${x.label}`) : said(false, `Couldn’t add ${x.label}: ${why(x)}`); };
+  return [...w.avoid.map((x) => { const left = found(x); return left.length ? said(false, `Couldn’t leave out ${low(left)}`) : said(true, `No ${x.label}`); }), ...w.less.map((x) => said(true, `Less ${x.label}`)),
+    ...w.want.map(added('Added')), ...w.focus.concat(w.types).map(added('More')), ...(w.care.length ? [said(true, `Easy on: ${spotNames(w.care)}`)] : []), ...(w.off.length ? [said(true, `No workouts on ${dayNames(w.off)}`)] : []),
+    ...(days < S.days ? [said(false, `That leaves room for ${days} ${days === 1 ? 'day' : 'days'} a week, not ${S.days}`)] : []),
+    ...(S.ask.trim() && custom.workouts.some((x) => !x.light && x.minutes < T.lengthOf(S) * 0.7) ? [said(false, 'Too few moves are left to fill every workout, so some are shorter')] : []), ...w.asked.map((x) => said(false, `“${x}” has its own question`)), ...w.unused.map((x) => said(false, `Couldn’t use “${x}”`))];
+}
+export function makePlan(answers) {
+  const S = withWishes(answers), { off, want } = readWishes(S.ask), old = S.custom;
+  /* Asking for a move brings back one that was taken out before. */
+  const back = old && (old.ask || '') !== S.ask ? want.flatMap((x) => x.moves) : [], memory = { skip: old ? old.skip.filter((n) => !back.includes(n)) : [], reached: old ? old.reached : [] }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
+  const days = Math.min(7 - off.length, 6, Math.max(2, S.days)), light = Math.min(days - 1, S.light), keys = weekOf(days, light, areasFor(S, days - light)), seen = {}, week = [], workouts = [];
   keys.forEach((key) => {
     seen[key] = (seen[key] || 0) + 1;
-    if (key === 'light' && seen.light > 1) { week.push(week[keys.indexOf('light')]); return; }
-    const twice = key !== 'light' && keys.filter((k) => k === key).length > 1, letter = twice ? ` ${'AB'[seen[key] - 1]}` : '', [long, short] = AREAS[key];
+    /* Light days, and days of only one kind of training, are the same workout each time. */
+    const same = key === 'light' || key === 'only';
+    if (same && seen[key] > 1) { week.push(week[keys.indexOf(key)]); return; }
+    const twice = !same && keys.filter((k) => k === key).length > 1, letter = twice ? ` ${'ABCDEF'[seen[key] - 1]}` : '', [long, short] = key === 'only' ? [onlyKinds(S).join(' and '), onlyKinds(S)[0].replace('ing', '')] : AREAS[key];
     let name = long + letter;
     while (taken.includes(name)) name = `Custom ${name.toLowerCase()}`;
     week.push(name);
@@ -150,8 +203,9 @@ export function makePlan(S) {
   });
   let name = 'Custom Plan';
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
-  const program = { name, weeks: 4, ongoing: true, custom: true, days, on: ON[days], workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
-  return withTotals({ made: answersOf(S), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+  const program = { name, weeks: 4, ongoing: true, custom: true, days, on: daysOn(days, off), workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
+  const made = { workouts, ...memory };
+  return withTotals({ made: answersOf(answers), ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
 }
 /* The plan with one workout edited by hand. Moves taken out stay out, and moves put in are kept when the plan is made again. */
 export function editPlan(S, was, name, moves) {
@@ -209,6 +263,6 @@ export function betterDays(S, today) {
   if (S.program.from > weeks[0] || (S.custom.asked && S.custom.asked > addDays(today, -28))) return 0;
   const [a, b] = weeks.map((w) => new Set(S.sessions.filter((s) => s.date >= w && s.date < addDays(w, 7)).map((s) => s.date)).size);
   if (a + b === 0) return 0;
-  const real = a < days && b < days ? Math.max(2, a, b) : a > days && b > days ? Math.min(6, a, b) : days;
+  const real = a < days && b < days ? Math.max(2, a, b) : a > days && b > days ? Math.min(6, 7 - readWishes(S.ask).off.length, a, b) : days;
   return real === days ? 0 : real;
 }

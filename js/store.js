@@ -8,7 +8,7 @@ export const VERSION = 1;
 /* What a new person starts with. `run` is a workout in progress, so closing the app never loses it. */
 export const fresh = () => ({
   version: VERSION, ready: false,
-  goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [],
+  goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [], ask: '',
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
   quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',

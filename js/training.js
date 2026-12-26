@@ -3,6 +3,7 @@
 import { MOVES, OLD_MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
 import { MUSCLES, moveColor, musclesOf } from './muscles.js';
 import { addDays, mondayOf, weekday, weeksBetween } from './dates.js';
+import { readWishes } from './wishes.js';
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'];
 export const GOALS = ['Get stronger', 'Build muscle', 'More energy', 'Stay healthy'];
@@ -51,10 +52,13 @@ export const gearText = (gear) => gear.map((g, i) => i ? g.toLowerCase() : g).jo
 export const shortGear = (gear) => gear.includes('Machine') || gear.includes('Barbell') ? 'Gym' : gearText(gear);
 
 /* ---------- Sore spots and swaps ---------- */
-export const soreSpots = (S, move) => move.care.filter((c) => S.care.includes(c));
+/* Sore spots come from their question and from what was typed under "Anything else?". */
+export const soreSpots = (S, move) => move.care.filter((c) => S.care.includes(c) || readWishes(S.ask).care.includes(c));
+/* Moves the app should not bring up by itself. */
+export const isUnwanted = (S, move) => soreSpots(S, move).length > 0 || readWishes(S.ask).avoid.some((x) => x.moves.includes(move.name));
 /* A move for the same muscle that is no harder, needs only what is there and is kind to sore spots. Weights are swapped for weights if possible. */
 export function swapFor(S, move, not = [], gear = ownGear(S)) {
-  const fits = MOVES.filter((x) => x.name !== move.name && !not.includes(x.name) && !soreSpots(S, x).length
+  const fits = MOVES.filter((x) => x.name !== move.name && !not.includes(x.name) && !isUnwanted(S, x)
     && x.main.some((m) => move.main.includes(m)) && LEVELS.indexOf(x.level) <= LEVELS.indexOf(move.level) && hasGear(x, gear));
   const simple = fits.filter((x) => x.skill <= move.skill), list = simple.length ? simple : fits;
   return (usesWeight(move.name) && list.find((x) => usesWeight(x.name))) || list[0];
@@ -119,7 +123,7 @@ export function buildWorkout(S, plannedName, minutes) {
   }
   const top = topLevel(S.intensity);
   const fillers = planned && planned.type === 'Stretch' ? [] : FULL_BODY[S.place].map((n) => {
-    if (LEVELS.indexOf(BY_NAME[n].level) <= top && BY_NAME[n].skill <= S.difficulty) return n;
+    if (LEVELS.indexOf(BY_NAME[n].level) <= top && BY_NAME[n].skill <= S.difficulty && !isUnwanted(S, BY_NAME[n])) return n;
     const easier = swapFor(S, { ...BY_NAME[n], level: LEVELS[top], skill: S.difficulty }, FULL_BODY[S.place]);
     return easier && easier.name;
   }).filter(Boolean);
@@ -142,7 +146,7 @@ export function buildWorkout(S, plannedName, minutes) {
 /* Five easy minutes around a workout: two moves to warm up and two stretches after. */
 export function withWarmUp(S, items) {
   const names = items.map((x) => x.name);
-  const pick = (from) => from.filter((n) => !names.includes(n) && !soreSpots(S, BY_NAME[n]).length).slice(0, 2);
+  const pick = (from) => from.filter((n) => !names.includes(n) && !isUnwanted(S, BY_NAME[n])).slice(0, 2);
   const before = pick(['High knees', 'Bird dog', 'Glute bridge', 'Dead bug', 'Wall push-up']);
   const after = pick(['Child’s pose', 'Cobra stretch', 'Seated forward fold']);
   return [...before.map((name) => ({ name, sets: 1, part: 'Warm-up' })), ...items, ...after.map((name) => ({ name, sets: 1, part: 'Cool-down' }))];

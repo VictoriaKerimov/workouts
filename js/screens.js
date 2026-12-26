@@ -1,6 +1,7 @@
 // The values each screen shows. S is the saved data, U is what is open right now, and `act` holds everything a tap can do (app.js).
 // Names here match the ones used in index.html.
 import { FOCUS, TYPES, betterDays, isStale } from './custom.js';
+import { wishLines } from './wishes.js';
 import { MOVES, WORKOUTS } from './data.js';
 import { THEMES } from './themes.js';
 import { frame } from './figure.js';
@@ -94,14 +95,14 @@ const SCREENS = {
 
   quiz(o, S, U, act) {
     const list = questions(S, U, act), i = Math.min(U.question, list.length - 1), q = list[i], ink = dark(q.color), bg = tint(q.color), last = i === list.length - 1;
-    o.q = { t: q.title, bg, ink, pct: `${(i + 1) / list.length * 100}%`, pos: `${i + 1} of ${list.length}`, cols: q.many ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', next: last ? 'See my plan' : 'Next', sub: q.sub, isLen: !!q.length, len: q.length, groups: q.groups,
+    o.q = { t: q.title, bg, ink, pct: `${(i + 1) / list.length * 100}%`, pos: `${i + 1} of ${list.length}`, cols: q.many ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', next: last ? 'See my plan' : 'Next', sub: q.sub, isLen: !!q.length, len: q.length, groups: q.groups, isAsk: !!q.typed, ask: q.typed,
       opts: (q.options || []).map((x) => ({ t: q.key === 'days' ? `${x.t} days` : x.t, on: x.on, pick: x.pick, b: x.on ? ink : 'var(--tint-plus)', c: x.on ? bg : INK })) };
     o.qNext = () => q.missing && q.missing() ? act.say(q.missing()) : last ? act.finishSetup() : act.ask(i + 1);
     o.qBack = () => i ? act.ask(i - 1) : act.back();
   },
   me(o, S, U, act) {
-    o.me = questions(S, U, act).map((q) => ({ t: q.title, sub: q.sub, opts: q.key === 'gear' ? [] : q.options, isLen: !!q.length, len: q.length, isGear: q.key === 'gear', gearT: T.gearText(T.ownGear(S, 'Home').slice(1)) || 'No equipment' }));
-    o.fitProgs = act.fitPrograms; o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();
+    o.me = questions(S, U, act).map((q) => ({ t: q.title, sub: q.sub, opts: q.key === 'gear' ? [] : q.options, isLen: !!q.length, len: q.length, isAsk: !!q.typed, ask: q.typed, isGear: q.key === 'gear', gearT: T.gearText(T.ownGear(S, 'Home').slice(1)) || 'No equipment' }));
+    o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();
   },
 
   home(o, S, U, act, today) {
@@ -239,7 +240,7 @@ const SCREENS = {
     o.p.dir = p.custom ? 'row' : 'column'; o.p.big = !p.custom;
     o.p.hasLv = !p.custom || !S.custom.intensity; o.p.hasScale = !o.p.hasLv;
     if (o.p.hasScale) { o.p.int = T.INTENSITY[S.custom.intensity - 1]; o.p.dif = T.DIFFICULTY[S.custom.difficulty - 1]; }
-    if (p.custom) { planCalendar(o, S, U, act, today, p, list, mine); o.log = S.custom.log.map((c) => ({ t: `${c.to} replaced ${c.from.toLowerCase()}`, d: shortDate(c.date) })); o.hasLog = o.log.length > 0; }
+    if (p.custom) { planCalendar(o, S, U, act, today, p, list, mine); o.log = S.custom.log.map((c) => ({ t: `${c.to} replaced ${c.from.toLowerCase()}`, d: shortDate(c.date) })); o.hasLog = o.log.length > 0; o.notes = S.custom.notes || []; o.hasNotes = o.notes.length > 0; }
     o.pmap2 = bodyMap(tally(list.flatMap((w) => w.moves.map((n) => [n, 1]))), Math.max(2, list.length * 1.3));
     o.pw = list.map((w) => { const first = T.moveNamed(w.moves[0]); return { n: w.name, sub: `${w.type}, ${w.minutes} min`, fig: picture(first), bg: tint(moveColor(first)), open: () => act.go('wdetail', { workout: w.name }) }; });
     o.pweeks = Array.from({ length: p.weeks }, (_, i) => {
@@ -346,6 +347,7 @@ function questions(S, U, act) {
     { key: 'focus', title: 'Any muscles to focus on?', color: 'sky', many: true, options: several('focus', 'All equally', FOCUS) },
     { key: 'types', title: 'What do you like doing?', color: 'pink', many: true, options: several('types', 'A mix', TYPES) },
     { key: 'care', title: 'Anything to go easy on?', color: 'lilac', many: true, options: several('care', 'Nothing', ['Knees', 'Back', 'Wrists', 'Shoulders', 'Hips', 'Ankles', 'Neck']) },
+    { key: 'ask', title: 'Anything else?', sub: 'Moves, muscles, sore spots or days off.', color: 'sky', typed: { v: S.ask, set: (e) => act.save({ ask: e.target.value }), lines: wishLines(S.ask, true).map((x) => ({ ...x, o: x.ok ? '1' : '.75' })) } },
   ];
   return all.filter((q) => q.key !== 'gear' || S.where !== 'At the gym');
 }

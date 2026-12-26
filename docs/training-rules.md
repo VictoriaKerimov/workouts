@@ -27,3 +27,4 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Easier**: two workouts in a row that felt too hard bring an easier move back.* Adjusting to how someone does works about as well as a fixed plan. [2022 review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534/)
 - **Few changes**: at most two moves after a workout,* because switching moves too often may slow progress. [2022 review of varying exercises](https://pubmed.ncbi.nlm.nih.gov/35438660/)
 - **Days**: after two full weeks of training more or fewer days than planned, Plan offers to match.*
+- **"Anything else?"**: `js/wishes.js` looks for words it knows: moves, muscles, kinds of training, equipment, sore spots and free days.* Moves and muscles asked to be left out never come up.* A move asked for by name is added even when it is harder than the sliders, but never when it needs missing equipment or is hard on a sore spot.* The plan page lists what was done and what could not be.

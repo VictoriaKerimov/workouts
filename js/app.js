@@ -158,7 +158,6 @@ const act = {
       act.go('lib', { tab: 'Programs' });
     } }, { text: 'Keep it' });
   },
-  fitPrograms() { act.go('lib', { tab: 'Programs', words: '', filters: { ...NO_FILTERS, goal: [S.goal], gear: { 'At the gym': ['Gym'], 'At home': T.ownGear(S, 'Home').length > 1 ? ['No gear', 'Some equipment'] : ['No gear'] }[S.where] || [] } }); },
 
   /* The plan */
   startProgram(name) {
