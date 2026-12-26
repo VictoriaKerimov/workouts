@@ -64,6 +64,19 @@ export function swapFor(S, move, not = [], gear = ownGear(S)) {
   const simple = fits.filter((x) => x.skill <= move.skill), list = simple.length ? simple : fits;
   return (usesWeight(move.name) && list.find((x) => usesWeight(x.name))) || list[0];
 }
+/* May the app put this move in by itself, with what there is here? */
+export const canSwapIn = (S, move) => hasGear(move, ownGear(S)) && !isUnwanted(S, move) && (!usesWeight(move.name) || weightsFor(S, move.name).length > 0);
+/* A library workout's moves, with the harder ones someone moved up to (harder.js). The custom plan and own workouts are changed themselves. */
+export function movesNow(S, workout) {
+  if (workout.mine || workout.custom) return workout.moves;
+  const out = [];
+  workout.moves.forEach((name, i) => {
+    const steps = [name], left = workout.moves.slice(i + 1);
+    for (let to = (S.harder[name] || {}).to; to && !steps.includes(to); to = (S.harder[to] || {}).to) steps.push(to);
+    out.push(steps.reverse().find((n) => n === name || (!out.includes(n) && !left.includes(n) && canSwapIn(S, BY_NAME[n]))));
+  });
+  return out;
+}
 /* The list with moves that hurt swapped or left out. With a place, moves that need gear it doesn't have are swapped too. */
 export function fitMoves(S, names, place) {
   const out = [];
@@ -112,7 +125,7 @@ const FULL_BODY = {
 export const mostMoves = (minutes) => 12 + Math.max(0, Math.ceil((minutes - 75) / 7.5));
 const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 100 ? 4 : 5;
 /* A workout's moves with as many sets as fill its time. Past four sets a move adds little, so only very long workouts get five. */
-export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
+export function workoutItems(S, workout, names = fitMoves(S, movesNow(S, workout))) {
   const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0);
   if (workout.sets) return list.map((name, i) => ({ name, sets: (list.length === workout.moves.length ? workout.sets[i] : workout.sets[workout.moves.indexOf(name)]) || 3 }));
   return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round(workout.minutes / once))) }));
@@ -121,7 +134,7 @@ export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
 export function buildWorkout(S, plannedName, minutes) {
   const planned = plannedName && workoutNamed(S, plannedName);
   if (planned && minutes === planned.minutes) {
-    const names = fitMoves(S, planned.moves, S.place);
+    const names = fitMoves(S, movesNow(S, planned), S.place);
     if (names.length === planned.moves.length) return workoutItems(S, planned, names);
   }
   const top = topLevel(S.intensity);
@@ -130,7 +143,7 @@ export function buildWorkout(S, plannedName, minutes) {
     const easier = swapFor(S, { ...BY_NAME[n], level: LEVELS[top], skill: S.difficulty }, FULL_BODY[S.place]);
     return easier && easier.name;
   }).filter(Boolean);
-  const list = safeMoves(S, (planned ? planned.moves : []).concat(fillers), S.place);
+  const list = safeMoves(S, (planned ? movesNow(S, planned) : []).concat(movesNow(S, { moves: fillers })), S.place);
   /* The warm-up and cool-down come on top of this time. */
   const budget = minutes;
   const sets = setsFor(minutes);

@@ -241,3 +241,15 @@ test('someone\u2019s own program keeps its name even if the library used it once
   const S = tidy({ program: { name: 'Gym Muscle', monday: '2026-12-28', from: '2026-12-28' }, myPrograms: [{ name: 'Gym Muscle', workouts: ['Mine'] }], myWorkouts: [{ name: 'Gym legs' }], liked: ['Gym legs'] });
   assert.deepEqual([S.program.name, S.liked], ['Gym Muscle', ['Gym legs']]);
 });
+test('program progress starts at nothing, grows with workouts, and the custom plan has none', async () => {
+  const { programPart } = await import('../js/history.js'), { makePlan } = await import('../js/custom.js');
+  const S = { ...person(), program: { name: 'Low-Impact Strength', monday: '2026-12-21', from: '2026-12-21' }, sessions: [] }, { weeks } = T.programNamed(S, 'Low-Impact Strength');
+  assert.equal(programPart(S), 0);
+  const days = Array.from({ length: weeks * 7 }, (_, i) => new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10)).filter((d) => T.plannedFor(S, d));
+  S.sessions = [{ date: '2026-12-01', kind: 'Workout' }, { date: days[0], kind: 'Workout' }];
+  assert.equal(programPart(S), 1 / days.length);
+  S.sessions = days.map((date) => ({ date, kind: 'Workout' }));
+  assert.equal(programPart(S), 1);
+  S.custom = makePlan(S); S.program = { ...S.program, name: S.custom.program.name };
+  assert.equal(programPart(S), 0);
+});

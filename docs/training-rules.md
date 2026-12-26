@@ -29,3 +29,10 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Days**: after two full weeks of training more or fewer days than planned, Plan offers to match.*
 - **"Anything else?"**: `js/wishes.js` looks for words it knows: moves, muscles, kinds of training, equipment, sore spots and free days.* Moves and muscles asked to be left out never come up.* A move asked for by name is added even when it is harder than the sliders, but never when it needs missing equipment or is hard on a sore spot.* The plan page lists what was done and what could not be.
 - **Length**: a plan lasts as long as someone asked for.* From 80 minutes up it gets more than twelve moves, and the longest days up to seven sets, because the time was their choice. The warm-up and cool-down come on top. Only the easiest plans of 105 minutes or more with little equipment can still come out shorter.
+
+## "Too easy" on a move
+
+`js/harder.js` makes one move harder everywhere, for good, with one tap. `tests/harder.test.js` checks it.
+
+- **What changes**: the next weight someone has, otherwise the next move on its ladder when it is at most one level and one step of skill harder, otherwise a quarter more reps or seconds. The sizes of these steps are our own.
+- **How long**: until they undo it. A workout that felt too hard only lowers the aim for next time, and two in a row can bring an easier move back in the custom plan.

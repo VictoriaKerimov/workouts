@@ -190,9 +190,11 @@
                 </each>
               </svg>
             </div>
+            <show when="my.bar">
             <div style="height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
               <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
             </div>
+            </show>
             <button type="button" @click="seePlan" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Open my plan</button>
           </div>
         </show>
@@ -831,6 +833,13 @@
               </span>
             </div>
           </div>
+          <show when="easyAny">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:-8px">
+              <show when="easyB"><button type="button" @click="easyGo" class="button-soft" style="width:auto;padding:0 20px" aria-label="Too easy: make it harder from now on">Too easy</button></show>
+              <show when="easyT"><span style="font-size:15px;font-weight:700">{{ easyT }}</span></show>
+              <show when="easyBack"><button type="button" @click="easyUndo" style="min-height:44px;padding:0;border:0;background:none;color:var(--brand-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer">{{ easyBack }}</button></show>
+            </div>
+          </show>
           <show when="sore">
             <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
               <div style="font-weight:700;color:var(--pink-ink)">{{ soreT }}</div>
@@ -1086,6 +1095,13 @@
               </span>
             </div>
           </div>
+          <show when="easyAny">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:-8px">
+              <show when="easyB"><button type="button" @click="easyGo" class="button-soft" style="width:auto;padding:0 20px" aria-label="Too easy: make it harder from now on">Too easy</button></show>
+              <show when="easyT"><span style="font-size:15px;font-weight:700">{{ easyT }}</span></show>
+              <show when="easyBack"><button type="button" @click="easyUndo" style="min-height:44px;padding:0;border:0;background:none;color:var(--brand-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer">{{ easyBack }}</button></show>
+            </div>
+          </show>
           <show when="sore">
             <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
               <div style="font-weight:700;color:var(--pink-ink)">{{ soreT }}</div>

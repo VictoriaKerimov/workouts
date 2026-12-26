@@ -10,7 +10,7 @@ export const fresh = () => ({
   version: VERSION, ready: false,
   goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [], ask: '',
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
-  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
+  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {}, harder: {},
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);

@@ -30,6 +30,7 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/data.js` | The library of moves, workouts and programs |
 | `js/custom.js` | The custom plan: makes it from the setup answers and changes it after each workout |
 | `js/wishes.js` | Reads what someone typed under "Anything else?" |
+| `js/harder.js` | The "Too easy" button on a move |
 | `js/names.js` | Library names that changed, so old plans carry on |
 | `js/view.js` | Draws the screens |
 | `js/store.js` | Saving on the phone, and backups |

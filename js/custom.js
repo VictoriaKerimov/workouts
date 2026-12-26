@@ -11,7 +11,7 @@ export const TYPES = ['Strength', 'Calisthenics', 'Pilates', 'Cardio', 'Core', '
 export const FOCUS = ['Chest', 'Shoulders', 'Biceps', 'Triceps', 'Upper back', 'Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves'];
 
 /* Moves from easier to harder. A move that has become easy makes way for the next one its person can do. */
-const LADDERS = [
+export const LADDERS = [
   ['Wall push-up', 'Kneeling push-up', 'Push-up', 'Pike push-up'], ['Chair squat', 'Bodyweight squat', 'Reverse lunge'], ['Goblet squat', 'Reverse lunge'],
   ['Superman pull', 'Doorway row', 'Pull-up'], ['Dead hang', 'Pull-up'], ['Glute bridge', 'Reverse plank'], ['Dead bug', 'Plank'], ['Bird dog', 'Plank'],
   ['Single-leg stretch', 'Roll-up', 'Double-leg stretch', 'Teaser'], ['The hundred', 'Double-leg stretch'], ['March in place', 'High knees'], ['Step back and reach', 'Squat thrust', 'Squat jump'],
@@ -75,7 +75,7 @@ function slotsFor(S, key) {
   return { first: [...asked, ...lifts.slice(0, start), ...focus, ...liked, ...(onlyLiked ? [...liked, ...liked] : []), ...mine, ...focus, ...others.filter((slot) => !mine.includes(slot)), ...cardio, 'core'], rest: ['core', 'pilates', 'cardio', 'core', 'stretch', 'pilates', 'core', 'stretch'] };
 }
 /* May a move be part of a day? Cardio may, unless it is as hard as a lift. */
-function belongs(m, key) {
+export function belongs(m, key) {
   const fits = (list) => list.every((x) => AREAS[key][2].includes(x) || CORE.includes(x));
   return m.type === 'Stretch' || fits(m.main) || (m.type === 'Cardio' && m.level !== 'Hard');
 }
@@ -192,8 +192,10 @@ function notesFor(S, custom, days) {
 }
 export function makePlan(answers) {
   const S = withWishes(answers), { off, want } = readWishes(S.ask), old = S.custom;
+  /* Moves someone called too easy, which made way for a harder one. */
+  const easy = Object.keys(S.harder).filter((n) => S.harder[n].to);
   /* Asking for a move brings back one that was taken out before. */
-  const back = old && (old.ask || '') !== S.ask ? want.flatMap((x) => x.moves) : [], memory = { skip: old ? old.skip.filter((n) => !back.includes(n)) : [], reached: old ? old.reached : [] }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
+  const back = old && (old.ask || '') !== S.ask ? want.flatMap((x) => x.moves) : [], memory = { skip: [...new Set((old ? old.skip : []).concat(easy))].filter((n) => !back.includes(n)), reached: [...new Set((old ? old.reached : []).concat(easy.map((n) => S.harder[n].to)))].filter((n) => !easy.includes(n) || back.includes(n)) }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
   const days = Math.min(7 - off.length, 6, Math.max(2, S.days)), light = Math.min(days - 1, S.light), keys = weekOf(days, light, areasFor(S, days - light)), seen = {}, week = [], workouts = [];
   keys.forEach((key) => {
     seen[key] = (seen[key] || 0) + 1;

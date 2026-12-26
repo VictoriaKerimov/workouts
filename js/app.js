@@ -8,6 +8,7 @@ import { values, todayPlan } from './screens.js';
 import * as Sound from './sound.js';
 import { backupText, load, readBackup, save } from './store.js';
 import * as T from './training.js';
+import { keepHarder, makeHarder, takeBack } from './harder.js';
 import { mount, setValue } from './view.js';
 import { THEMES } from './themes.js';
 
@@ -23,7 +24,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
-  before: null, changes: [], open: [],
+  before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
 };
 
@@ -296,6 +297,37 @@ const act = {
     run.log[run.at] = act.setsOf(run.at).map((x, k) => k === i ? { ...x, ...more } : x);
     keep();
   },
+  /* One tap makes a move harder for good. A move with sets done stays until next time. */
+  tooEasy(name) {
+    const { run } = S, playing = U.screen === 'play' && !!run, w = playing ? T.workoutNamed(S, run.name) : null;
+    act.changeMove(name, makeHarder(S, name, playing ? run.items.map((x) => x.name) : [], (w && w.area) || ''));
+    const { to } = S.harder[name] || {};
+    if (to) toast(`${to} from now on`);
+  },
+  notEasy(name) { act.changeMove(name, takeBack(S, name)); },
+  changeMove(name, more) {
+    const { run } = S, before = S.harder[name] || {}, after = (more.harder || S.harder)[name] || {}, from = after.to ? name : before.to, to = after.to || name;
+    U.before = null;
+    Object.assign(S, more);
+    if (run) {
+      const at = run.items.findIndex((x) => !x.part && x.name === (from && before.to !== after.to ? from : name));
+      if (at >= 0) {
+        const log = run.log[at], done = !!log && log.some((s) => s.done);
+        if (from && before.to !== after.to && !done && !run.items.some((x) => x.name === to)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
+        else if (log && before.to === after.to) run.log[at] = log.map((s) => s.done ? s : { ...s, reps: T.repsNow(S, name) });
+      }
+    }
+    if (U.screen === 'detail' && from && before.to !== after.to) U.move = to;
+    demoStart = Date.now();
+    keep();
+  },
+  pickWeight(name, weight) {
+    const { weight: aim, ...rest } = S.harder[name] || {}, all = T.weightsFor(S, name);
+    /* Going back to a lighter weight by hand takes the heavier one back. */
+    const lighter = aim !== undefined && all.indexOf(weight) < all.indexOf(aim), harder = { ...S.harder };
+    if (lighter) { if (rest.to || rest.reps) harder[name] = rest; else delete harder[name]; }
+    keep({ weights: { ...S.weights, [name]: weight }, harder });
+  },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
     act.changeSet(i, { done, ...(done ? { weight: T.weightNow(S, name) } : {}) });
@@ -339,7 +371,7 @@ const act = {
     act.skipRest();
     S.run = null;
     U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: total > planned * 2 + 30 ? planned : total, moves, feel: 'Just right', ...(warm ? { warm: { kind: WARM_UPS[run.warm.kind].kind, minutes: warm } } : {}) }]);
-    U.before = S.custom;
+    U.before = S.custom; U.beforeHarder = S.harder;
     aimNext(S.sessions.find((s) => s.id === id));
     growPlan(S.sessions.find((s) => s.id === id));
     keep();
@@ -429,12 +461,14 @@ function growPlan(session) {
   U.changes = [];
   if (!U.before) return;
   const { custom, changes } = grow(S, U.before, session);
-  S.custom = custom; U.changes = changes;
+  /* Too hard twice also takes back a move that was called too easy. */
+  const back = changes.filter((c) => (U.beforeHarder[c.to] || {}).to === c.from).map((c) => c.to);
+  S.custom = custom; S.harder = Object.fromEntries(Object.entries(U.beforeHarder).filter(([n]) => !back.includes(n))); U.changes = changes;
 }
 /* Sets what each move aims for next time. */
 function aimNext(session) {
   session.moves.filter((m) => !m.part).forEach((m) => {
-    const next = T.nextTime(S, m.name, m.sets, session.feel);
+    const wanted = T.nextTime(S, m.name, m.sets, session.feel), next = session.feel === 'Too hard' ? wanted : keepHarder(S, m.name, wanted);
     S.targets[m.name] = next.reps;
     if (next.weight != null) S.weights[m.name] = next.weight;
   });

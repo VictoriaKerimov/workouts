@@ -56,6 +56,14 @@ export function isPerfectWeek(S, monday) {
   return planned >= 2 && days.filter((d) => S.sessions.some((s) => s.date === d)).length >= planned;
 }
 
+/* How much of the program with an end is done, from 0 to 1: its workout days that have a workout. The custom plan has no end. */
+export function programPart(S) {
+  const program = S.program && programNamed(S, S.program.name);
+  if (!program || program.ongoing) return 0;
+  const days = Array.from({ length: program.weeks * 7 }, (_, i) => addDays(S.program.monday, i)).filter((d) => plannedFor(S, d));
+  return days.length ? days.filter((d) => S.sessions.some((s) => s.date === d)).length / days.length : 0;
+}
+
 /* ---------- One move over time ---------- */
 /* The best set of each workout that had this move: by weight when it has one, otherwise by reps or seconds. */
 export function moveHistory(sessions, name) {
@@ -114,7 +122,7 @@ function badgeCounts(S) {
     'First push-up': most('Push-up') ? 1 : 0, 'First pull-up': most('Pull-up') ? 1 : 0, 'One-minute plank': most('Plank'),
     'My own way': S.myWorkouts.length ? 1 : 0,
     'Head to toe': Math.max(0, ...weeks.map((w) => Object.values(loadBetween(all, w, addDays(w, 6))).filter((sets) => sets >= 1).length)),
-    Finisher: program ? weeks.filter((w) => weekNumber(S, w) >= 1 && weekNumber(S, w) <= program.weeks).length : 0,
+    Finisher: program && !program.ongoing ? weeks.filter((w) => weekNumber(S, w) >= 1 && weekNumber(S, w) <= program.weeks).length : 0,
     'Early bird': all.some((s) => s.kind === 'Workout' && new Date(s.at).getHours() < 8) ? 1 : 0,
     'Full hour': all.some((s) => s.minutes >= 60) ? 1 : 0,
   };
