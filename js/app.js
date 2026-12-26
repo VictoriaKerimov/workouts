@@ -1,5 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
-import { editPlan, grow, isStale, makePlan } from './custom.js';
+import { editPlan, fillUp, grow, isStale, makePlan } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
@@ -471,6 +471,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- Start ---------- */
+if (S.custom && !S.custom.full) { S.custom = fillUp(S); save(S); }
 if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   /* Left open since long ago: keep the sets that were done and close it. */
   if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else if (S.run.warm && S.run.warm.done > 0) act.saveWarm(); else S.run = null;

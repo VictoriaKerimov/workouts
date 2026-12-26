@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { betterDays, editPlan, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
+import { betterDays, editPlan, fillUp, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import { MUSCLES } from '../js/muscles.js';
 import * as T from '../js/training.js';
@@ -24,7 +24,7 @@ test('every mix of answers makes a split plan that fits them', () => {
       assert.equal(w.moves.length, w.sets.length);
       assert.equal(new Set(w.moves).size, w.moves.length);
       assert.ok(minutes(S, w) <= length + 4, `${label} ${w.name} ${minutes(S, w)}`);
-      w.sets.forEach((n) => assert.ok(n >= 1 && n <= 5));
+      w.sets.forEach((n) => assert.ok(n >= 1 && n <= (length >= 60 ? 7 : 5)));
       w.moves.map(T.moveNamed).forEach((m) => {
         assert.ok(m.gear.every((g) => owned.includes(g)), m.name);
         assert.ok(T.LEVELS.indexOf(m.level) <= (w.light ? 0 : T.topLevel(intensity)), `${label} ${m.name}`);
@@ -105,4 +105,21 @@ test('it offers the number of days someone really trains', () => {
   assert.equal(betterDays(S, '2027-01-11'), 3);
   S.custom.asked = '2027-01-11';
   assert.equal(betterDays(S, '2027-01-12'), 0);
+});
+test('the plan is as long as the length someone picked', () => {
+  for (const length of [10, 30, 45, 60, 75, 90]) for (const where of ['At home', 'At the gym']) for (const gear of [{}, OWN]) for (const [intensity, difficulty] of [[1, 1], [3, 2], [5, 5]]) for (const days of [2, 3, 4, 5, 6]) {
+    const S = person({ length, where, ...gear, intensity, difficulty, days });
+    S.custom.workouts.forEach((w) => { assert.equal(w.minutes, length, `${w.name} ${where} ${intensity} ${difficulty} ${days}`); assert.ok(Math.abs(minutes(S, w) - length) <= 7, `${w.name} ${minutes(S, w)}`); });
+  }
+});
+test('an older plan that came out short is filled up once and keeps what it had', () => {
+  const S = person({ length: 90, days: 4 }), w = S.custom.workouts[0];
+  w.moves = w.moves.slice(0, 9); w.sets = w.sets.slice(0, 9); w.minutes = 60; w.name = 'My push day'; S.custom.program.workouts[0] = w.name;
+  delete S.custom.full;
+  const now = fillUp(S), first = now.workouts[0];
+  assert.deepEqual([first.name, first.minutes, now.full], ['My push day', 90, true]);
+  assert.ok(w.moves.every((n) => first.moves.includes(n)));
+  assert.deepEqual(now.workouts[1], S.custom.workouts[1]);
+  assert.equal(fillUp({ ...S, custom: now }).workouts[0].moves.length, first.moves.length);
+  assert.equal(fillUp({ ...S, custom: null }), null);
 });

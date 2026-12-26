@@ -108,6 +108,8 @@ const FULL_BODY = {
   Home: ['Goblet squat', 'Push-up', 'Bent-over row', 'Glute bridge', 'Shoulder press', 'Plank', 'Romanian deadlift', 'Dumbbell curl', 'Reverse lunge', 'Dead bug'],
   Gym: ['Leg press', 'Barbell bench press', 'Lat pulldown', 'Leg curl', 'Barbell overhead press', 'Cable row', 'Plank', 'Triceps pushdown', 'Leg extension', 'Dumbbell curl'],
 };
+/* Twelve moves are plenty, but a long workout can't be filled with so few. */
+export const mostMoves = (minutes) => 12 + Math.max(0, Math.ceil((minutes - 75) / 7.5));
 const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 100 ? 4 : 5;
 /* A workout's moves with as many sets as fill its time. Past four sets a move adds little, so only very long workouts get five. */
 export function workoutItems(S, workout, names = fitMoves(S, workout.moves)) {
@@ -129,18 +131,24 @@ export function buildWorkout(S, plannedName, minutes) {
     return easier && easier.name;
   }).filter(Boolean);
   const list = safeMoves(S, (planned ? planned.moves : []).concat(fillers), S.place);
-  const budget = minutes - (minutes < 15 ? 0 : (S.warm && !cardioFirst(S) ? 3 : 0) + (S.cool ? 2 : 0));
+  /* The warm-up and cool-down come on top of this time. */
+  const budget = minutes;
   const sets = setsFor(minutes);
   const chosen = [];
   let used = 0;
   for (const name of list) {
     const cost = setMinutes(S, name) * sets;
-    if (chosen.length && (used + cost > budget + 1 || chosen.length === 12)) break;
+    if (chosen.length && (used + cost > budget + 1 || chosen.length === mostMoves(minutes))) break;
     chosen.push({ name, sets });
     used += cost;
   }
-  while (used < budget * 0.75 && chosen[0].sets < 5 && chosen.length === list.length) {
-    chosen.forEach((x) => { x.sets++; used += setMinutes(S, x.name); });
+  /* Time left over goes to more sets. */
+  for (let more = true, top = minutes >= 60 ? 7 : 5; more && used < budget - 3;) {
+    more = false;
+    chosen.forEach((x) => {
+      const cost = setMinutes(S, x.name);
+      if (x.sets < top && used + cost <= budget + 1) { x.sets++; used += cost; more = true; }
+    });
   }
   return chosen;
 }

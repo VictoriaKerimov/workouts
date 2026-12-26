@@ -81,13 +81,13 @@ function belongs(m, key) {
 }
 function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached }) {
   const wishes = readWishes(S.ask), want = slot.startsWith('want:') ? wishes.want[slot.slice(5)].moves : null;
-  const muscle = slot.startsWith('focus:') ? slot.slice(6) : { glutes: 'gluteal', calves: 'calves' }[slot], light = key === 'light';
-  const fits = want ? (m) => want.includes(m.name) : muscle ? (m) => m.type !== 'Stretch' && m.main.includes(muscle) : SLOTS[slot];
+  const any = slot === 'any', muscle = slot.startsWith('focus:') ? slot.slice(6) : { glutes: 'gluteal', calves: 'calves' }[slot], light = key === 'light';
+  const fits = want ? (m) => want.includes(m.name) : any ? (m) => key !== 'only' || onlyKinds(S).some((t) => SLOTS[FILL[t]](m)) : muscle ? (m) => m.type !== 'Stretch' && m.main.includes(muscle) : SLOTS[slot];
   /* A much easier version of a move that is already in adds nothing. */
   const far = (m) => LADDERS.some((l) => l.includes(m.name) && taken.some((n) => l.includes(n) && Math.abs(l.indexOf(n) - l.indexOf(m.name)) > 1));
   /* Something to do less of comes up once in a workout at most. */
   const enough = (m) => wishes.less.some((x) => x.moves.includes(m.name) && x.moves.some((n) => taken.includes(n)));
-  const all = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && (want || (!far(m) && !enough(m))) && can(m));
+  const all = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && (want || ((any || !far(m)) && !enough(m))) && can(m));
   let open = all.filter((m) => ((levelOf(m) <= level && m.skill <= skill) || (!light && reached.includes(m.name))));
   /* A move asked for by name is in even when it is harder than the sliders. */
   if (want && !open.length) open = all.sort((a, b) => a.skill - b.skill).slice(0, 1);
@@ -96,31 +96,31 @@ function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached 
     + (m.main.some((x) => S.focus.includes(MUSCLES[x])) ? 1 : 0) + (AREAS[key][2].includes(m.main[0]) ? 2 : 0) - Math.min(2, used[m.name] || 0) * 1.4 - (m.name === 'Dead hang' ? 3 : 0);
   return open.sort((a, b) => score(b) - score(a))[0];
 }
-/* Fills one day: as many moves as fit in the time, then more sets while there is time left. */
-export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached: [] }, can = (m) => canDo(S, m)) {
+/* Fills one day: as many moves as fit in the time, then more sets while there is time left. `start` is what is already in it. */
+export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached: [] }, can = (m) => canDo(S, m), start = []) {
   const light = key === 'light', level = light ? 0 : T.topLevel(S.intensity), skill = light ? Math.min(2, S.difficulty) : S.difficulty;
   const base = light || minutes <= 20 ? 2 : minutes <= 75 && S.intensity < 5 && S.goal !== 'Build muscle' ? 3 : 4, most = light ? 3 : minutes >= 90 || S.intensity >= 4 ? 5 : 4;
-  const chosen = [], cost = (x) => T.setMinutes(S, x.name) * x.sets, total = () => chosen.reduce((sum, x) => sum + cost(x), 0), wishes = readWishes(S.ask), wanted = (m) => wishes.want.some((x) => x.moves.includes(m.name)), inFocus = (m) => !light && (wanted(m) || m.main.some((x) => S.focus.includes(MUSCLES[x])));
+  const chosen = start.map((x) => ({ ...x })), cost = (x) => T.setMinutes(S, x.name) * x.sets, total = () => chosen.reduce((sum, x) => sum + cost(x), 0), wishes = readWishes(S.ask), wanted = (m) => wishes.want.some((x) => x.moves.includes(m.name)), inFocus = (m) => !light && (wanted(m) || m.main.some((x) => S.focus.includes(MUSCLES[x])));
   const less = (m) => wishes.less.some((x) => x.moves.includes(m.name));
   const fill = (slots, skill) => slots.forEach((slot) => {
-    if (chosen.length >= 12) return;
+    if (chosen.length >= T.mostMoves(minutes)) return;
     const move = pickMove(S, slot, { key, level, can, taken: chosen.map((x) => x.name), used, ...memory, skill });
     if (!move) return;
     const item = { name: move.name, sets: move.type === 'Stretch' || less(move) ? Math.min(2, base) : base + (inFocus(move) && base < 5 ? 1 : 0) };
     if (chosen.length < 2 || total() + cost(item) <= minutes + 1) chosen.push(item);
   });
-  const moreSets = (which) => {
+  const moreSets = (which, extra = 0) => {
     for (let added = true; added;) {
       added = false;
       chosen.map((x) => [x, T.moveNamed(x.name)]).filter(([, m]) => which(m)).forEach(([x, m]) => {
-        if (x.sets < (m.type === 'Stretch' || less(m) ? 2 : inFocus(m) ? 5 : most) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
+        if (x.sets < (m.type === 'Stretch' || less(m) ? 2 : (inFocus(m) ? 5 : most) + extra) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
       });
     }
   };
   const { first, rest } = slotsFor(S, key);
   fill(first, skill);
   moreSets((m) => order(m) < 2);
-  if (total() < minutes * 0.9) fill(rest, skill);
+  for (let had = -1; total() < minutes * 0.9 && had < chosen.length;) { had = chosen.length; fill(rest, skill); }
   /* Too few simple moves to fill the time: let in ones that are a step trickier. */
   if (total() < minutes * 0.8) fill([...first, ...rest], skill + 1);
   if (!chosen.length) {
@@ -129,6 +129,11 @@ export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached
   }
   while (total() > minutes + 1 && chosen.some((x) => x.sets > 1)) chosen.reduce((a, b) => b.sets >= a.sets ? b : a).sets--;
   moreSets(() => true);
+  /* A long day can still be short here. The length someone picked counts, so any other move that suits the day may fill it, and then up to two more sets. */
+  const short = () => !light && total() < minutes - 4;
+  for (let had = -1; short() && had < chosen.length;) { had = chosen.length; fill(['any'], skill + 1); }
+  moreSets(() => true);
+  for (let extra = 1; extra <= 2 && short(); extra++) moreSets(() => true, extra);
   chosen.sort((a, b) => order(T.moveNamed(a.name)) - order(T.moveNamed(b.name)));
   chosen.forEach((x) => { used[x.name] = (used[x.name] || 0) + 1; });
   const real = total(), count = {};
@@ -205,7 +210,16 @@ export function makePlan(answers) {
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
   const program = { name, weeks: 4, ongoing: true, custom: true, days, on: daysOn(days, off), workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
   const made = { workouts, ...memory };
-  return withTotals({ made: answersOf(answers), ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+  return withTotals({ made: answersOf(answers), full: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+}
+/* Plans made before December 26, 2026 could come out shorter than the length someone picked. Fills those workouts up once and keeps the rest. */
+export function fillUp(answers) {
+  const { custom } = answers;
+  if (!custom || custom.full || isStale(answers)) return custom && { ...custom, full: true };
+  const S = withWishes(answers), length = T.lengthOf(S), used = {};
+  const workouts = custom.workouts.map((w) => w.light || !AREAS[w.area] || w.minutes > length - 5 ? w
+    : { ...w, ...makeDay(S, w.area, length, used, { skip: custom.skip, reached: custom.reached }, (m) => canDo(S, m), w.moves.map((name, i) => ({ name, sets: w.sets[i] }))) });
+  return withTotals({ ...custom, workouts, full: true, ...(custom.notes ? { notes: notesFor(S, { ...custom, workouts }, custom.program.days) } : {}) });
 }
 /* The plan with one workout edited by hand. Moves taken out stay out, and moves put in are kept when the plan is made again. */
 export function editPlan(S, was, name, moves) {
