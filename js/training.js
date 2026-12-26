@@ -2,6 +2,7 @@
 // Everything here is a plain function of the saved data (S), so it can be tested without a browser.
 import { MOVES, OLD_MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
 import { MUSCLES, moveColor, musclesOf } from './muscles.js';
+import { WARM_UPS } from './activities.js';
 import { addDays, mondayOf, weekday, weeksBetween } from './dates.js';
 import { readWishes } from './wishes.js';
 
@@ -128,7 +129,7 @@ export function buildWorkout(S, plannedName, minutes) {
     return easier && easier.name;
   }).filter(Boolean);
   const list = safeMoves(S, (planned ? planned.moves : []).concat(fillers), S.place);
-  const budget = minutes - (S.warm && minutes >= 15 ? 5 : 0);
+  const budget = minutes - (minutes < 15 ? 0 : (S.warm && !cardioFirst(S) ? 3 : 0) + (S.cool ? 2 : 0));
   const sets = setsFor(minutes);
   const chosen = [];
   let used = 0;
@@ -143,12 +144,14 @@ export function buildWorkout(S, plannedName, minutes) {
   }
   return chosen;
 }
+/* Someone can warm up with cardio of their own instead. It has its own time, on top of the workout. */
+export const cardioFirst = (S) => S.warm && !!WARM_UPS[S.warmKind];
 /* Five easy minutes around a workout: two moves to warm up and two stretches after. */
 export function withWarmUp(S, items) {
   const names = items.map((x) => x.name);
   const pick = (from) => from.filter((n) => !names.includes(n) && !isUnwanted(S, BY_NAME[n])).slice(0, 2);
-  const before = pick(['High knees', 'Bird dog', 'Glute bridge', 'Dead bug', 'Wall push-up']);
-  const after = pick(['Child’s pose', 'Cobra stretch', 'Seated forward fold']);
+  const before = !S.warm || cardioFirst(S) ? [] : pick(['High knees', 'Bird dog', 'Glute bridge', 'Dead bug', 'Wall push-up']);
+  const after = !S.cool ? [] : pick(['Child’s pose', 'Cobra stretch', 'Seated forward fold']);
   return [...before.map((name) => ({ name, sets: 1, part: 'Warm-up' })), ...items, ...after.map((name) => ({ name, sets: 1, part: 'Cool-down' }))];
 }
 

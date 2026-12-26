@@ -210,11 +210,11 @@
                   </span>
                 </span>
                 <span class="row-text">
-                  <span class="row-middle">
-                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Warm-up, cool-down</span>
-                    <span class="sub">5 minutes of stretches</span>
-                  </span>
-                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up and cool-down">
+                  <button type="button" @click="go.warm" class="row-middle" style="border:0;background:none;padding:0;min-height:44px;color:inherit;font-family:inherit;text-align:left;cursor:pointer" :aria-label="Change the warm-up: {{ warmT }}">
+                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Warm-up</span>
+                    <span class="sub">{{ warmT }} <span style="color:var(--brand-ink);font-weight:700;margin-left:6px">Change</span></span>
+                  </button>
+                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up">
                     <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
                       <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
                     </span>
@@ -998,6 +998,27 @@
           <button type="button" @click="w.plan" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;font-size:15px" >Add to plan</button>
         </div>
         <div style="flex:1"><button type="button" @click="startW" class="button-main" >Start workout</button></div>
+      </div>
+    </show>
+
+    <!-- cardio before the moves -->
+    <show when="is_warming">
+      <div data-scroll style="flex:1;min-height:0;box-sizing:border-box;padding:20px 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;background:var(--butter);color:var(--butter-ink)">
+        <div><button type="button" @click="leave" class="round-card" aria-label="Leave workout">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button></div>
+        <h1 class="h1-big" style="margin-top:28px">Warm-up</h1>
+        <div role="timer" style="margin:auto 0;padding:24px 0;text-align:center;font-size:88px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums">{{ wu.t }}<show when="wu.over"><div style="font-size:20px;letter-spacing:0;margin-top:12px">Time’s up</div></show></div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wu.kinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+          <button type="button" @click="wu.go" class="button-main" >{{ wu.goT }}</button>
+          <show when="wu.ready"><div style="display:flex;gap:10px">
+            <button type="button" @click="wu.did" class="button-soft" style="flex:1">Already did it</button>
+            <button type="button" @click="wu.skip" class="button-soft" style="flex:1">Skip</button>
+          </div></show>
+        </div>
       </div>
     </show>
 
@@ -1940,7 +1961,7 @@
           <div class="section-head"><div><h2 class="h2">Workouts</h2></div></div>
           <div class="list">
             <div class="settle">
-              <div class="row">
+              <button type="button" @click="go.warm" class="row-button" >
                 <span class="row-lead">
                   <span style="width:36px;height:36px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
                     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -1949,14 +1970,14 @@
                   </span>
                 </span>
                 <span class="row-text">
-                  <span class="row-middle"><span style="font-size:17px;font-weight:700">Warm-up and cool-down</span></span>
-                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up and cool-down">
-                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
-                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                    </span>
-                  </button>
+                  <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">Warm-up and cool-down</span><span class="sub">{{ warmT }}</span></span>
+                  <span class="chevron">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+                      <path d="M9 5l7 7-7 7"></path>
+                    </svg>
+                  </span>
                 </span>
-              </div>
+              </button>
               <div class="row">
                 <span class="row-lead">
                   <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
@@ -2077,6 +2098,60 @@
 
     <!-- my plan: the setup answers -->
     <show when="is_me"><div class="screen-foot"><button type="button" @click="meGo" class="button-main" >{{ meBtn }}</button></div></show>
+
+    <!-- warm-up and cool-down -->
+    <show when="is_warm">
+      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+        <div class="title-bar">
+          <button type="button" @click="back" class="round-button" aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <h1 class="h1">Warm-up</h1>
+        </div>
+        <div class="list"><div class="settle">
+          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:700">Warm-up</span><button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up">
+                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
+                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                    </span>
+                  </button></span></div>
+          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:700">Cool-down</span><button type="button" @click="flipCool" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Cool-down">
+                    <span :style="display:flex;justify-content:{{ coolSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ coolBg }}">
+                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
+                    </span>
+                  </button></span></div>
+        </div></div>
+        <show when="wuOn">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">Warm up with</h2></div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuWays" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+          </section>
+        </show>
+        <show when="wuCardio">
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">What kind?</h2></div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuKinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2 class="h2">How long?</h2><span class="sub">Added to your workout time.</span></div></div>
+            <div>
+            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ wuLen.t }}</div>
+            <div style="position:relative;height:70px;margin-top:10px">
+              <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
+                <each of="wuLen.ticks" as="k">
+                  <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                </each>
+                <span :style="position:absolute;left:{{ wuLen.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
+              </div>
+              <input class="rl" type="range" :min="{{ wuLen.min }}" :max="{{ wuLen.max }}" :step="{{ wuLen.step }}" :value="{{ wuLen.v }}" @input="wuLen.set" :aria-label="{{ wuLen.name }}" :aria-valuetext="{{ wuLen.t }}" style="position:absolute;left:0;top:2px;width:100%;height:52px;margin:0;opacity:0;cursor:pointer">
+            </div>
+            </div>
+          </section>
+        </show>
+      </div>
+    </show>
 
     <!-- my equipment -->
     <show when="is_gear">

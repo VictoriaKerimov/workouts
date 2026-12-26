@@ -10,7 +10,7 @@ export const fresh = () => ({
   version: VERSION, ready: false,
   goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [], ask: '',
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
-  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
+  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {},
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -20,6 +20,8 @@ export function tidy(old) {
   /* Intensity used to be a word, and difficulty comes from the experience question it replaced. */
   if (typeof saved.intensity === 'string') saved.intensity = { Easy: 2, Medium: 3, Hard: 5 }[saved.intensity];
   if (saved.difficulty === undefined && saved.level) saved.difficulty = { 'Just starting': 2, 'Now and then': 3, 'Every week': 4, 'Most days': 5 }[saved.level];
+  /* One switch used to turn the warm-up and the cool-down off together. */
+  if (saved.cool === undefined && saved.warm === false) saved.cool = false;
   Object.keys(S).forEach((key) => {
     const value = saved[key], like = S[key];
     if (value === undefined) return;

@@ -1,5 +1,6 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
 import { editPlan, grow, isStale, makePlan } from './custom.js';
+import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
 import { isPerfectWeek, newBadges } from './history.js';
@@ -265,14 +266,26 @@ const act = {
   startToday() { const plan = todayPlan(S, dayKey()); act.begin(plan.name, plan.items, plan.minutes); },
   begin(name, items, minutes) {
     const start = () => {
-      const all = S.warm && minutes >= 15 ? T.withWarmUp(S, items) : items;
-      keep({ run: { name, minutes, startedAt: new Date().toISOString(), items: all, at: 0, log: {} } });
+      const all = minutes >= 15 ? T.withWarmUp(S, items) : items, warm = T.cardioFirst(S) ? { kind: S.warmKind, minutes: S.warmMinutes, from: 0, done: -1 } : null;
+      keep({ run: { name, minutes, startedAt: new Date().toISOString(), items: all, at: 0, log: {}, warm } });
       act.skipRest();
       act.go('play', { muscles: false });
       stayAwake();
     };
     if (S.run) ask('A workout is still going', `You started ${S.run.name}.`, { text: 'Keep going', run: () => act.go('play') }, { text: 'Start the new one', run: start });
     else start();
+  },
+  /* Cardio before the moves. `from` is when its timer started, `done` the minutes that were done, -1 until it is over. */
+  warming: () => !!S.run && !!S.run.warm && S.run.warm.done < 0,
+  warmLeft() { const { from, minutes } = S.run.warm; return from ? Math.max(0, Math.ceil(minutes * 60 - (Date.now() - from) / 1000)) : minutes * 60; },
+  warmSpent() { const { warm } = S.run || {}; return !warm ? 0 : warm.done >= 0 ? warm.done : warm.from ? Math.min(warm.minutes * 2, Math.round((Date.now() - warm.from) / 60000)) : 0; },
+  startWarm() { Sound.ready(); keep({ run: { ...S.run, warm: { ...S.run.warm, from: Date.now(), rung: false } } }); },
+  /* `minutes` is given when the cardio was done before the workout was opened, or skipped. */
+  endWarm(minutes) {
+    const done = minutes === undefined ? act.warmSpent() : minutes;
+    demoStart = Date.now();
+    keep({ run: { ...S.run, warm: { ...S.run.warm, done, before: minutes > 0 } } });
+    scrollTo(0);
   },
   setsOf(i) {
     const { name, sets } = S.run.items[i];
@@ -298,9 +311,21 @@ const act = {
     scrollTo(0);
   },
   leaveRun() {
-    const any = Object.values(S.run.log).flat().some((x) => x.done), drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
-    if (any) ask('Stop here?', '', { text: 'Save what I did', run: act.finishRun }, drop, { text: 'Keep going' });
+    const sets = Object.values(S.run.log).flat().some((x) => x.done), any = sets || act.warmSpent() > 0, drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
+    if (any) ask('Stop here?', '', { text: 'Save what I did', run: sets ? act.finishRun : act.saveWarm }, drop, { text: 'Keep going' });
     else ask('Leave this workout?', '', { text: 'Keep going' }, drop);
+  },
+  /* Only the cardio was done. */
+  saveWarm() {
+    const { run } = S, { kind, text } = WARM_UPS[run.warm.kind], minutes = act.warmSpent();
+    act.skipRest();
+    S.run = null;
+    const won = addSessions([{ date: dayKey(new Date(run.startedAt)), at: run.startedAt, kind, name: text[0].toUpperCase() + text.slice(1), minutes }]);
+    keep();
+    U.trail = [];
+    act.go('home');
+    U.trail = [];
+    badgeToast(won, 'Saved');
   },
   finishRun() {
     const { run } = S;
@@ -310,10 +335,10 @@ const act = {
       return;
     }
     const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
-    const id = newId();
+    const id = newId(), warm = act.warmSpent(), planned = run.minutes + warm, total = spent + (warm && run.warm.before ? warm : 0);
     act.skipRest();
     S.run = null;
-    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: spent > run.minutes * 2 + 30 ? run.minutes : spent, moves, feel: 'Just right' }]);
+    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: total > planned * 2 + 30 ? planned : total, moves, feel: 'Just right', ...(warm ? { warm: { kind: WARM_UPS[run.warm.kind].kind, minutes: warm } } : {}) }]);
     U.before = S.custom;
     aimNext(S.sessions.find((s) => s.id === id));
     growPlan(S.sessions.find((s) => s.id === id));
@@ -415,10 +440,15 @@ function aimNext(session) {
   });
 }
 
-/* ---------- The clock: rest countdown, a new day, coming back to the app ---------- */
+/* ---------- The clock: warm-up and rest countdown, a new day, coming back to the app ---------- */
 let shownSecond = -1, shownDay = dayKey();
 setInterval(() => {
   if (dayKey() !== shownDay) { shownDay = dayKey(); render(); }
+  if (act.warming() && U.screen === 'play' && S.run.warm.from) {
+    const { warm } = S.run, left = act.warmLeft();
+    if (!left && !warm.rung) { warm.rung = true; if (S.chime) Sound.chime(); }
+    if (left !== shownSecond) { shownSecond = left; render(); }
+  }
   if (!U.rest) return;
   const left = act.restLeft();
   if (left <= 5 && !U.rest.rung) { U.rest.rung = true; if (S.chime) Sound.chime(); }
@@ -443,7 +473,7 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Start ---------- */
 if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   /* Left open since long ago: keep the sets that were done and close it. */
-  if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else S.run = null;
+  if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else if (S.run.warm && S.run.warm.done > 0) act.saveWarm(); else S.run = null;
   U.screen = 'home'; U.ask = null;
   save(S);
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';

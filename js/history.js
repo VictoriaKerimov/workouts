@@ -1,5 +1,6 @@
 // What the saved workouts add up to: muscles, streaks, records, the chart and the badges.
-// A saved workout is { id, date, at, kind, name, minutes, moves: [{ name, sets: [{ reps, weight }] }], feel }.
+// A saved workout is { id, date, at, kind, name, minutes, moves: [{ name, sets: [{ reps, weight }] }], feel, warm }.
+// `warm` is { kind, minutes } when it began with cardio.
 // `kind` is 'Workout', or an activity such as 'Walk' that only has a time.
 import { ACTIVITIES } from './activities.js';
 import { addDays, mondayOf } from './dates.js';
@@ -20,8 +21,10 @@ export function tally(list) {
   return sum;
 }
 export function loadOf(session) {
-  if (session.kind === 'Workout') return tally(session.moves.map((m) => [m.name, m.sets.length]));
-  return Object.fromEntries(ACTIVITIES[session.kind].muscles.map((m) => [m, session.minutes / 15]));
+  const timed = ({ kind, minutes }) => Object.fromEntries(((ACTIVITIES[kind] || {}).muscles || []).map((m) => [m, minutes / 15]));
+  if (session.kind !== 'Workout') return timed(session);
+  const moves = tally(session.moves.map((m) => [m.name, m.sets.length]));
+  return session.warm ? addLoads(moves, timed(session.warm)) : moves;
 }
 export const loadBetween = (sessions, from, to) => sessions.filter((s) => s.date >= from && s.date <= to).reduce((sum, s) => addLoads(sum, loadOf(s)), {});
 

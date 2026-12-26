@@ -17,6 +17,9 @@ export const ACTIVITIES = {
   Climb: { color: 'mint', type: 'Strength', muscles: ['forearm', 'upper-back', 'biceps'], icon: 'M2.5 19.5L9 6.5l4.2 7.5 2.3-3 6 8.5z' },
 };
 
+/* Cardio to warm up with. `Any` is saved as a sport, because it works about the same muscles. */
+export const WARM_UPS = { Any: { text: 'cardio', kind: 'Sport' }, Walk: { text: 'walk', kind: 'Walk' }, Run: { text: 'run', kind: 'Run' }, Bike: { text: 'bike', kind: 'Bike' }, Row: { text: 'row', kind: 'Row' } };
+
 const KINDS = [
   ['Run', /\brun|jog/i], ['Hike', /hik/i], ['Walk', /walk/i], ['Bike', /cycl|bik|spin/i], ['Swim', /swim/i], ['Row', /\brow/i], ['Yoga', /yoga|pilates|stretch|flexib/i],
   ['Dance', /danc/i], ['Climb', /climb/i], ['Strength', /strength|weight|functional|core/i], ['Class', /class|hiit|interval|cardio/i],

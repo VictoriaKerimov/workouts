@@ -5,7 +5,7 @@ import { wishLines } from './wishes.js';
 import { MOVES, WORKOUTS } from './data.js';
 import { THEMES } from './themes.js';
 import { frame } from './figure.js';
-import { ACTIVITIES, readHealth } from './activities.js';
+import { ACTIVITIES, WARM_UPS, readHealth } from './activities.js';
 import { DAYS, FULL_DAYS, MONTHS, addDays, clockText, dayKey, longDate, minutesText, mondayOf, shortDate, toDate, weekday } from './dates.js';
 import { MUSCLES, bodyMap, moveColor, muscleTags, musclesOf } from './muscles.js';
 import { TYPE_COLORS, badgeGroups, loadBetween, loadOf, moveHistory, movesDone, tally, typeOf, weekStreak } from './history.js';
@@ -87,6 +87,9 @@ export function todayPlan(S, today) {
   return { name: name || 'Full body', planned: !!name, label: done ? 'Done today. Extra workout:' : planned || !S.program ? 'Today’s workout' : 'Rest day. Extra workout:', best, minutes, items: T.buildWorkout(S, name, minutes) };
 }
 
+/* "30 min walk" */
+const warmText = (S) => `${minutesText(S.warmMinutes)} ${WARM_UPS[S.warmKind].text}`;
+
 /* ---------- One function per screen ---------- */
 const SCREENS = {
   welcome(o) {
@@ -112,6 +115,7 @@ const SCREENS = {
     o.todayL = plan.label; o.todayN = plan.name;
     o.todayF = plan.name.length <= 10 ? '38px' : plan.name.length <= 16 ? '31px' : '26px';
     o.homeSum = `${plural(names.length, 'move')}, ${plan.items.every((x) => x.sets === sets) ? `${plural(sets, 'set')} each` : plural(plan.items.reduce((n, x) => n + x.sets, 0), 'set')}`;
+    if (T.cardioFirst(S)) o.homeSum += `, plus ${warmText(S)}`;
     o.homeRows = plan.items.map((x) => moveRow(x.name, x.sets, act));
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
     o.tm = String(plan.minutes); o.tmT = minutesText(plan.minutes); o.tmX = place(plan.minutes, 5, 120);
@@ -199,6 +203,13 @@ const SCREENS = {
   },
 
   play(o, S, U, act) {
+    if (act.warming()) {
+      const { warm } = S.run, left = act.warmLeft();
+      o.is_play = false; o.is_warming = true; o.leave = act.leaveRun;
+      o.wu = { t: clockText(left), over: warm.from && !left, ready: !warm.from, go: warm.from ? () => act.endWarm() : act.startWarm, goT: warm.from ? 'Start the moves' : 'Start timer', did: () => act.endWarm(warm.minutes), skip: () => act.endWarm(0),
+        kinds: chips(Object.keys(WARM_UPS), (t) => t === warm.kind, (t) => act.save({ run: { ...S.run, warm: { ...warm, kind: t } } })) };
+      return;
+    }
     const run = S.run, item = run.items[run.at], m = T.moveNamed(item.name), sets = act.setsOf(run.at), last = run.at === run.items.length - 1, left = act.restLeft();
     moveView(o, S, U, act, m);
     o.cur.part = item.part || '';
@@ -298,6 +309,14 @@ const SCREENS = {
     toggle(o, 'auto', S.autoplay); o.flipAuto = () => act.save({ autoplay: !S.autoplay });
     o.canSave = act.canSaveFiles; o.backup = act.backup; o.restore = act.restore; o.backupT = S.lastBackup ? `Last one ${shortDate(S.lastBackup)}` : 'None yet';
   },
+  warm(o, S, U, act) {
+    const cardio = !!WARM_UPS[S.warmKind];
+    toggle(o, 'cool', S.cool); o.flipCool = () => act.save({ cool: !S.cool });
+    o.wuOn = S.warm; o.wuCardio = S.warm && cardio;
+    o.wuWays = chips(['Easy moves', 'Cardio'], (t) => (t === 'Cardio') === cardio, (t) => act.save({ warmKind: t === 'Cardio' ? cardio ? S.warmKind : 'Any' : 'Moves' }));
+    o.wuKinds = chips(Object.keys(WARM_UPS), (t) => t === S.warmKind, (t) => act.save({ warmKind: t }));
+    o.wuLen = slider(act, 'warmMinutes', 'Warm-up length, in minutes', S.warmMinutes, [5, 60, 5], minutesText(S.warmMinutes), (n) => n % 15 === 0 || n === 5);
+  },
   themes(o, S, U, act) {
     const tile = (t) => { const on = t.id === S.theme; return { name: t.name, paper: t.paper, ink: t.ink, c0: t.swatch[0], c1: t.swatch[1], c2: t.swatch[2], on, rw: on ? 3 : 1.5, ring: on ? 'var(--brand-line)' : 'var(--hair)', pick: () => act.save({ theme: t.id }) }; };
     o.light = THEMES.filter((t) => !t.dark).map(tile); o.darkT = THEMES.filter((t) => t.dark).map(tile);
@@ -325,6 +344,10 @@ function planCalendar(o, S, U, act, today, p, list, mine) {
   o.planRows = list.map((w) => ({ n: w.name, s: `${w.minutes} min, ${w.level.toLowerCase()}`, m: w.moves.map((n, i) => i ? n.toLowerCase() : n).join(', '), b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
 }
 
+/* A slider on a ruler. `tick` says which steps get a long line and what is written there. */
+const slider = (act, key, name, n, [min, max, step], t, tick) => ({ t, v: String(n), min, max, step, name, x: place(n, min, max), set: (e) => act.save({ [key]: +e.target.value }),
+  ticks: Array.from({ length: (max - min) / step + 1 }, (_, i) => { const at = min + i * step, big = tick(at); return { x: place(at, min, max), h: big ? '20px' : '11px', c: at <= n ? 'var(--brand-line)' : 'color-mix(in srgb, var(--ink) 30%, transparent)', l: big ? String(at) : '' }; }) });
+
 /* ---------- Setup questions, also used in My plan ---------- */
 function questions(S, U, act) {
   const one = (key, list) => chips(list, (t) => String(S[key]) === t, (t) => act.answer(key, t));
@@ -332,9 +355,7 @@ function questions(S, U, act) {
   const several = (key, none, list) => chips([none, ...list], (t) => t === none ? !S[key].length : S[key].includes(t),
     (t) => act.save({ [key]: t === none ? [] : S[key].includes(t) ? S[key].filter((x) => x !== t) : S[key].concat(t) }));
   const minutes = T.lengthOf(S), light = Math.min(S.light, S.days - 1);
-  /* A slider on a ruler. `tick` says which steps get a long line and what is written there. */
-  const scale = (key, name, n, [min, max, step], t, tick) => ({ t, v: String(n), min, max, step, name, x: place(n, min, max), set: (e) => act.save({ [key]: +e.target.value }),
-    ticks: Array.from({ length: (max - min) / step + 1 }, (_, i) => { const at = min + i * step, big = tick(at); return { x: place(at, min, max), h: big ? '20px' : '11px', c: at <= n ? 'var(--brand-line)' : 'color-mix(in srgb, var(--ink) 30%, transparent)', l: big ? String(at) : '' }; }) });
+  const scale = (...more) => slider(act, ...more);
   const all = [
     { key: 'goal', title: 'What’s your goal?', color: 'pink', options: one('goal', T.GOALS) },
     { key: 'where', title: 'Where do you work out?', color: 'butter', options: one('where', ['At home', 'At the gym', 'Both']) },
@@ -493,7 +514,7 @@ function overlays(o, S, U, act, today) {
   o.dayOn = rows.length > 0; o.dayX = () => act.show({ day: '' });
   if (o.dayOn) {
     o.dayT = longDate(U.day);
-    o.dayRows = rows.map((s) => ({ t: s.name, s: minutesText(s.minutes), moves: (s.moves || []).map((m) => ({ n: m.name, d: setsLine(S, m.sets) })), cut: () => act.deleteSession(s) }));
+    o.dayRows = rows.map((s) => ({ t: s.name, s: minutesText(s.minutes), moves: (s.warm ? [{ n: 'Warm-up', d: `${minutesText(s.warm.minutes)} ${(Object.values(WARM_UPS).find((x) => x.kind === s.warm.kind) || WARM_UPS.Any).text}` }] : []).concat((s.moves || []).map((m) => ({ n: m.name, d: setsLine(S, m.sets) }))), cut: () => act.deleteSession(s) }));
   }
 
   o.askOn = !!U.ask; o.askX = () => act.show({ ask: null });
@@ -503,9 +524,10 @@ function overlays(o, S, U, act, today) {
 
 export function values(S, U, act) {
   const today = dayKey(), o = { [`is_${U.screen}`]: true, go: {}, back: act.back, startQuiz: () => act.go('quiz', { question: 0 }), startToday: act.startToday, seePlan: () => act.go('plan', { ahead: 0 }) };
-  ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health'].forEach((k) => { o.go[k] = () => act.go(k); });
+  ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm'].forEach((k) => { o.go[k] = () => act.go(k); });
   o.go.build = act.newWorkout; o.go.myp = act.newProgram; o.go.log = () => act.show({ quick: 'menu' });
   const streak = weekStreak(S.sessions, today); o.streakT = plural(streak, 'week');
+  o.warmT = !S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy moves';
   toggle(o, 'warm', S.warm); o.flipWarm = () => act.save({ warm: !S.warm });
   SCREENS[U.screen](o, S, U, act, today);
   overlays(o, S, U, act, today);
