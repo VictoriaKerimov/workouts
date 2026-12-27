@@ -325,7 +325,12 @@ const SCREENS = {
     const t = THEMES.find((x) => x.id === S.theme);
     o.th = { c0: t.swatch[0], c1: t.swatch[1], c2: t.swatch[2] };
     toggle(o, 'auto', S.autoplay); o.flipAuto = () => act.save({ autoplay: !S.autoplay });
+    o.linkT = act.linkStatus();
     o.canSave = act.canSaveFiles; o.backup = act.backup; o.restore = act.restore; o.backupT = S.lastBackup ? `Last one ${shortDate(S.lastBackup)}` : 'None yet';
+  },
+  link(o, S, U, act) {
+    o.linkOn = act.linked(); o.linkOff = !o.linkOn; o.linkT = act.linkStatus();
+    o.code = U.code; o.codeType = (e) => act.show({ code: e.target.value }); o.linkGo = act.connect; o.linkEnd = act.disconnect;
   },
   warm(o, S, U, act) {
     const cardio = !!WARM_UPS[S.warmKind];
@@ -547,7 +552,7 @@ function overlays(o, S, U, act, today) {
 
 export function values(S, U, act) {
   const today = dayKey(), o = { [`is_${U.screen}`]: true, go: {}, back: act.back, startQuiz: () => act.go('quiz', { question: 0 }), startToday: act.startToday, seePlan: () => act.go('plan') };
-  ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm'].forEach((k) => { o.go[k] = () => act.go(k); });
+  ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm', 'link'].forEach((k) => { o.go[k] = () => act.go(k); });
   o.go.build = act.newWorkout; o.go.myp = act.newProgram; o.go.log = () => act.show({ quick: 'menu' });
   const streak = weekStreak(S.sessions, today); o.streakT = plural(streak, 'week');
   o.warmT = !S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy moves';
