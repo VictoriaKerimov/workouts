@@ -15,11 +15,11 @@ const type = (label, words, name) => ({ kind: 'type', label, words, name });
 const plain = (name) => name.toLowerCase().replace(/’/g, "'").replace(/[- ]/g, '[- ]?');
 const THINGS = [
   move('squats', 'squats?|squatting', named(/squat(?! thrust)/i)), move('lunges', 'lunges?|lunging', named(/lunge/i)), move('push-ups', 'push[- ]?ups?|press[- ]?ups?', named(/push-up/i)),
-  move('pull-ups', '(?:pull|chin)[- ]?ups?', ['Pull-up']), move('planks', 'planks?|planking', named(/plank/i)), move('deadlifts', 'dead[- ]?lifts?', named(/deadlift/i)), move('rows', 'rows', named(/ row$/i)),
-  move('curls', 'curls|bicep curls?|biceps curls?', named(/(dumbbell|band|resisted) curl/i)), move('bench presses', 'bench[- ]?press(?:es)?|chest press(?:es)?', named(/(bench|chest) press/i)),
-  move('shoulder presses', '(?:overhead|military) press(?:es)?', named(/(shoulder|overhead) press/i)), move('dips', 'dips?|tricep dips?', named(/ dip$/i)), move('bridges', 'bridges?|hip thrusts?', ['Glute bridge']),
+  move('pull-ups', '(?:pull|chin)[- ]?ups?', ['Pull-up', 'Assisted pull-up']), move('planks', 'planks?|planking', named(/plank/i)), move('deadlifts', 'dead[- ]?lifts?', named(/deadlift/i)), move('rows', 'rows', named(/ row$/i)),
+  move('curls', 'curls|bicep curls?|biceps curls?', named(/(dumbbell|band|resisted|hammer|cable) curl/i)), move('bench presses', 'bench[- ]?press(?:es)?|chest press(?:es)?', named(/(bench|chest|floor|incline dumbbell) press/i)),
+  move('shoulder presses', '(?:overhead|military) press(?:es)?', named(/(shoulder|overhead) press/i)), move('dips', 'dips?|tricep dips?', named(/ dip$/i)), move('bridges', 'bridges?|hip thrusts?', named(/bridge|hip thrust/i)),
   move('squat thrusts (the closest to burpees)', 'burpees?', ['Squat thrust']), move('jumping', 'jumping|jumps?|high[- ]impact|plyo\\w*', ['High knees', 'Squat jump', 'Squat thrust']),
-  move('roll-ups (the closest to sit-ups)', 'sit[- ]?ups?|crunch(?:es)?', ['Roll-up', 'Single-leg stretch', 'Teaser']), move('kettlebell swings', 'swings?', ['Kettlebell swing']),
+  move('roll-ups (the closest to sit-ups)', 'sit[- ]?ups?|crunch(?:es)?', ['Roll-up', 'Bicycle crunch', 'Single-leg stretch', 'Teaser']), move('kettlebell swings', 'swings?', ['Kettlebell swing']),
   move('dumbbell moves', 'dumb+ells?', using('Dumbbells')), move('kettlebell moves', 'kettle ?bells?', using('Kettlebell')), move('band moves', '(?:resistance )?bands?', using('Band')), move('barbell moves', 'bar ?bells?', using('Barbell')), move('machines', 'machines?', using('Machine')), move('equipment', 'equipment|gear', MOVES.filter((m) => m.gear[0] !== 'No gear').map((m) => m.name)),
   { ...type('strength training', 'weights|lifting|weight ?lifting|weight ?training', 'Strength'), out: ['weights', using('Dumbbells', 'Kettlebell', 'Barbell', 'Machine')] },
   muscle('chest', 'chest|pecs?', ['chest']), muscle('shoulders', 'shoulders?|delts?', ['deltoids']), muscle('biceps', 'biceps?', ['biceps']), muscle('triceps', 'triceps?', ['triceps']), muscle('arms', 'arms?', ['biceps', 'triceps']),

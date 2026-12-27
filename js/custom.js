@@ -10,13 +10,29 @@ import { dayNames, readWishes, spotNames } from './wishes.js';
 export const TYPES = ['Strength', 'Calisthenics', 'Pilates', 'Cardio', 'Core', 'Stretching'];
 export const FOCUS = ['Chest', 'Shoulders', 'Biceps', 'Triceps', 'Upper back', 'Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves'];
 
-/* Moves from easier to harder. A move that has become easy makes way for the next one its person can do. */
+/* Moves from easier to harder. A move that has become easy makes way for the next one its person can do. Earlier lines win, so resistance comes first. */
 export const LADDERS = [
-  ['Wall push-up', 'Kneeling push-up', 'Push-up', 'Pike push-up'], ['Chair squat', 'Bodyweight squat', 'Reverse lunge'], ['Goblet squat', 'Reverse lunge'],
-  ['Superman pull', 'Doorway row', 'Pull-up'], ['Dead hang', 'Pull-up'], ['Glute bridge', 'Reverse plank'], ['Dead bug', 'Plank'], ['Bird dog', 'Plank'],
-  ['Single-leg stretch', 'Roll-up', 'Double-leg stretch', 'Teaser'], ['The hundred', 'Double-leg stretch'], ['March in place', 'High knees'], ['Step back and reach', 'Squat thrust', 'Squat jump'],
-  ['Mountain climber', 'Squat thrust'], ['Dumbbell curl', 'Hand-resisted curl'], ['Band curl', 'Hand-resisted curl'], ['Shoulder press', 'Pike push-up'],
+  ['Push-up', 'Band push-up', 'Decline push-up'], ['Wall push-up', 'Incline push-up', 'Kneeling push-up', 'Push-up', 'Decline push-up'], ['Dumbbell floor press', 'Dumbbell bench press', 'Barbell bench press'], ['Dumbbell floor press', 'Band chest press', 'Push-up'], ['Band chest press', 'Push-up'], ['Close-grip push-up', 'Decline push-up'],
+  ['Chair squat', 'Bodyweight squat', 'Band squat', 'Band split squat', 'Bulgarian split squat'], ['Wall sit', 'Bodyweight squat', 'Split squat', 'Dumbbell split squat', 'Bulgarian split squat'], ['Goblet squat', 'Band squat'], ['Goblet squat', 'Dumbbell split squat'], ['Reverse lunge', 'Dumbbell split squat', 'Bulgarian split squat'], ['Step-up', 'Split squat'], ['Leg press', 'Barbell back squat'],
+  ['Glute bridge', 'Band glute bridge', 'Single-leg glute bridge', 'Single-leg hip thrust'], ['Glute bridge', 'Hip thrust', 'Barbell hip thrust'], ['Hip thrust', 'Single-leg hip thrust'], ['Side leg lift', 'Band lateral walk'], ['Single-leg deadlift', 'Single-leg Romanian deadlift'], ['Romanian deadlift', 'Barbell Romanian deadlift', 'Barbell deadlift'], ['Romanian deadlift', 'Band Romanian deadlift', 'Single-leg Romanian deadlift'], ['Kettlebell deadlift', 'Romanian deadlift'],
+  ['Superman pull', 'Doorway row', 'Band row', 'Band bent-over row'], ['Doorway row', 'One-arm doorway row'], ['One-arm row', 'Bent-over row', 'Barbell row'], ['Bent-over row', 'Band bent-over row'], ['Dead hang', 'Assisted pull-up', 'Pull-up'], ['Dead hang', 'Pull-up'], ['Lat pulldown', 'Assisted pull-up'], ['Reverse fly', 'Band pull-apart'],
+  ['Shoulder press', 'Barbell overhead press'], ['Shoulder press', 'Band overhead press', 'Pike push-up'], ['Lateral raise', 'Band lateral raise'], ['Dumbbell curl', 'Band curl', 'Hand-resisted curl'], ['Hammer curl', 'Band curl'],
+  ['Overhead triceps extension', 'Band triceps extension', 'Chair dip'], ['Chair dip', 'Close-grip push-up'], ['Bench dip', 'Close-grip push-up'], ['Calf raise', 'Single-leg calf raise'],
+  ['Dead bug', 'Plank', 'Side plank', 'Hollow hold'], ['Bird dog', 'Plank'], ['Superman', 'Swimming'], ['Bicycle crunch', 'Leg raise', 'Double-leg stretch'],
+  ['Single-leg stretch', 'Bicycle crunch'], ['Single-leg stretch', 'Roll-up', 'Double-leg stretch', 'Teaser'], ['The hundred', 'Double-leg stretch'], ['March in place', 'High knees'], ['Step back and reach', 'Squat thrust', 'Squat jump'], ['Mountain climber', 'Squat thrust'],
 ];
+/* Moves that are much the same. A workout gets one of each kind before it gets a second one. */
+const KINDS = [
+  ['Wall push-up', 'Kneeling push-up', 'Incline push-up', 'Push-up', 'Decline push-up', 'Band push-up', 'Close-grip push-up'], ['Dumbbell bench press', 'Barbell bench press', 'Machine chest press', 'Dumbbell floor press', 'Band chest press'],
+  ['Bodyweight squat', 'Chair squat', 'Goblet squat', 'Band squat', 'Barbell back squat', 'Wall sit', 'Squat to press'], ['Reverse lunge', 'Split squat', 'Bulgarian split squat', 'Dumbbell split squat', 'Band split squat'],
+  ['Glute bridge', 'Single-leg glute bridge', 'Band glute bridge', 'Hip thrust', 'Single-leg hip thrust', 'Barbell hip thrust', 'Reverse plank'], ['Romanian deadlift', 'Band Romanian deadlift', 'Barbell Romanian deadlift', 'Single-leg deadlift', 'Single-leg Romanian deadlift', 'Kettlebell deadlift', 'Barbell deadlift'], ['Side leg lift', 'Band lateral walk', 'Hip abduction machine'],
+  ['Bent-over row', 'One-arm row', 'Band row', 'Band bent-over row', 'Barbell row', 'Cable row', 'Doorway row', 'One-arm doorway row'], ['Lat pulldown', 'Band pulldown', 'Pull-up', 'Assisted pull-up', 'Dead hang'], ['Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull'],
+  ['Shoulder press', 'Band overhead press', 'Barbell overhead press', 'Machine shoulder press', 'Pike push-up'], ['Lateral raise', 'Band lateral raise'], ['Dumbbell curl', 'Band curl', 'Cable curl', 'Hand-resisted curl'],
+  ['Overhead triceps extension', 'Band triceps extension', 'Triceps pushdown'], ['Chair dip', 'Bench dip', 'Close-grip push-up'], ['Calf raise', 'Single-leg calf raise', 'Machine calf raise'], ['Bird dog', 'Superman', 'Swimming'], ['March in place', 'High knees', 'Mountain climber', 'Step back and reach', 'Squat thrust', 'Squat jump'],
+];
+/* Moves for one joint. They come after the big ones that work several muscles at once. */
+const SMALL = ['Lateral raise', 'Band lateral raise', 'Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull', 'Pec fly machine', 'Hip abduction machine', 'Band lateral walk', 'Side leg lift', 'Leg curl', 'Leg extension'];
+const alike = (a, b) => KINDS.some((k) => k.includes(a) && k.includes(b));
 const levelOf = (move) => T.LEVELS.indexOf(move.level);
 const CORE = ['abs', 'obliques', 'lower-back'];
 const planPlace = (S) => S.where === 'At home' ? 'Home' : 'Gym';
@@ -40,17 +56,17 @@ const SLOTS = {
 function order(move) {
   if (move.type === 'Stretch') return 3;
   if (['Cardio', 'Core', 'Pilates'].includes(move.type) || move.name === 'Plank') return 2;
-  return move.main.length === 1 && ['biceps', 'triceps', 'calves', 'forearm'].includes(move.main[0]) || move.name === 'Leg extension' ? 1 : 0;
+  return move.main.length === 1 && ['biceps', 'triceps', 'calves', 'forearm'].includes(move.main[0]) || SMALL.includes(move.name) ? 1 : 0;
 }
 /* The areas a week is split into: name, short name for the calendar, the muscles it may work, and its moves with the most important first.
    Core goes with every area. */
 const AREAS = {
   full: ['Full body', 'Full', Object.keys(MUSCLES), ['legs', 'push', 'pull', 'hinge', 'shoulders', 'biceps', 'triceps']],
-  upper: ['Upper body', 'Upper', ['chest', 'deltoids', 'triceps', 'upper-back', 'biceps', 'trapezius', 'forearm'], ['push', 'pull', 'shoulders', 'biceps', 'triceps', 'pull', 'push']],
-  lower: ['Lower body', 'Lower', ['quadriceps', 'gluteal', 'hamstring', 'adductors', 'calves'], ['legs', 'hinge', 'legs', 'hinge', 'glutes', 'legs', 'hinge']],
-  push: ['Push', 'Push', ['chest', 'deltoids', 'triceps'], ['push', 'shoulders', 'triceps', 'push', 'shoulders', 'triceps', 'push']],
-  pull: ['Pull', 'Pull', ['upper-back', 'biceps', 'trapezius', 'forearm'], ['pull', 'pull', 'biceps', 'pull', 'biceps', 'pull']],
-  quads: ['Quads', 'Quads', ['quadriceps', 'gluteal', 'adductors', 'calves'], ['legs', 'legs', 'legs', 'legs', 'calves']],
+  upper: ['Upper body', 'Upper', ['chest', 'deltoids', 'triceps', 'upper-back', 'biceps', 'trapezius', 'forearm'], ['push', 'pull', 'shoulders', 'pull', 'biceps', 'triceps', 'push', 'shoulders']],
+  lower: ['Lower body', 'Lower', ['quadriceps', 'gluteal', 'hamstring', 'adductors', 'calves'], ['legs', 'hinge', 'legs', 'hinge', 'calves', 'glutes', 'legs']],
+  push: ['Push', 'Push', ['chest', 'deltoids', 'triceps'], ['push', 'shoulders', 'push', 'triceps', 'shoulders', 'triceps', 'push']],
+  pull: ['Pull', 'Pull', ['upper-back', 'biceps', 'trapezius', 'forearm'], ['pull', 'pull', 'biceps', 'pull', 'biceps', 'pull', 'pull']],
+  quads: ['Quads', 'Quads', ['quadriceps', 'gluteal', 'adductors', 'calves'], ['legs', 'legs', 'calves', 'legs', 'legs', 'glutes']],
   glutes: ['Hamstrings and glutes', 'Glutes', ['gluteal', 'hamstring', 'adductors'], ['hinge', 'hinge', 'glutes', 'hinge', 'glutes', 'hinge']],
   arms: ['Shoulders and arms', 'Arms', ['deltoids', 'biceps', 'triceps', 'chest'], ['shoulders', 'biceps', 'triceps', 'shoulders', 'biceps', 'triceps']],
   only: ['', '', Object.keys(MUSCLES), []],
@@ -63,82 +79,99 @@ const ABOUT = { full: 'Legs, push and pull.', upper: 'Chest, back, shoulders and
 export const SPLITS = { 1: ['full'], 2: ['upper', 'lower'], 3: ['push', 'lower', 'pull'], 4: ['push', 'quads', 'pull', 'glutes'], 5: ['push', 'quads', 'pull', 'glutes', 'arms'], 6: ['push', 'pull', 'quads', 'push', 'pull', 'glutes'] };
 const FILL = { Pilates: 'pilates', Cardio: 'cardio', Core: 'core', Stretching: 'stretch' };
 /* The parts of a day, most important first. `first` is its two main lifts, muscles to focus on, the kinds of training someone likes,
-   the other lifts and one core move. `rest` fills whatever time is left once the lifts have enough sets. */
+   and the other lifts. `last` keeps its place at the end. `rest` fills whatever time is left once the lifts have enough sets. */
 const onlyKinds = (S) => readWishes(S.ask).types.filter((x) => x.only && FILL[x.name]).map((x) => x.name);
 function slotsFor(S, key) {
   const [, , muscles, lifts] = AREAS[key], liked = S.types.map((t) => FILL[t]).filter(Boolean);
-  if (key === 'only') return { first: Array(12).fill(onlyKinds(S).map((t) => FILL[t])).flat(), rest: ['stretch', 'stretch'] };
-  if (key === 'light') return { first: [...liked, ...lifts], rest: [] };
+  if (key === 'only') return { first: Array(12).fill(onlyKinds(S).map((t) => FILL[t])).flat(), last: [], rest: ['stretch', 'stretch'] };
+  if (key === 'light') return { first: [...liked, ...lifts], last: [], rest: [] };
   const focus = S.focus.map((name) => Object.keys(MUSCLES).find((m) => MUSCLES[m] === name)).filter((m) => muscles.includes(m) || CORE.includes(m)).map((m) => `focus:${m}`);
   const asked = readWishes(S.ask).want.map((_, i) => `want:${i}`), onlyLiked = liked.length > 0 && liked.length === S.types.length, cardio = ['More energy', 'Stay healthy'].includes(S.goal) ? ['cardio'] : [], start = key === 'full' ? 3 : 2;
   const wanted = { push: 'Chest', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', pull: 'Upper back', legs: 'Quads', hinge: 'Hamstrings', glutes: 'Glutes', calves: 'Calves' }, others = lifts.slice(start), mine = others.filter((slot) => S.focus.includes(wanted[slot]));
-  return { first: [...asked, ...lifts.slice(0, start), ...focus, ...liked, ...(onlyLiked ? [...liked, ...liked] : []), ...mine, ...focus, ...others.filter((slot) => !mine.includes(slot)), ...cardio, 'core'], rest: ['core', 'pilates', 'cardio', 'core', 'stretch', 'pilates', 'core', 'stretch'] };
+  return { first: [...asked, ...lifts.slice(0, start), ...focus, ...liked, ...(onlyLiked ? [...liked, ...liked] : []), ...mine, ...focus, ...others.filter((slot) => !mine.includes(slot))], last: [...cardio, 'core'], rest: ['core', 'pilates', 'cardio', 'core', 'stretch'] };
 }
 /* May a move be part of a day? Cardio may, unless it is as hard as a lift. */
 export function belongs(m, key) {
   const fits = (list) => list.every((x) => AREAS[key][2].includes(x) || CORE.includes(x));
   return m.type === 'Stretch' || fits(m.main) || (m.type === 'Cardio' && m.level !== 'Hard');
 }
-function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached }) {
+function pickMove(S, slot, { key, level, skill, can, taken, used, skip, reached, more }) {
   const wishes = readWishes(S.ask), want = slot.startsWith('want:') ? wishes.want[slot.slice(5)].moves : null;
   const any = slot === 'any', muscle = slot.startsWith('focus:') ? slot.slice(6) : { glutes: 'gluteal', calves: 'calves' }[slot], light = key === 'light';
   const fits = want ? (m) => want.includes(m.name) : any ? (m) => key !== 'only' || onlyKinds(S).some((t) => SLOTS[FILL[t]](m)) : muscle ? (m) => m.type !== 'Stretch' && m.main.includes(muscle) : SLOTS[slot];
   /* A much easier version of a move that is already in adds nothing. */
-  const far = (m) => LADDERS.some((l) => l.includes(m.name) && taken.some((n) => l.includes(n) && Math.abs(l.indexOf(n) - l.indexOf(m.name)) > 1));
+  const far = (m) => LADDERS.some((l) => l.includes(m.name) && taken.some((n) => l.includes(n) && l.indexOf(n) - l.indexOf(m.name) > 1));
+  /* A second move of the same kind adds little. */
+  const same = (m) => !more && taken.some((n) => alike(n, m.name)), lift = (m) => ['Strength', 'Calisthenics'].includes(m.type) && !m.main.every((x) => CORE.includes(x));
   /* Something to do less of comes up once in a workout at most. */
   const enough = (m) => wishes.less.some((x) => x.moves.includes(m.name) && x.moves.some((n) => taken.includes(n)));
-  const all = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && (want || ((any || !far(m)) && !enough(m))) && can(m));
+  const all = MOVES.filter((m) => fits(m) && belongs(m, key) && !taken.includes(m.name) && !skip.includes(m.name) && (want || (!same(m) && !far(m) && !enough(m))) && can(m));
   let open = all.filter((m) => ((levelOf(m) <= level && m.skill <= skill) || (!light && reached.includes(m.name))));
   /* A move asked for by name is in even when it is harder than the sliders. */
   if (want && !open.length) open = all.sort((a, b) => a.skill - b.skill).slice(0, 1);
   const likesOnly = (type) => S.types.includes(type) && !S.types.includes(type === 'Strength' ? 'Calisthenics' : 'Strength');
-  const score = (m) => (likesOnly(m.type) ? 4 : 0) + (T.usesWeight(m.name) && !likesOnly('Calisthenics') ? 3 : 0) + (reached.includes(m.name) ? 4 : 0) + (light ? 0 : levelOf(m) * [0, 0, 2, 2, 3][S.intensity - 1] + m.skill)
-    + (m.main.some((x) => S.focus.includes(MUSCLES[x])) ? 1 : 0) + (AREAS[key][2].includes(m.main[0]) ? 2 : 0) - Math.min(2, used[m.name] || 0) * 1.4 - (m.name === 'Dead hang' ? 3 : 0);
+  /* The hardest moves the sliders allow come first, with a weight or band when it is heavy enough to matter. Easy ones with no weight only fill gaps. */
+  const atGym = planPlace(S) === 'Gym', load = (m) => !T.usesWeight(m.name) ? (lift(m) && !light && S.intensity >= 3 && levelOf(m) === 0 ? -3 : atGym && lift(m) ? -2 : 0) : T.tooLight(S, m.name) ? -6 : likesOnly('Calisthenics') ? 0 : !atGym ? 3 : ['Machine', 'Barbell'].includes(m.gear[0]) ? 4 : m.gear[0] === 'Band' ? 0 : 3;
+  const score = (m) => (likesOnly(m.type) ? 4 : 0) + load(m) + (reached.includes(m.name) ? 4 : 0) + (light ? 0 : levelOf(m) * [0, 0, 2, 2, 3][S.intensity - 1] + (S.difficulty >= 4 ? m.skill / 2 : 0))
+    + (SMALL.includes(m.name) && !muscle ? -4 : 0) + (slot === 'cardio' && S.intensity >= 3 && levelOf(m) === 0 && !light ? -3 : 0) + (slot === 'core' && m.type === 'Pilates' && !S.types.includes('Pilates') ? -1 : 0) + (muscle && !CORE.includes(muscle) && !lift(m) ? -4 : 0) + (m.main.some((x) => S.focus.includes(MUSCLES[x])) ? 1 : 0) + (AREAS[key][2].includes(m.main[0]) ? 2 : 0) - Math.min(2, used[m.name] || 0) * 1.4 - (m.name === 'Dead hang' ? 3 : 0);
   return open.sort((a, b) => score(b) - score(a))[0];
 }
-/* Fills one day: as many moves as fit in the time, then more sets while there is time left. `start` is what is already in it. */
-export function makeDay(S, key, minutes, used = {}, memory = { skip: [], reached: [] }, can = (m) => canDo(S, m), start = []) {
-  const light = key === 'light', level = light ? 0 : T.topLevel(S.intensity), skill = light ? Math.min(2, S.difficulty) : S.difficulty;
-  const base = light || minutes <= 20 ? 2 : minutes <= 75 && S.intensity < 5 && S.goal !== 'Build muscle' ? 3 : 4, most = light ? 3 : minutes >= 90 || S.intensity >= 4 ? 5 : 4;
-  const chosen = start.map((x) => ({ ...x })), cost = (x) => T.setMinutes(S, x.name) * x.sets, total = () => chosen.reduce((sum, x) => sum + cost(x), 0), wishes = readWishes(S.ask), wanted = (m) => wishes.want.some((x) => x.moves.includes(m.name)), inFocus = (m) => !light && (wanted(m) || m.main.some((x) => S.focus.includes(MUSCLES[x])));
-  const less = (m) => wishes.less.some((x) => x.moves.includes(m.name));
-  const fill = (slots, skill) => slots.forEach((slot) => {
-    if (chosen.length >= T.mostMoves(minutes)) return;
-    const move = pickMove(S, slot, { key, level, can, taken: chosen.map((x) => x.name), used, ...memory, skill });
-    if (!move) return;
-    const item = { name: move.name, sets: move.type === 'Stretch' || less(move) ? Math.min(2, base) : base + (inFocus(move) && base < 5 ? 1 : 0) };
-    if (chosen.length < 2 || total() + cost(item) <= minutes + 1) chosen.push(item);
+/* Fills one day: a few moves, then more sets until the time is used. `start` is what is already in it. */
+export function makeDay(answers, key, minutes, used = {}, memory = { skip: [], reached: [] }, can = (m) => canDo(answers, m), start = []) {
+  const S = T.timed(answers, minutes);
+  const light = key === 'light', level = light ? 0 : T.topLevel(S.intensity), skill = light ? Math.min(2, S.difficulty) : S.difficulty, wishes = readWishes(S.ask);
+  /* Core, cardio and stretches take less time, so days of only those get more of them. */
+  const cap = T.mostMoves(minutes) + (light || key === 'only' || key === 'core' ? 4 : 0) + (S.types.length && S.types.every((t) => FILL[t]) ? 2 : 0), base = light || minutes <= 20 ? 2 : 3, top = light ? 3 : minutes >= 75 || S.intensity >= 4 ? 5 : 4;
+  /* A lifting day gets one or two of core and cardio before anything else is tried. */
+  const few = !light && !['only', 'core'].includes(key) && !(S.types.length && S.types.every((t) => FILL[t]));
+  const chosen = start.slice(0, cap).map((x) => ({ ...x })), cost = (x) => T.setMinutes(S, x.name) * x.sets + T.settingUp(x.name), total = () => T.totalMinutes(S, chosen);
+  const wanted = (m) => wishes.want.some((x) => x.moves.includes(m.name)), inFocus = (m) => !light && (wanted(m) || m.main.some((x) => S.focus.includes(MUSCLES[x]))), less = (m) => wishes.less.some((x) => x.moves.includes(m.name)), small = (m) => order(m) > 1;
+  const fill = (slots, limit, skill, more = false, extras) => slots.forEach((slot) => {
+    if (chosen.length >= limit) return;
+    const move = pickMove(S, slot, { key, level, can, taken: chosen.map((x) => x.name), used, ...memory, skill, more });
+    if (!move || (extras !== undefined && small(move) && chosen.filter((x) => small(T.moveNamed(x.name))).length >= extras)) return;
+    const item = { name: move.name, sets: move.type === 'Stretch' || less(move) ? Math.min(2, base) : base + (inFocus(move) ? 1 : 0) };
+    if (chosen.length < 2 || total() + cost(item) <= minutes + 2) chosen.push(item);
   });
-  const moreSets = (which, extra = 0) => {
+  const moreSets = (which, limit) => {
     for (let added = true; added;) {
       added = false;
       chosen.map((x) => [x, T.moveNamed(x.name)]).filter(([, m]) => which(m)).forEach(([x, m]) => {
-        if (x.sets < (m.type === 'Stretch' || less(m) ? 2 : (inFocus(m) ? 5 : most) + extra) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
+        if (x.sets < (m.type === 'Stretch' || less(m) ? 2 : limit + (inFocus(m) ? 1 : 0)) && total() + T.setMinutes(S, x.name) <= minutes + 1) { x.sets++; added = true; }
       });
     }
   };
-  const { first, rest } = slotsFor(S, key);
-  fill(first, skill);
-  moreSets((m) => order(m) < 2);
-  for (let had = -1; total() < minutes * 0.9 && had < chosen.length;) { had = chosen.length; fill(rest, skill); }
-  /* Too few simple moves to fill the time: let in ones that are a step trickier. */
-  if (total() < minutes * 0.8) fill([...first, ...rest], skill + 1);
+  const { first, last, rest } = slotsFor(S, key), kept = cap > 3 ? last.length : 0, short = () => total() < minutes - 4;
+  fill(first, cap - kept, skill);
+  fill(last, cap, skill);
+  moreSets((m) => !small(m), base + 1);
+  /* Not enough simple moves of different kinds for the time: ones a step trickier, then a second one of a kind, then core and cardio. */
+  if (short()) fill(first, cap, skill + 1);
+  if (short()) fill(first, cap, skill, true);
+  if (short()) fill(rest, cap, skill, false, few ? 2 : undefined);
   if (!chosen.length) {
     const any = MOVES.filter((m) => can(m) && m.main.length && m.skill <= skill + 1).map((m) => m.name);
     (any.length ? any.slice(0, 2) : ['Dead bug', 'Glute bridge']).forEach((name) => chosen.push({ name, sets: base }));
   }
   while (total() > minutes + 1 && chosen.some((x) => x.sets > 1)) chosen.reduce((a, b) => b.sets >= a.sets ? b : a).sets--;
-  moreSets(() => true);
-  /* A long day can still be short here. The length someone picked counts, so any other move that suits the day may fill it, and then up to two more sets. */
-  const short = () => !light && total() < minutes - 4;
-  for (let had = -1; short() && had < chosen.length;) { had = chosen.length; fill(['any'], skill + 1); }
-  moreSets(() => true);
-  for (let extra = 1; extra <= 2 && short(); extra++) moreSets(() => true, extra);
+  moreSets((m) => !small(m), top);
+  moreSets(() => true, Math.min(4, top));
+  /* The length someone picked counts, so a day that is still short gets a few more moves, and then sets. */
+  if (few && short()) moreSets((m) => !small(m), top + 1);
+  for (let n = 1; n <= 4 && !light && short(); n++) { fill([...rest, ...first, 'any', 'any'], cap + n, skill + 1, true); moreSets(() => true, Math.min(4, top)); }
+  if (!light && short()) moreSets(() => true, top + 1);
   chosen.sort((a, b) => order(T.moveNamed(a.name)) - order(T.moveNamed(b.name)));
   chosen.forEach((x) => { used[x.name] = (used[x.name] || 0) + 1; });
   const real = total(), count = {};
   chosen.forEach((x) => { const { type } = T.moveNamed(x.name); count[type] = (count[type] || 0) + x.sets; });
   return { type: Object.keys(count).sort((a, b) => count[b] - count[a])[0], about: ABOUT[key] || `${onlyKinds(S).join(' and ')}.`, minutes: Math.abs(real - minutes) <= 7 ? minutes : Math.max(5, Math.round(real / 5) * 5), moves: chosen.map((x) => x.name), sets: chosen.map((x) => x.sets) };
+}
+/* The moves for today when someone has more or less time than planned, trains somewhere else, or has nothing planned. */
+export function dayFor(answers, workout, minutes) {
+  const S = withWishes(answers), { skip = [], reached = [] } = S.custom || {}, can = (m) => T.canSwapIn(S, m), area = workout ? workout.area : 'full';
+  const start = !workout ? [] : workout.moves.map((name, i) => ({ name, sets: workout.sets[i] || 3 })).filter((x) => T.moveNamed(x.name) && can(T.moveNamed(x.name)));
+  const day = makeDay(S, area, minutes, {}, { skip, reached }, can, start.slice(0, T.mostMoves(minutes)).map((x) => minutes < workout.minutes ? { ...x, sets: Math.min(3, x.sets) } : x));
+  return day.moves.map((name, i) => ({ name, sets: day.sets[i] }));
 }
 export const areaName = (key) => AREAS[key][0];
 const ON = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
@@ -212,16 +245,7 @@ export function makePlan(answers) {
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
   const program = { name, weeks: 4, ongoing: true, custom: true, days, on: daysOn(days, off), workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
   const made = { workouts, ...memory };
-  return withTotals({ made: answersOf(answers), full: true, clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
-}
-/* Plans made before December 26, 2026 could come out shorter than the length someone picked. Fills those workouts up once and keeps the rest. */
-export function fillUp(answers) {
-  const { custom } = answers;
-  if (!custom || custom.full || isStale(answers)) return custom && { ...custom, full: true };
-  const S = withWishes(answers), length = T.lengthOf(S), used = {};
-  const workouts = custom.workouts.map((w) => w.light || !AREAS[w.area] || w.minutes > length - 5 ? w
-    : { ...w, ...makeDay(S, w.area, length, used, { skip: custom.skip, reached: custom.reached }, (m) => canDo(S, m), w.moves.map((name, i) => ({ name, sets: w.sets[i] }))) });
-  return withTotals({ ...custom, workouts, full: true, ...(custom.notes ? { notes: notesFor(S, { ...custom, workouts }, custom.program.days) } : {}) });
+  return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
 }
 /* Until December 26, 2026 a new custom plan kept planned days from the one before. Takes them out once; logged workouts are not touched. */
 export function clearOld(S, today) {
@@ -233,7 +257,7 @@ export function clearOld(S, today) {
 export function editPlan(S, was, name, moves) {
   const { custom } = S, before = custom.workouts.find((w) => w.name === was), gone = before.moves.filter((n) => !moves.includes(n)), added = moves.filter((n) => !before.moves.includes(n));
   const sets = moves.map((n) => before.sets[before.moves.indexOf(n)] || 3);
-  const minutes = Math.max(5, Math.round(moves.reduce((sum, n, i) => sum + T.setMinutes(S, n) * sets[i], 0) / 5) * 5);
+  const minutes = Math.max(5, Math.round(T.totalMinutes(S, moves.map((name, i) => ({ name, sets: sets[i] }))) / 5) * 5);
   return withTotals({ ...custom, workouts: custom.workouts.map((w) => w === before ? { ...w, name, short: name === was ? w.short : name, moves, sets, minutes: gone.length || added.length ? minutes : w.minutes } : w),
     program: { ...custom.program, workouts: custom.program.workouts.map((x) => x === was ? name : x) },
     skip: custom.skip.filter((n) => !added.includes(n)).concat(gone), reached: custom.reached.filter((n) => !gone.includes(n)).concat(added) });
@@ -261,7 +285,7 @@ export function grow(S, custom, session) {
   session.moves.filter((m) => !m.part && workout.moves.includes(m.name)).forEach((m) => {
     if (changes.length === 2) return;
     const { count } = T.dose(m.name), least = Math.min(...m.sets.map((x) => x.reps)), { weight } = m.sets[m.sets.length - 1];
-    const heavier = typeof weight === 'number' && T.weightsFor(S, m.name).some((w) => w > weight + 0.3), enough = m.sets.length >= Math.min(2, workout.sets[workout.moves.indexOf(m.name)]);
+    const heavier = T.heavierThan(S, m.name, weight) !== undefined, enough = m.sets.length >= Math.min(2, workout.sets[workout.moves.indexOf(m.name)]);
     const up = session.feel !== 'Too hard' && enough && !heavier && least >= count * (session.feel === 'Too easy' && twice ? 1 : 1.5);
     const down = session.feel === 'Too hard' && (least < count / 2 || (twice && least <= count));
     const other = up || down ? rung(S, m.name, up, up && least < count * 1.5 ? Math.min(limit, 1) : limit, next.workouts[custom.workouts.indexOf(workout)].moves, workout.area) : '';

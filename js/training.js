@@ -56,13 +56,22 @@ export const shortGear = (gear) => gear.includes('Machine') || gear.includes('Ba
 /* Sore spots come from their question and from what was typed under "Anything else?". */
 export const soreSpots = (S, move) => move.care.filter((c) => S.care.includes(c) || readWishes(S.ask).care.includes(c));
 /* Moves the app should not bring up by itself. */
-export const isUnwanted = (S, move) => soreSpots(S, move).length > 0 || readWishes(S.ask).avoid.some((x) => x.moves.includes(move.name));
+export const isUnwanted = (S, move) => soreSpots(S, move).length > 0 || !!S.out[move.name] || readWishes(S.ask).avoid.some((x) => x.moves.includes(move.name));
 /* A move for the same muscle that is no harder, needs only what is there and is kind to sore spots. Weights are swapped for weights if possible. */
 export function swapFor(S, move, not = [], gear = ownGear(S)) {
+  const to = S.out[move.name] && BY_NAME[S.out[move.name].to];
+  if (to && !not.includes(to.name) && !isUnwanted(S, to) && hasGear(to, gear)) return to;
   const fits = MOVES.filter((x) => x.name !== move.name && !not.includes(x.name) && !isUnwanted(S, x)
     && x.main.some((m) => move.main.includes(m)) && LEVELS.indexOf(x.level) <= LEVELS.indexOf(move.level) && hasGear(x, gear));
   const simple = fits.filter((x) => x.skill <= move.skill), list = simple.length ? simple : fits;
-  return (usesWeight(move.name) && list.find((x) => usesWeight(x.name))) || list[0];
+  return (usesWeight(move.name) && list.find((x) => usesWeight(x.name) && !tooLight(S, x.name))) || list.find((x) => !tooLight(S, x.name)) || list[0];
+}
+/* Other moves for the same muscle, the closest first. `easier` only gives ones that are simpler to get right, still as hard on the muscles as they come. */
+export function alternatives(S, name, not = [], easier = false) {
+  const move = BY_NAME[name], level = (m) => LEVELS.indexOf(m.level), kind = (m) => ['Strength', 'Calisthenics'].includes(m.type) ? 'lift' : m.type === 'Pilates' ? 'Core' : m.type;
+  const works = (m) => move.main.length ? m.main.includes(move.main[0]) : !m.main.length;
+  const score = (m) => (easier ? 2 * level(m) - m.skill : -2 * Math.abs(level(m) - level(move)) - Math.max(0, m.skill - move.skill)) + (m.main[0] === move.main[0] ? 2 : 0) + (kind(m) === kind(move) ? 3 : 0) + move.main.filter((x) => m.main.includes(x)).length + (usesWeight(m.name) ? 1 : 0) - (tooLight(S, m.name) ? 6 : 0);
+  return MOVES.filter((m) => m.name !== name && !not.includes(m.name) && works(m) && (!easier || m.skill < move.skill || (move.skill === 1 && m.skill === 1)) && canSwapIn(S, m)).sort((a, b) => score(b) - score(a)).slice(0, 6).map((m) => m.name);
 }
 /* May the app put this move in by itself, with what there is here? */
 export const canSwapIn = (S, move) => hasGear(move, ownGear(S)) && !isUnwanted(S, move) && (!usesWeight(move.name) || weightsFor(S, move.name).length > 0);
@@ -84,7 +93,7 @@ export function fitMoves(S, names, place) {
     const move = BY_NAME[name];
     if (!move || out.includes(name)) return;
     const gear = place ? ownGear(S, place) : ownGear(S).concat(move.gear);
-    if (!soreSpots(S, move).length && hasGear(move, gear)) { out.push(name); return; }
+    if (!soreSpots(S, move).length && !S.out[name] && hasGear(move, gear)) { out.push(name); return; }
     const other = swapFor(S, move, out.concat(names), gear);
     if (other) out.push(other.name);
   });
@@ -93,15 +102,18 @@ export function fitMoves(S, names, place) {
 const safeMoves = (S, names, place) => { const list = fitMoves(S, names, place); return list.length ? list : ['Dead bug', 'Glute bridge']; };
 
 /* ---------- Rest and time ---------- */
-/* Heavy lifts rest longest and stretches shortest. A higher intensity rests less, but a lift never gets under a minute and heavy barbell lifts keep theirs. */
-export function restAdvice(name, intensity = 3) {
-  const m = BY_NAME[name], times = [1.25, 1.1, 1, 0.85, 0.7][intensity - 1], scaled = (n, least) => Math.max(least, Math.round(n * times / 5) * 5);
+/* Heavy lifts rest longest and stretches shortest. A higher intensity rests less, but a lift never gets under a minute and heavy barbell lifts keep theirs.
+   Someone who picked long workouts gets longer rests, not only more moves. */
+export function restAdvice(name, intensity = 3, length = 0) {
+  const m = BY_NAME[name], times = [1.25, 1.1, 1, 0.85, 0.7][intensity - 1] * (length < 75 || !['Strength', 'Calisthenics'].includes(m.type) ? 1 : length < 90 ? 1.25 : 1.5), scaled = (n, least) => Math.max(least, Math.round(n * times / 5) * 5);
   if (m.type === 'Stretch') return 15;
   if (m.type === 'Cardio' || m.type === 'Pilates') return scaled(30, 20);
   if (m.type === 'Core') return scaled(45, 30);
   return m.gear[0] === 'Barbell' ? 180 : scaled({ Easy: 60, Medium: 90, Hard: 120 }[m.level], 60);
 }
-export const restFor = (S, name) => S.rests[name] || restAdvice(name, S.intensity);
+export const restFor = (S, name) => S.rests[name] || restAdvice(name, S.intensity, S.run ? S.run.minutes : lengthOf(S));
+/* The same answers for a workout of another length, because longer ones have longer rests. */
+export const timed = (S, minutes) => ({ ...S, length: minutes, run: null });
 /* "8 each side" is { count: 8, unit: 'each side', step: 1 }. */
 export function dose(name) {
   const [count, ...unit] = BY_NAME[name].dose.split(' ');
@@ -109,29 +121,34 @@ export function dose(name) {
 }
 export function setMinutes(S, name) {
   const { count, unit } = dose(name);
-  const work = unit === 'seconds' ? count : count * 4 * (unit === 'each side' ? 2 : 1);
+  const work = (unit.startsWith('seconds') ? count : count * ((S.harder[name] || {}).slow ? 6 : 4)) * (unit.endsWith('each side') ? 2 : 1);
   return (work + restFor(S, name)) / 60;
 }
+/* Getting to the next move, picking the weight and finding your place takes time as well. */
+export const settingUp = (name) => ['Strength', 'Calisthenics'].includes(BY_NAME[name].type) ? 1 : 0.5;
+export const totalMinutes = (S, items) => items.reduce((sum, x) => sum + setMinutes(S, x.name) * x.sets + settingUp(x.name), 0);
 /* The length someone gets who never chose one. `level` is a setup answer from older versions. */
 export const lengthOf = (S) => S.length || ({ 'Just starting': 20, 'Now and then': 30, 'Every week': 45, 'Most days': 60 })[S.level] || 30;
-export const guessMinutes = (S, names, sets = 3) => Math.max(5, Math.round(names.reduce((sum, n) => sum + setMinutes(S, n) * sets, 0) / 5) * 5);
+export const guessMinutes = (S, names, sets = 3) => Math.max(5, Math.round(totalMinutes(S, names.map((name) => ({ name, sets }))) / 5) * 5);
 
 /* ---------- Today's workout ---------- */
 const FULL_BODY = {
   Home: ['Goblet squat', 'Push-up', 'Bent-over row', 'Glute bridge', 'Shoulder press', 'Plank', 'Romanian deadlift', 'Dumbbell curl', 'Reverse lunge', 'Dead bug'],
   Gym: ['Leg press', 'Barbell bench press', 'Lat pulldown', 'Leg curl', 'Barbell overhead press', 'Cable row', 'Plank', 'Triceps pushdown', 'Leg extension', 'Dumbbell curl'],
 };
-/* Twelve moves are plenty, but a long workout can't be filled with so few. */
-export const mostMoves = (minutes) => 12 + Math.max(0, Math.ceil((minutes - 75) / 7.5));
+/* A few moves done well: strength programs and apps give 5 to 7 an hour. More time means more sets and rest first, then more moves. */
+export const mostMoves = (minutes) => minutes <= 15 ? 3 : minutes <= 25 ? 4 : minutes <= 40 ? 5 : minutes <= 55 ? 6 : minutes <= 75 ? 7 : minutes <= 100 ? 8 : 9;
 const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 100 ? 4 : 5;
 /* A workout's moves with as many sets as fill its time. Past four sets a move adds little, so only very long workouts get five. */
-export function workoutItems(S, workout, names = fitMoves(S, movesNow(S, workout))) {
-  const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0);
+export function workoutItems(answers, workout, names = fitMoves(answers, movesNow(answers, workout))) {
+  const S = timed(answers, workout.minutes);
+  const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0), setting = list.reduce((sum, n) => sum + settingUp(n), 0);
   if (workout.sets) return list.map((name, i) => ({ name, sets: (list.length === workout.moves.length ? workout.sets[i] : workout.sets[workout.moves.indexOf(name)]) || 3 }));
-  return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round(workout.minutes / once))) }));
+  return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round((workout.minutes - setting) / once))) }));
 }
 /* The moves for a day in the time there is: the planned workout as it is when it gets its own time. Otherwise its moves first, then full-body moves while there is time left. */
-export function buildWorkout(S, plannedName, minutes) {
+export function buildWorkout(answers, plannedName, minutes) {
+  const S = timed(answers, minutes);
   const planned = plannedName && workoutNamed(S, plannedName);
   if (planned && minutes === planned.minutes) {
     const names = fitMoves(S, movesNow(S, planned), S.place);
@@ -150,7 +167,7 @@ export function buildWorkout(S, plannedName, minutes) {
   const chosen = [];
   let used = 0;
   for (const name of list) {
-    const cost = setMinutes(S, name) * sets;
+    const cost = setMinutes(S, name) * sets + settingUp(name);
     if (chosen.length && (used + cost > budget + 1 || chosen.length === mostMoves(minutes))) break;
     chosen.push({ name, sets });
     used += cost;
@@ -185,22 +202,37 @@ const GYM_WEIGHTS = {
   lb: { Dumbbells: range(5, 100, 5), Kettlebell: [10, 15, 20, 25, 30, 35, 45, 53, 62, 70, 80], Barbell: range(45, 405, 10), Machine: range(10, 300, 10) },
   kg: { Dumbbells: range(2, 50, 2), Kettlebell: range(4, 40, 4), Barbell: range(20, 180, 5), Machine: range(5, 140, 5) },
 };
+/* What to try first at moderate intensity, in pounds (for each hand with dumbbells). Our own judgement. */
 const FIRST_WEIGHT = {
-  'Goblet squat': 15, 'Dumbbell curl': 5, 'Shoulder press': 5, 'Bent-over row': 10, 'Romanian deadlift': 10, 'Dumbbell bench press': 10,
-  'Kettlebell deadlift': 20, 'Kettlebell swing': 15, 'Leg press': 50, 'Lat pulldown': 40, 'Cable row': 40, 'Machine chest press': 30,
+  'Goblet squat': 20, 'Dumbbell curl': 12, 'Hammer curl': 12, 'Shoulder press': 10, 'Squat to press': 10, 'Bent-over row': 15, 'One-arm row': 20, 'Romanian deadlift': 20, 'Dumbbell bench press': 15, 'Dumbbell floor press': 15, 'Incline dumbbell press': 15,
+  'Lateral raise': 5, 'Reverse fly': 5, 'Overhead triceps extension': 10, 'Dumbbell split squat': 10, 'Single-leg Romanian deadlift': 10,
+  'Kettlebell deadlift': 30, 'Kettlebell swing': 20, 'Leg press': 90, 'Lat pulldown': 50, 'Cable row': 50, 'Machine chest press': 40, 'Machine shoulder press': 30, 'Machine calf raise': 50, 'Hip abduction machine': 50, 'Leg curl': 40, 'Leg extension': 40, 'Triceps pushdown': 30, 'Pec fly machine': 40, 'Assisted pull-up': 60,
 };
+const firstWeight = (S, name) => (FIRST_WEIGHT[name] || 0) * [0.6, 0.8, 1, 1.25, 1.5][S.intensity - 1];
+const BANDS = ['Extra light', 'Light', 'Medium', 'Heavy', 'Extra heavy'];
+/* Two bands held together are the next step up from the heaviest one. "Light + Heavy" is saved as one weight. */
+function bandWeights(own) {
+  const one = BANDS.filter((b) => own.includes(b)), pull = (b) => 2 ** BANDS.indexOf(b), pairs = one.flatMap((a, i) => one.slice(i + 1).map((b) => [`${a} + ${b.toLowerCase()}`, pull(a) + pull(b)]));
+  return one.map((b) => [b, pull(b)]).concat(pairs).sort((a, b) => a[1] - b[1]).map(([b]) => b);
+}
+/* Is even the heaviest one there is too light to do much? */
+export function tooLight(S, name) {
+  const all = weightsFor(S, name), top = all[all.length - 1];
+  return typeof top === 'number' && top < firstWeight(S, name) * 0.75;
+}
 function barbellWeights(S) {
   let totals = [0];
   S.plates.forEach((p) => { totals = totals.concat(totals.map((t) => t + 2 * p)); });
   return [...new Set(totals)].sort((a, b) => a - b).map((t) => S.bar + t);
 }
+const ONE_DUMBBELL = ['Goblet squat', 'One-arm row', 'Overhead triceps extension'];
 /* Every weight there is for a move, lightest first. Bands are words, everything else is in pounds. */
 export function weightsFor(S, name) {
   const kind = BY_NAME[name].gear[0];
   if (S.place === 'Gym' && GYM_WEIGHTS.lb[kind]) return S.unit === 'kg' ? GYM_WEIGHTS.kg[kind].map((x) => x / KG) : GYM_WEIGHTS.lb[kind];
-  if (kind === 'Dumbbells') return S.dumbbells.filter(([, count]) => name === 'Goblet squat' || count === 2).map(([lb]) => lb);
+  if (kind === 'Dumbbells') return S.dumbbells.filter(([, count]) => ONE_DUMBBELL.includes(name) || count === 2).map(([lb]) => lb);
   if (kind === 'Kettlebell') return S.kettlebells;
-  if (kind === 'Band') return S.bands.length || S.place !== 'Gym' ? S.bands : ['Light', 'Medium', 'Heavy'];
+  if (kind === 'Band') return bandWeights(S.bands.length || S.place !== 'Gym' ? S.bands : ['Light', 'Medium', 'Heavy']);
   if (kind === 'Barbell' && S.bar) return barbellWeights(S);
   return [];
 }
@@ -209,8 +241,9 @@ export const usesWeight = (name) => ['Dumbbells', 'Kettlebell', 'Band', 'Barbell
 export function weightNow(S, name) {
   const all = weightsFor(S, name), last = S.weights[name];
   if (!all.length) return null;
-  if (typeof all[0] === 'string') return all.includes(last) ? last : all[0];
-  const goal = typeof last === 'number' ? last : FIRST_WEIGHT[name] || (BY_NAME[name].gear[0] === 'Machine' ? 20 : all[0]);
+  /* A light band for someone taking it easy, the middle one of theirs for everyone else. */
+  if (typeof all[0] === 'string') return all.includes(last) ? last : S.intensity <= 2 ? all[0] : all[Math.min(all.length - 1, Math.floor(BANDS.filter((b) => all.includes(b)).length / 2))];
+  const goal = typeof last === 'number' ? last : firstWeight(S, name) || (BY_NAME[name].gear[0] === 'Machine' ? 20 : all[0]);
   return all.filter((x) => x <= goal + 0.3).pop() ?? all[0];
 }
 /* At most `show` choices around the current one, so a gym's whole rack doesn't fill the screen. */
@@ -222,17 +255,19 @@ export function weightChoices(S, name, show = 5) {
 
 /* ---------- Getting a little better each time ---------- */
 export const repsNow = (S, name) => S.targets[name] || dose(name).count;
-/* What to aim for next time, from the sets just done and how they felt. More reps first, then the next weight up. */
+/* The next weight up from one just used, if there is one. */
+export function heavierThan(S, name, weight) {
+  const all = weightsFor(S, name), at = weight == null ? -1 : all.findIndex((w) => typeof w === 'number' && typeof weight === 'number' ? w > weight - 0.3 : w === weight);
+  return at < 0 ? undefined : all[at + 1];
+}
+/* What to aim for next time, from the sets just done and how they felt. Too easy means more weight straight away. Otherwise one more rep at a time,
+   then the next weight up. Without a heavier one the reps stop at one and a half times the usual, where a harder move takes over (custom.js, harder.js). */
 export function nextTime(S, name, sets, feel) {
-  const { count, step } = dose(name), done = sets.map((s) => s.reps), weight = sets[sets.length - 1].weight;
-  const change = { 'Too easy': 2, 'Just right': 1, 'Too hard': -1 }[feel] * step;
-  const reps = Math.max(step, Math.min(...done) + change);
-  if (typeof weight === 'number') {
-    const heavier = weightsFor(S, name).find((w) => w > weight + 0.3);
-    if (reps > count + 4 && heavier) return { reps: count, weight: heavier };
-    return { reps: Math.min(reps, count + 10), weight };
-  }
-  return { reps: Math.min(reps, Math.max(count * 3, Math.min(...done))), weight };
+  const { count, step } = dose(name), least = Math.min(...sets.map((s) => s.reps)), weight = sets[sets.length - 1].weight;
+  const heavier = heavierThan(S, name, weight);
+  const change = { 'Too easy': 2, 'Just right': 1, 'Too hard': -1 }[feel] * step, reps = Math.max(step, least + change);
+  if (heavier !== undefined && (feel === 'Too easy' ? least >= count : reps > count + 4 * step)) return { reps: count, weight: heavier };
+  return { reps: Math.min(reps, Math.max(Math.ceil(count * 1.5 / step) * step, least)), weight };
 }
 
 /* ---------- Programs and the plan ---------- */

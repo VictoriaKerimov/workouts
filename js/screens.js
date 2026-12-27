@@ -1,6 +1,6 @@
 // The values each screen shows. S is the saved data, U is what is open right now, and `act` holds everything a tap can do (app.js).
 // Names here match the ones used in index.html.
-import { FOCUS, TYPES, betterDays, isStale } from './custom.js';
+import { FOCUS, TYPES, betterDays, dayFor, isStale } from './custom.js';
 import { wishLines } from './wishes.js';
 import { MOVES, WORKOUTS } from './data.js';
 import { THEMES } from './themes.js';
@@ -10,7 +10,7 @@ import { DAYS, FULL_DAYS, MONTHS, addDays, clockText, dayKey, longDate, minutesT
 import { MUSCLES, bodyMap, moveColor, muscleTags, musclesOf } from './muscles.js';
 import { TYPE_COLORS, badgeGroups, loadBetween, loadOf, moveHistory, movesDone, programPart, tally, typeOf, weekStreak } from './history.js';
 import * as T from './training.js';
-import { easierOne } from './harder.js';
+import { easierOne, stepUp } from './harder.js';
 
 const BRAND = 'var(--brand)', ON_BRAND = 'var(--on-brand)', INK = 'var(--ink)', INK2 = 'var(--ink2)';
 const tint = (c) => `var(--${c})`, dark = (c) => `var(--${c}-ink)`;
@@ -53,7 +53,7 @@ const FULL_BODY = [{ t: 'Full body', b: 'var(--lilac)', c: 'var(--lilac-ink)' }]
 const still = {};
 const picture = (move) => (still[move.name] ||= frame(move));
 /* "3 sets, 10 reps", with the reps someone went up to when 10 were too easy. */
-const setsText = (S, name, sets) => { const more = (S.harder[name] || {}).reps; return `${plural(sets, 'set')}, ${more ? `${more} ${T.dose(name).unit}` : T.moveNamed(name).dose}`; };
+const setsText = (S, name, sets) => { const { reps, slow } = S.harder[name] || {}; return `${plural(sets, 'set')}, ${reps ? `${reps} ${T.dose(name).unit}` : T.moveNamed(name).dose}${slow ? ', slow' : ''}`; };
 const moveRow = (S, name, sets, act) => {
   const m = T.moveNamed(name);
   return { n: name, d: setsText(S, name, sets), fig: picture(m), bg: tint(moveColor(m)), tags: muscleTags(musclesOf(m)), open: () => act.go('detail', { move: name }) };
@@ -70,7 +70,8 @@ function programCard(S, p, act) {
 }
 const programOver = (S, today) => { const p = S.program && T.programNamed(S, S.program.name); return !!p && T.weekNumber(S, today) > T.lastWeek(p); };
 
-/* The card on Home and Plan about the program that is on. */
+const OUT_WHY = { dislike: 'Don’t like it', hard: 'Can’t get it right' };
+/* The card on Plan about the program that is on. */
 function myProgram(o, S, act, today) {
   const p = S.program && T.programNamed(S, S.program.name);
   o.hasProg = !!p; o.noProg = !p;
@@ -84,9 +85,16 @@ function myProgram(o, S, act, today) {
 /* What Home offers today: the planned workout, or an extra one on a rest day or once the plan is done. */
 export function todayPlan(S, today) {
   const planned = T.plannedFor(S, today), done = S.sessions.some((s) => s.date === today && s.kind === 'Workout');
-  const name = done ? '' : planned, best = name ? T.workoutNamed(S, name).minutes : T.lengthOf(S);
+  const name = done ? '' : planned, w = name ? T.workoutNamed(S, name) : null, best = w ? w.minutes : T.lengthOf(S);
   const minutes = S.minutes && S.minutes.date === today ? S.minutes.n : best;
-  return { name: name || 'Full body', planned: !!name, label: done ? 'Done today. Extra workout:' : planned || !S.program ? 'Today’s workout' : 'Rest day. Extra workout:', best, minutes, items: T.buildWorkout(S, name, minutes) };
+  /* The custom plan's rules also fill an extra workout, and a custom day that has more or less time or another place than planned. */
+  const asPlanned = !!w && minutes === w.minutes && T.fitMoves(S, w.moves, S.place).length === w.moves.length;
+  return { name: name || 'Full body', planned: !!name, done, label: name ? 'Today’s workout' : 'Extra workout', best, minutes, items: !w || (w.custom && !asPlanned) ? dayFor(S, w, minutes) : T.buildWorkout(S, name, minutes) };
+}
+/* "Push tomorrow", for the next day with a workout. */
+function nextUp(S, today) {
+  const day = Array.from({ length: 14 }, (_, i) => addDays(today, i + 1)).find((d) => T.plannedFor(S, d));
+  return day ? `Next: ${T.plannedFor(S, day)}, ${day === addDays(today, 1) ? 'tomorrow' : FULL_DAYS[weekday(day)]}` : '';
 }
 
 /* "30 min walk" */
@@ -131,20 +139,27 @@ const SCREENS = {
   },
 
   quiz(o, S, U, act) {
-    const list = questions(S, U, act), i = Math.min(U.question, list.length - 1), q = list[i], ink = dark(q.color), bg = tint(q.color), last = i === list.length - 1;
-    o.q = { t: q.title, bg, ink, pct: `${(i + 1) / list.length * 100}%`, pos: `${i + 1} of ${list.length}`, cols: q.many ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', next: last ? 'See my plan' : 'Next', sub: q.sub, isLen: !!q.length, len: q.length, groups: q.groups, isAsk: !!q.typed, ask: q.typed,
+    const list = questions(S, U, act).filter((q) => U.more || !q.extra), i = Math.min(U.question, list.length - 1), q = list[i], ink = dark(q.color), bg = tint(q.color), last = i === list.length - 1;
+    o.q = { t: q.title, bg, ink, pct: `${(i + 1) / list.length * 100}%`, pos: `${i + 1} of ${list.length}`, cols: q.many ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', next: last ? 'See my plan' : 'Next', more: last && !U.more, sub: q.sub, isLen: !!q.length, len: q.length, groups: q.groups, isAsk: !!q.typed, ask: q.typed,
       opts: (q.options || []).map((x) => ({ t: q.key === 'days' ? `${x.t} days` : x.t, on: x.on, pick: x.pick, b: x.on ? ink : 'var(--tint-plus)', c: x.on ? bg : INK })) };
     o.qNext = () => q.missing && q.missing() ? act.say(q.missing()) : last ? act.finishSetup() : act.ask(i + 1);
+    /* The rest of the questions are there for who wants them. All of them are in My plan too. */
+    o.qMore = () => { act.show({ more: true }); act.ask(i + 1); };
     o.qBack = () => i ? act.ask(i - 1) : act.back();
   },
   me(o, S, U, act) {
     o.me = questions(S, U, act).map((q) => ({ t: q.title, sub: q.sub, opts: q.key === 'gear' ? [] : q.options, isLen: !!q.length, len: q.length, isAsk: !!q.typed, ask: q.typed, isGear: q.key === 'gear', gearT: T.gearText(T.ownGear(S, 'Home').slice(1)) || 'No equipment' }));
+    const outs = Object.keys(S.out); o.hasOut = outs.length > 0; o.outs = outs.map((n) => ({ n, why: OUT_WHY[S.out[n].why], back: () => act.bringBack(n) }));
     o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();
   },
 
   home(o, S, U, act, today) {
     const plan = todayPlan(S, today), names = plan.items.map((x) => x.name), sets = plan.items[0].sets;
-    myProgram(o, S, act, today);
+    const over = plan.done || (!plan.planned && !!S.program); o.noProg = !S.program; o.toProgs = () => act.go('lib', { tab: 'Programs' });
+    o.resting = over && !U.extra && !S.run; o.training = !o.resting; o.extra = () => act.show({ extra: true });
+    o.restN = plan.done ? 'Done today' : 'Rest day'; o.restS = nextUp(S, today);
+    o.startT = S.run ? 'Continue workout' : 'Start workout'; if (S.run) o.startToday = () => act.go('play');
+    o.adjust = U.adjust; o.adjustT = U.adjust ? 'Done' : 'Change time or place'; o.flipAdjust = () => act.show({ adjust: !U.adjust });
     o.dateT = longDate(today);
     o.todayL = plan.label; o.todayN = plan.name;
     o.todayF = plan.name.length <= 10 ? '38px' : plan.name.length <= 16 ? '31px' : '26px';
@@ -217,6 +232,7 @@ const SCREENS = {
   detail(o, S, U, act) {
     const m = T.moveNamed(U.move), added = U.draft.moves.includes(m.name);
     moveView(o, S, U, act, m);
+    if (S.run) { o.addLabel = 'Back to my workout'; o.addCur = () => act.go('play'); return; }
     o.addLabel = added ? 'In my workout' : 'Add to my workout'; o.addCur = () => act.go('build', { draft: { ...U.draft, moves: added ? U.draft.moves : U.draft.moves.concat(m.name) } });
   },
 
@@ -228,20 +244,23 @@ const SCREENS = {
         kinds: chips(Object.keys(WARM_UPS), (t) => t === warm.kind, (t) => act.save({ run: { ...S.run, warm: { ...warm, kind: t } } })) };
       return;
     }
-    const run = S.run, item = run.items[run.at], m = T.moveNamed(item.name), sets = act.setsOf(run.at), last = run.at === run.items.length - 1, left = act.restLeft();
+    const run = S.run, item = run.items[run.at], m = T.moveNamed(item.name), sets = act.setsOf(run.at), left = act.restLeft();
     moveView(o, S, U, act, m);
-    o.cur.part = item.part || ''; if (item.part) { o.easyAny = false; }
-    o.bars = run.items.map((_, i) => ({ bg: i <= run.at ? dark(moveColor(m)) : 'var(--tint-plus)' })); o.pos = `${run.at + 1} of ${run.items.length}`; o.leave = act.leaveRun;
+    const full = (i) => act.setsOf(i).every((x) => x.done), count = run.items.filter((_, i) => full(i)).length;
+    o.runN = run.name; o.pos = `${count} of ${run.items.length} done`; o.runP = `${count / run.items.length * 100}%`; o.leave = act.leaveRun;
+    if (item.part) o.easyB = false;
+    o.howTo = () => act.go('detail', { move: m.name });
+    o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act), head: part !== (before || '') ? part || 'Workout' : '', on, shut: !on, done, todo: !done, open: () => act.toMove(i) }; });
     const { step } = T.dose(m.name);
-    o.sets = sets.map((x, i) => ({ t: `Set ${i + 1}`, r: String(x.reps), d: x.done, bg: x.done ? BRAND : 'transparent', fg: x.done ? ON_BRAND : 'var(--brand-line)',
+    o.sets = sets.map((x, i) => ({ t: `Set ${i + 1}`, r: String(x.reps), d: x.done, row: x.done ? 'color-mix(in srgb, var(--mint) 45%, transparent)' : 'transparent', bg: x.done ? BRAND : 'transparent', fg: x.done ? ON_BRAND : 'var(--brand-line)',
       less: () => act.changeSet(i, { reps: Math.max(step, x.reps - step) }), more: () => act.changeSet(i, { reps: x.reps + step }), tick: () => act.tickSet(i) }));
     const before = S.sessions.filter((s) => s.kind === 'Workout' && s.moves.some((x) => x.name === m.name)).pop();
     o.hasLast = !!before && !item.part;
     if (o.hasLast) o.lastT = setsLine(S, before.moves.find((x) => x.name === m.name).sets);
-    o.pmap = bodyMap(tally(run.items.map((x, i) => [x.name, (run.log[i] || []).filter((s) => s.done).length])), 4);
-    o.later = run.items.map((x, i) => ({ ...moveRow(S, x.name, x.sets, act), open: () => act.toMove(i) })).slice(run.at + 1); o.hasLater = !last;
     o.restT = clockText(left || T.restFor(S, m.name)); o.restB = left ? dark('butter') : tint('butter'); o.restC = left ? tint('butter') : dark('butter'); o.restOpen = () => act.show({ restOf: m.name });
-    o.nextT = last ? 'Finish' : 'Next move'; o.nextTap = () => last ? act.finishRun() : act.toMove(run.at + 1);
+    /* The next move that isn't finished. Moves can be done in any order. */
+    const next = act.nextMove();
+    o.nextT = next < 0 ? 'Finish' : 'Next move'; o.nextTap = () => next < 0 ? act.finishRun() : act.toMove(next);
   },
 
   done(o, S, U, act) {
@@ -256,7 +275,7 @@ const SCREENS = {
     const w = T.workoutNamed(S, U.workout), items = act.itemsOf(w);
     o.wmap = bodyMap(tally(items.map((x) => [x.name, 2])), 4);
     o.w = { n: w.name, b: w.about, min: `${w.minutes} min`, gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, mine: !!w.mine || !!w.custom, own: !!w.mine,
-      rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act); return { ...row, d: `${row.d}, rest ${clockText(T.restFor(S, x.name))}` }; }),
+      rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act); return { ...row, d: `${row.d}, rest ${clockText(T.restFor(T.timed(S, w.minutes), x.name))}` }; }),
       edit: () => act.editWorkout(w), cut: () => act.deleteWorkout(w), plan: () => act.show({ picking: { workout: w.name } }) };
     o.startW = () => act.begin(w.name, items, w.minutes);
   },
@@ -379,14 +398,14 @@ function questions(S, U, act) {
     { key: 'where', title: 'Where do you work out?', color: 'butter', options: one('where', ['At home', 'At the gym', 'Both']) },
     { key: 'gear', title: 'What equipment do you have?', color: 'sky', many: true, ...gearQuestion(S, U, act) },
     { key: 'days', title: 'How many days a week?', color: 'lilac', options: one('days', ['2', '3', '4', '5', '6']) },
-    { key: 'light', title: 'How many of those are light days?', sub: 'Easy cardio, core and stretching.', color: 'mint', length: scale('light', 'Light days a week', light, [0, S.days - 1, 1], light ? plural(light, 'day') : 'None', () => true) },
     { key: 'length', title: 'How long is a workout?', color: 'pink', length: scale('length', 'Workout length, in minutes', minutes, [10, 120, 5], minutesText(minutes), (n) => n % 30 === 0 || n === 10) },
     { key: 'intensity', title: 'Intensity', sub: 'How hard you work.', color: 'butter', length: scale('intensity', 'Intensity', S.intensity, [1, 5, 1], T.INTENSITY[S.intensity - 1], () => true) },
     { key: 'difficulty', title: 'Difficulty', sub: 'How hard the moves are to get right.', color: 'mint', length: scale('difficulty', 'Difficulty', S.difficulty, [1, 5, 1], T.DIFFICULTY[S.difficulty - 1], () => true) },
-    { key: 'focus', title: 'Any muscles to focus on?', color: 'sky', many: true, options: several('focus', 'All equally', FOCUS) },
-    { key: 'types', title: 'What do you like doing?', color: 'pink', many: true, options: several('types', 'A mix', TYPES) },
-    { key: 'care', title: 'Anything to go easy on?', color: 'lilac', many: true, options: several('care', 'Nothing', ['Knees', 'Back', 'Wrists', 'Shoulders', 'Hips', 'Ankles', 'Neck']) },
-    { key: 'ask', title: 'Anything else?', sub: 'Moves, muscles, sore spots or days off.', color: 'sky', typed: { v: S.ask, set: (e) => act.save({ ask: e.target.value }), lines: wishLines(S.ask, true).map((x) => ({ ...x, o: x.ok ? '1' : '.75' })) } },
+    { key: 'light', extra: true, title: 'How many of those are light days?', sub: 'Easy cardio, core and stretching.', color: 'mint', length: scale('light', 'Light days a week', light, [0, S.days - 1, 1], light ? plural(light, 'day') : 'None', () => true) },
+    { key: 'focus', extra: true, title: 'Any muscles to focus on?', color: 'sky', many: true, options: several('focus', 'All equally', FOCUS) },
+    { key: 'types', extra: true, title: 'What do you like doing?', color: 'pink', many: true, options: several('types', 'A mix', TYPES) },
+    { key: 'care', extra: true, title: 'Anything to go easy on?', color: 'lilac', many: true, options: several('care', 'Nothing', ['Knees', 'Back', 'Wrists', 'Shoulders', 'Hips', 'Ankles', 'Neck']) },
+    { key: 'ask', extra: true, title: 'Anything else?', sub: 'Moves, muscles, sore spots or days off.', color: 'sky', typed: { v: S.ask, set: (e) => act.save({ ask: e.target.value }), lines: wishLines(S.ask, true).map((x) => ({ ...x, o: x.ok ? '1' : '.75' })) } },
   ];
   return all.filter((q) => q.key !== 'gear' || S.where !== 'At the gym');
 }
@@ -416,11 +435,13 @@ function moveView(o, S, U, act, m) {
   o.hasAlt = !!other; o.altT = other ? `Show me ${other.name.toLowerCase()}` : ''; o.altGo = () => act.useInstead(m.name, other.name);
   o.hasPick = choices.length > 0; o.noPick = !choices.length && T.usesWeight(m.name) && m.gear[0] !== 'Machine';
   o.pickList = choices.map((x) => ({ t: x.text, on: x.on, b: x.on ? BRAND : 'var(--fill)', c: x.on ? ON_BRAND : INK, pick: () => act.pickWeight(m.name, x.weight) }));
-  const up = S.harder[m.name] || {}, from = easierOne(S, m.name);
-  o.easyB = !sore.length && !up.to; o.easyGo = () => act.tooEasy(m.name);
-  o.easyT = up.to ? `${up.to} from now on` : up.reps ? `${up.reps} ${T.dose(m.name).unit} from now on` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight} from now on` : '';
+  const all = T.weightsFor(S, m.name), at = all.indexOf(T.weightNow(S, m.name)), step = (n) => () => { if (all[at + n] !== undefined) act.pickWeight(m.name, all[at + n]); };
+  o.wName = m.gear[0] === 'Band' ? 'Band' : 'Weight'; o.wT = !all.length ? '' : typeof all[at] === 'number' ? T.weightText(S, all[at]) : all[at]; o.wLess = step(-1); o.wMore = step(1); o.wLessO = at > 0 ? '1' : '.35'; o.wMoreO = at < all.length - 1 ? '1' : '.35';
+  const gone = S.out[m.name]; o.isOut = !!gone; o.outT = gone ? 'You left this one out' : ''; o.outBack = () => act.bringBack(m.name); o.swapB = !gone && m.type !== 'Stretch'; o.swapGo = () => act.show({ swap: m.name, why: U.screen === 'play' ? 'today' : 'dislike' });
+  const up = S.harder[m.name] || {}, from = easierOne(S, m.name), next = stepUp(S, m.name), most = !Object.keys(next).length && m.type !== 'Stretch';
+  o.easyB = !gone && !sore.length && !up.to && !most && m.type !== 'Stretch'; o.easyGo = () => act.tooEasy(m.name);
+  o.easyT = up.to ? `${up.to} from now on` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit} from now on` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight} from now on` : most && all.length ? 'Your heaviest one. Time for more weight' : '';
   o.easyBack = up.was || up.to ? 'Undo' : from ? `Back to ${from.toLowerCase()}` : ''; o.easyUndo = () => act.notEasy(up.was || up.to ? m.name : from);
-  o.easyAny = o.easyB || !!o.easyBack;
   o.mmap = bodyMap(m.main.length ? tally([[m.name, 2]]) : { [m.stretches[0]]: 1 }, 2);
   o.showM = U.muscles; o.showD = !U.muscles; o.musT = U.muscles ? 'Show the move' : 'Show muscles'; o.flipM = () => act.show({ muscles: !U.muscles });
   o.tipsOn = U.tips; o.tipR = turned(U.tips); o.flipTips = () => act.show({ tips: !U.tips });
@@ -517,10 +538,18 @@ function overlays(o, S, U, act, today) {
     const left = U.screen === 'play' ? act.restLeft() : 0, seconds = T.restFor(S, U.restOf), length = 590.6;
     o.rsN = U.restOf; o.rsRun = left > 0; o.rsSet = !left; o.rsT = clockText(left || seconds); o.rsX = () => act.show({ restOf: '' });
     o.rsDash = `${(length * Math.min(1, left ? left / U.rest.total : seconds / 240)).toFixed(1)} ${length}`;
-    o.rsV = String(seconds); o.rsSetV = (e) => act.setRest(U.restOf, +e.target.value); o.rsX2 = place(seconds, 15, 240); o.rsRec = place(T.restAdvice(U.restOf, S.intensity), 15, 240);
+    o.rsV = String(seconds); o.rsSetV = (e) => act.setRest(U.restOf, +e.target.value); o.rsX2 = place(seconds, 15, 240); o.rsRec = place(T.restAdvice(U.restOf, S.intensity, S.run ? S.run.minutes : T.lengthOf(S)), 15, 240);
     o.rticks = Array.from({ length: 16 }, (_, i) => { const n = 15 + i * 15, big = n % 60 === 0 || n === 15; return { x: place(n, 15, 240), h: big ? '20px' : '11px', c: n <= seconds ? 'var(--brand-line)' : 'color-mix(in srgb, var(--ink2) 35%, transparent)', l: big ? clockText(n) : '' }; });
     o.rsGoT = U.screen === 'play' ? 'Start rest' : 'Done'; o.rsGo = () => U.screen === 'play' ? act.startRest(seconds) : act.show({ restOf: '' }); o.rsMore = act.restMore; o.rsSkip = act.skipRest;
     o.chOn = S.chime; o.chOff = !S.chime; o.chFlip = () => act.save({ chime: !S.chime });
+  }
+
+  o.swOn = !!U.swap; o.swX = () => act.show({ swap: '' });
+  if (o.swOn) {
+    const playing = U.screen === 'play', words = { today: 'Just today', dislike: OUT_WHY.dislike, hard: OUT_WHY.hard }, taken = playing ? S.run.items.map((x) => x.name) : [], list = T.alternatives(S, U.swap, taken, U.why === 'hard');
+    o.swT = `Swap ${U.swap.toLowerCase()}`; o.swWhy = chips(Object.keys(words).filter((k) => playing || k !== 'today'), (k) => k === U.why, (k) => act.show({ why: k })).map((x) => ({ ...x, t: words[x.t] }));
+    o.swS = U.why === 'today' ? 'Pick another one for this workout.' : `Pick what you get instead from now on.${U.why === 'hard' ? ' These are simpler to do.' : ''}`;
+    o.swRows = list.map((n) => { const m = T.moveNamed(n); return { n, s: `${m.dose}, ${T.gearText(m.gear).toLowerCase()}`, fig: picture(m), bg: tint(moveColor(m)), pick: () => act.swapMove(U.swap, n, U.why) }; }); o.swNone = !list.length;
   }
 
   o.pkOn = !!U.picking; o.pkX = () => act.show({ picking: null });

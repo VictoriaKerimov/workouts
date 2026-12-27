@@ -42,7 +42,7 @@ test('weights come from what the person owns', () => {
   const S = person(LB);
   assert.deepEqual(T.weightsFor(S, 'Goblet squat'), [10, 15, 20]);
   assert.deepEqual(T.weightsFor(S, 'Shoulder press'), [10, 15]);
-  assert.equal(T.weightNow(S, 'Goblet squat'), 15);
+  assert.equal(T.weightNow(S, 'Goblet squat'), 20);
   assert.equal(T.weightNow({ ...S, weights: { 'Goblet squat': 20 } }, 'Goblet squat'), 20);
   assert.equal(T.weightNow({ ...S, dumbbells: [] }, 'Goblet squat'), null);
   assert.deepEqual(T.weightsFor(person({ bar: 45, plates: [5, 10] }), 'Barbell row'), [45, 55, 65, 75]);
@@ -140,13 +140,13 @@ test('programs run from 1 to 10 weeks, 2 to 6 days and 10 minutes to 2 hours', (
 });
 
 test('a planned workout keeps its own length unless the time is changed', () => {
-  const S = person({ place: 'Gym' }), total = (items) => items.reduce((n, x) => n + T.setMinutes(S, x.name) * x.sets, 0);
+  const S = person({ place: 'Gym' }), total = (items, minutes) => T.totalMinutes(T.timed(S, minutes), items);
   WORKOUTS.filter((w) => w.minutes >= 40).forEach((w) => {
     const items = T.buildWorkout(S, w.name, w.minutes);
     assert.deepEqual(items.map((x) => x.name), w.moves);
-    assert.ok(Math.abs(total(items) - w.minutes) <= 12, `${w.name} ${total(items)}`);
+    assert.ok(Math.abs(total(items, w.minutes) - w.minutes) <= 10, `${w.name} ${total(items, w.minutes)}`);
   });
-  assert.ok(total(T.buildWorkout(S, 'Gym endurance', 30)) < 35);
+  assert.ok(total(T.buildWorkout(S, 'Gym endurance', 30), 30) < 35);
 });
 
 test('one-week programs wait for a full week', () => {

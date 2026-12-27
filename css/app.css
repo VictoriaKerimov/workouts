@@ -419,3 +419,17 @@ button.plan-day { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Doing a workout */
+.run-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 20px 12px 16px; }
+.run-title { margin: 0; flex: 1; min-width: 0; font-size: 20px; font-weight: 800; letter-spacing: -.015em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-part { margin: 10px 4px 0; font-size: 15px; font-weight: 800; color: var(--ink2); }
+.run-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 74px; padding: 10px 14px 10px 10px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.run-done { width: 32px; height: 32px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--mint); color: var(--mint-ink); }
+.run-button { flex: 1; height: 44px; border-radius: 14px; font-size: 15px; }
+.set-row { display: flex; align-items: center; gap: 6px; min-height: 62px; padding: 0 12px 0 16px; border-top: 1px solid var(--hair); }
+.set-weight { padding-right: 66px; }
+.step { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 14px; background: var(--fill); color: var(--ink); font-family: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.text-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--brand-ink); font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.set-name { flex: 1; font-size: 17px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 350px) { .set-row { gap: 2px; padding: 0 8px 0 12px; } .set-weight { padding-right: 58px; } .set-name { font-size: 15px; } }

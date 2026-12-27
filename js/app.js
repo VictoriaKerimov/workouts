@@ -1,5 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
-import { clearOld, editPlan, fillUp, grow, isStale, makePlan } from './custom.js';
+import { clearOld, editPlan, grow, isStale, makePlan } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
@@ -8,7 +8,8 @@ import { values, todayPlan } from './screens.js';
 import * as Sound from './sound.js';
 import { backupText, load, readBackup, save } from './store.js';
 import * as T from './training.js';
-import { keepHarder, makeHarder, takeBack } from './harder.js';
+import { bringBack, keepHarder, leaveOut, makeHarder, takeBack } from './harder.js';
+import { upgrade } from './upgrade.js';
 import { mount, setValue } from './view.js';
 import { THEMES } from './themes.js';
 
@@ -24,6 +25,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
+  more: false, adjust: false, extra: false, swap: '', why: 'today',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '',
 };
@@ -43,6 +45,8 @@ function render() {
   });
 }
 const scroller = () => root.querySelector('[data-scroll]');
+/* Brings the open move of a workout into view. */
+const showOpen = () => queueMicrotask(() => { const el = root.querySelector('[data-open]'), box = scroller(); if (el && box) box.scrollTo({ top: el.offsetTop - box.offsetTop - 8, behavior: calm.matches ? 'auto' : 'smooth' }); });
 const scrollTo = (y) => queueMicrotask(() => { const el = scroller(); if (el) el.scrollTop = y; });
 
 /* The looping demo only moves the lines of the drawing, not the whole screen. */
@@ -104,7 +108,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -115,7 +119,7 @@ const act = {
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -306,9 +310,21 @@ const act = {
   tooEasy(name) {
     const { run } = S, playing = U.screen === 'play' && !!run, w = playing ? T.workoutNamed(S, run.name) : null;
     act.changeMove(name, makeHarder(S, name, playing ? run.items.map((x) => x.name) : [], (w && w.area) || ''));
-    const { to } = S.harder[name] || {};
-    if (to) toast(`${to} from now on`);
+    const { to, slow } = S.harder[name] || {};
+    if (to || slow) toast(to ? `${to} from now on` : 'Take 3 seconds to lower');
   },
+  /* Another move for this workout only, or for good when someone doesn't like it or can't get it right. */
+  swapMove(name, to, why) {
+    const { run } = S, at = run ? run.items.findIndex((x) => x.name === name) : -1, before = why === 'today' ? null : { out: S.out, harder: S.harder, myWorkouts: S.myWorkouts, custom: S.custom };
+    if (before) Object.assign(S, leaveOut(S, name, to, why));
+    U.before = null; U.swap = '';
+    if (at >= 0 && !run.items.some((x) => x.name === to) && !(run.log[at] || []).some((s) => s.done)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
+    if (U.screen === 'detail') U.move = to;
+    demoStart = Date.now();
+    keep();
+    if (before) toast(`${to} from now on`);
+  },
+  bringBack(name) { keep(bringBack(S, name)); toast(`${name} can come up again`); },
   notEasy(name) { act.changeMove(name, takeBack(S, name)); },
   changeMove(name, more) {
     const { run } = S, before = S.harder[name] || {}, after = (more.harder || S.harder)[name] || {}, from = after.to ? name : before.to, to = after.to || name;
@@ -333,11 +349,19 @@ const act = {
     if (lighter) { if (rest.to || rest.reps) harder[name] = rest; else delete harder[name]; }
     keep({ weights: { ...S.weights, [name]: weight }, harder });
   },
+  /* The next move with sets left, coming back round to ones that were skipped. -1 when all are done. */
+  nextMove() {
+    const { items, at } = S.run, order = items.map((_, i) => (at + 1 + i) % items.length).filter((i) => i !== at);
+    const left = order.find((i) => i > at && !act.setsOf(i).every((x) => x.done));
+    return left !== undefined ? left : act.setsOf(at).every((x) => x.done) ? order.find((i) => !act.setsOf(i).every((x) => x.done)) ?? -1 : -1;
+  },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
     act.changeSet(i, { done, ...(done ? { weight: T.weightNow(S, name) } : {}) });
-    const over = run.at === run.items.length - 1 && act.setsOf(run.at).every((x) => x.done);
-    if (done && !over) act.startRest(T.restFor(S, name));
+    const next = act.nextMove(), full = act.setsOf(run.at).every((x) => x.done);
+    if (done && !(full && next < 0)) act.startRest(T.restFor(S, name));
+    /* The last set of a move opens the next one. */
+    if (done && full && next >= 0) { run.at = next; demoStart = Date.now(); keep(); showOpen(); }
   },
   toMove(i) {
     S.run.at = i;
@@ -345,7 +369,7 @@ const act = {
     demoStart = Date.now();
     U.demo = null; U.tips = false;
     keep();
-    scrollTo(0);
+    showOpen();
   },
   leaveRun() {
     const sets = Object.values(S.run.log).flat().some((x) => x.done), any = sets || act.warmSpent() > 0, drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
@@ -450,7 +474,7 @@ const act = {
       const data = readBackup(await input.files[0].text());
       if (!data) { toast('That isn’t a Yum! Workouts backup'); return; }
       const n = data.sessions.length;
-      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
+      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; Object.assign(S, upgrade(S)); U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
     };
     input.click();
   },
@@ -505,13 +529,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 
 /* ---------- Start ---------- */
-if (S.custom && !S.custom.full) { S.custom = fillUp(S); save(S); }
 if (S.custom && !S.custom.clean) { Object.assign(S, clearOld(S, dayKey())); save(S); }
+const newRules = S.ready && S.rules < 2;
+if (S.rules < 2) { Object.assign(S, upgrade(S)); save(S); }
 if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   /* Left open since long ago: keep the sets that were done and close it. */
   if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else if (S.run.warm && S.run.warm.done > 0) act.saveWarm(); else S.run = null;
@@ -519,5 +544,6 @@ if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   save(S);
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
 render();
+if (newRules && S.custom) toast('Your plan now has fewer, harder moves');
 document.querySelector('#app').dataset.ready = 'yes';
 if ('serviceWorker' in navigator && window.self === window.top && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

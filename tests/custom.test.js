@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { betterDays, clearOld, editPlan, fillUp, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
+import { betterDays, clearOld, dayFor, editPlan, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import { MUSCLES } from '../js/muscles.js';
 import * as T from '../js/training.js';
+import { upgrade } from '../js/upgrade.js';
 
 const person = (more = {}) => { const S = { ...fresh(), ...more }; S.place = S.where === 'At the gym' ? 'Gym' : 'Home'; S.custom = makePlan(S); return S; };
 const OWN = { dumbbells: [[8, 2]], bands: ['Light'], other: ['Pull-up bar'] };
-const minutes = (S, w) => w.moves.reduce((n, m, i) => n + T.setMinutes(S, m) * w.sets[i], 0);
+const minutes = (S, w) => T.totalMinutes(T.timed(S, w.minutes), w.moves.map((name, i) => ({ name, sets: w.sets[i] })));
 
 const core = ['abs', 'obliques', 'lower-back'];
 test('every mix of answers makes a split plan that fits them', () => {
@@ -24,7 +25,7 @@ test('every mix of answers makes a split plan that fits them', () => {
       assert.equal(w.moves.length, w.sets.length);
       assert.equal(new Set(w.moves).size, w.moves.length);
       assert.ok(minutes(S, w) <= length + 4, `${label} ${w.name} ${minutes(S, w)}`);
-      w.sets.forEach((n) => assert.ok(n >= 1 && n <= (length >= 60 ? 7 : 5)));
+      w.sets.forEach((n) => assert.ok(n >= 1 && n <= (length >= 60 ? 7 : 6), `${label} ${w.name} ${w.sets}`));
       w.moves.map(T.moveNamed).forEach((m) => {
         assert.ok(m.gear.every((g) => owned.includes(g)), m.name);
         assert.ok(T.LEVELS.indexOf(m.level) <= (w.light ? 0 : T.topLevel(intensity)), `${label} ${m.name}`);
@@ -34,8 +35,8 @@ test('every mix of answers makes a split plan that fits them', () => {
     });
   }
 });
-test('more intensity is more work in the same time, and light days only come when asked for', () => {
-  const sets = (more) => person({ days: 4, length: 45, ...more }).custom.workouts.reduce((n, w) => n + w.sets.reduce((a, b) => a + b, 0), 0);
+test('more intensity is harder work in the same time, and light days only come when asked for', () => {
+  const sets = (more) => person({ days: 4, length: 45, ...more }).custom.workouts.reduce((n, w) => n + w.sets.reduce((a, b, i) => a + b * (1 + T.LEVELS.indexOf(T.moveNamed(w.moves[i]).level)), 0), 0);
   assert.ok(sets({ intensity: 5 }) > sets({ intensity: 3 }) && sets({ intensity: 3 }) > sets({ intensity: 1 }));
   assert.equal(person({ days: 6 }).custom.workouts.some((w) => w.light), false);
 });
@@ -112,16 +113,40 @@ test('the plan is as long as the length someone picked', () => {
     S.custom.workouts.forEach((w) => { assert.equal(w.minutes, length, `${w.name} ${where} ${intensity} ${difficulty} ${days}`); assert.ok(Math.abs(minutes(S, w) - length) <= 7, `${w.name} ${minutes(S, w)}`); });
   }
 });
-test('an older plan that came out short is filled up once and keeps what it had', () => {
-  const S = person({ length: 90, days: 4 }), w = S.custom.workouts[0];
-  w.moves = w.moves.slice(0, 9); w.sets = w.sets.slice(0, 9); w.minutes = 60; w.name = 'My push day'; S.custom.program.workouts[0] = w.name;
-  delete S.custom.full;
-  const now = fillUp(S), first = now.workouts[0];
-  assert.deepEqual([first.name, first.minutes, now.full], ['My push day', 90, true]);
-  assert.ok(w.moves.every((n) => first.moves.includes(n)));
-  assert.deepEqual(now.workouts[1], S.custom.workouts[1]);
-  assert.equal(fillUp({ ...S, custom: now }).workouts[0].moves.length, first.moves.length);
-  assert.equal(fillUp({ ...S, custom: null }), null);
+test('a workout holds few moves, and long ones get longer rests and more sets instead', () => {
+  for (const [length, most] of [[30, 5], [45, 7], [60, 8], [90, 9]]) for (const intensity of [2, 3, 5]) for (const days of [3, 4, 6]) {
+    const S = person({ dumbbells: [[8, 2]], bands: ['Light', 'Medium', 'Heavy'], length, intensity, days });
+    S.custom.workouts.forEach((w) => assert.ok(w.moves.length <= most, `${length} ${intensity} ${days} ${w.name}: ${w.moves.length}`));
+  }
+});
+test('bands take over where the dumbbells are too light', () => {
+  const S = person({ dumbbells: [[8, 2]], bands: ['Light', 'Medium', 'Heavy'], length: 60, days: 4 }), all = S.custom.workouts.flatMap((w) => w.moves);
+  ['Goblet squat', 'Romanian deadlift', 'Bent-over row', 'Dumbbell floor press'].forEach((n) => assert.equal(all.includes(n), false, n));
+  assert.ok(all.filter((n) => T.moveNamed(n).gear.includes('Band')).length >= 6);
+});
+test('less time keeps the main moves of the day', () => {
+  const S = person({ length: 90, days: 4 }), w = S.custom.workouts[0], items = dayFor(S, w, 30);
+  assert.ok(items.length <= T.mostMoves(30));
+  assert.equal(items[0].name, w.moves[0]);
+  assert.ok(Math.abs(T.totalMinutes(T.timed(S, 30), items) - 30) <= 7);
+});
+test('a plan made with the older rules is made again once, with its names, days and logged workouts', () => {
+  const S = person({ length: 90, days: 4 }), w = S.custom.workouts[0], old = w.name;
+  Object.assign(S, T.startProgram(S, S.custom.program.name, '2026-12-21'));
+  w.moves = w.moves.concat(['Superman', 'Dead bug', 'Bird dog', 'Side leg lift', 'Leg circles'].filter((n) => !w.moves.includes(n))); w.sets = w.moves.map(() => 3); w.name = 'My push day';
+  S.custom.program.workouts = S.custom.program.workouts.map((n) => n === old ? w.name : n);
+  S.harder = { 'Chair dip': { reps: 12, was: { reps: 0, weight: null } } }; S.targets = { 'Chair dip': 12 };
+  S.sessions = [session(S, 'Pull', 1, 'Just right')]; S.changed = { '2026-12-27': 'My push day' };
+  delete S.rules; delete S.out;
+  const before = tidy(JSON.parse(JSON.stringify(S)));
+  assert.deepEqual([before.rules, before.out], [1, {}]);
+  const now = upgrade(before), first = now.custom.workouts[0];
+  assert.ok(first.name === 'My push day' && first.moves.length < w.moves.length && first.minutes === 90);
+  assert.deepEqual([now.custom.program.workouts, now.changed, now.sessions, now.program], [S.custom.program.workouts, S.changed, S.sessions, S.program]);
+  assert.equal(now.harder['Chair dip'].reps, undefined);
+  assert.notEqual(now.targets['Chair dip'], 12);
+  assert.deepEqual(upgrade(now), {});
+  assert.equal(upgrade(tidy({ ready: true })).custom, null);
 });
 test('a new custom plan leaves no planned days from before, and keeps logged workouts', () => {
   const S = person({ days: 5 });

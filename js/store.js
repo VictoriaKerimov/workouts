@@ -5,12 +5,12 @@ import { NEW_PROGRAM_NAMES, NEW_WORKOUT_NAMES } from './names.js';
 const KEY = 'workouts.data';
 export const VERSION = 1;
 
-/* What a new person starts with. `run` is a workout in progress, so closing the app never loses it. */
+/* What a new person starts with. `out` holds moves someone doesn't like or can't get right: { why, to }. `run` is a workout in progress, so closing the app never loses it. */
 export const fresh = () => ({
-  version: VERSION, ready: false,
+  version: VERSION, ready: false, rules: 2,
   goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [], ask: '',
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
-  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {}, harder: {},
+  quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, weights: {}, targets: {}, harder: {}, out: {},
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -22,6 +22,8 @@ export function tidy(old) {
   if (saved.difficulty === undefined && saved.level) saved.difficulty = { 'Just starting': 2, 'Now and then': 3, 'Every week': 4, 'Most days': 5 }[saved.level];
   /* One switch used to turn the warm-up and the cool-down off together. */
   if (saved.cool === undefined && saved.warm === false) saved.cool = false;
+  /* Which coaching rules the plan was made with. upgrade.js brings an older one up to date. */
+  if (saved.rules === undefined) saved.rules = 1;
   Object.keys(S).forEach((key) => {
     const value = saved[key], like = S[key];
     if (value === undefined) return;
