@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { betterDays, daysOn, editPlan, isStale, makePlan } from '../js/custom.js';
+import { areaOn, betterDays, changeDays, daysOn, editPlan, isStale, makePlan } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import * as T from '../js/training.js';
-import { readWishes, wishLines } from '../js/wishes.js';
+import { dayNames, readWishes, wishLines } from '../js/wishes.js';
 
 const said = (text) => wishLines(text).map((x) => x.t).join(' | ');
 const person = (ask, more = {}) => { const S = { ...fresh(), days: 4, length: 45, difficulty: 3, ...more, ask }; S.place = S.where === 'At the gym' ? 'Gym' : 'Home'; S.custom = makePlan(S); return S; };
@@ -32,7 +32,7 @@ test('everyday sentences are read the way they are meant', () => {
 test('what it can’t use is said, not guessed at', () => {
   assert.equal(said('teach me a handstand'), 'Can’t use “teach me a handstand”');
   assert.equal(said('legs on Fridays'), 'Can’t use “legs on Fridays”');
-  assert.equal(said('30 minutes'), '“30 minutes” has its own question');
+  assert.equal(said('30 minutes'), 'Set “30 minutes” in Workout length');
   assert.equal(said('my knees are fine'), 'Can’t use “knees are fine”');
   assert.deepEqual(readWishes('swimming').want, []);
   /* The word still being typed is not called out yet. */
@@ -112,7 +112,21 @@ test('light days go on the weekdays someone names', () => {
     'no light days on Monday': 'Not light on Mondays',
     'Monday should not be light': 'Not light on Mondays',
     'go easy on my knees': 'Go easy on: knees',
-    'light days': '“light days” has its own question',
+    'light days': 'Say which days are light, like “light days on Friday”',
+    'light days wed sun': 'Light on Wednesdays and Sundays',
+    'light day after leg day': 'Light after leg days',
+    '2 light days': '2 light days',
+    'light days every other day': 'Light every other workout',
+    'I want light days to be in between the hard days': 'Light every other workout',
+    'light days in the middle of the week': 'Light on Wednesdays',
+    'light days on wensday': 'Light on Wednesdays',
+    'have 2 light days a week on tuesday and friday': 'Light on Tuesdays and Fridays',
+    'light days on Wednesday and Sunday, 30 min': 'Light on Wednesdays and Sundays | Light days of 30 min',
+    'make my rest day on Sunday 30 min': 'Light on Sundays | Light days of 30 min',
+    'light day before push day, no lunges': 'No lunges | Light before push days',
+    'light days on Friday, 45 minute workouts': 'Light on Fridays | Set “45 minute” in Workout length',
+    'harder, 4 days a week': 'Set “harder” in Intensity | Set “4 days a week” in Days a week',
+    'light cardio, more abs': 'More abs | More cardio | Can’t use “light”',
   }).forEach(([text, want]) => assert.equal(said(text), want, text));
   /* The days are trained on, and the rest of the week still adds up. */
   for (const days of [2, 3, 4, 5, 6]) for (const light of [0, 1, 2]) for (const [ask, named] of [['light days on Wednesday and Sunday', [2, 6]], ['light on Friday', [4]]]) {
@@ -126,4 +140,20 @@ test('light days go on the weekdays someone names', () => {
   const usual = at(person('', { light: 1 }))[0], name = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][usual];
   assert.ok(!at(person(`no light day on ${name}`, { light: 1 })).includes(usual));
   assert.match(notes(person('light on weekdays', { days: 3 })), /Couldn’t make Thursdays and Fridays light: only 3 days a week/);
+});
+
+test('light days can be placed by what comes before them, spread out, given a length, and win over a day changed by hand', () => {
+  const kinds = (S) => S.custom.program.on.map((d) => areaOn(S.custom, d)), light = (S) => S.custom.workouts.find((w) => w.light);
+  for (const days of [3, 4, 5, 6]) {
+    const list = kinds(person('light day after leg day', { days }));
+    assert.ok(list.every((k, i) => k !== 'light' || ['quads', 'glutes', 'lower'].includes(list[i - 1])) && list.includes('light'), `${days} ${list}`);
+  }
+  assert.equal(kinds(person('light days every other day', { days: 6 })).map((k) => k === 'light').join(), 'false,true,false,true,false,true');
+  assert.equal(kinds(person('3 light days', { days: 6 })).filter((k) => k === 'light').length, 3);
+  assert.equal(kinds(person('no light days', { days: 6, light: 2 })).includes('light'), false);
+  assert.equal(light(person('light days on Sunday, 30 min', { length: 60 })).minutes, 30);
+  const S = person('', { days: 6, light: 1, length: 60 }), day = S.custom.program.on[kinds(S).indexOf('light')];
+  S.custom = changeDays(S, [day], 'full', 30);
+  S.ask = `light on ${dayNames([day])}`; S.custom = makePlan(S);
+  assert.equal(areaOn(S.custom, day), 'light');
 });

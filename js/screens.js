@@ -1,7 +1,7 @@
 // The values each screen shows. S is the saved data, U is what is open right now, and `act` holds everything a tap can do (app.js).
 // Names here match the ones used in index.html.
 import { DAY_AREAS, FOCUS, TYPES, areaName, betterDays, changeDays, dayFor, isStale } from './custom.js';
-import { dayNames, readWishes, wishLines } from './wishes.js';
+import { dayNames, lightLines, readWishes, wishLines } from './wishes.js';
 import { MOVES, WORKOUTS } from './data.js';
 import { THEMES } from './themes.js';
 import { frame } from './figure.js';
@@ -157,7 +157,7 @@ const SCREENS = {
   },
   me(o, S, U, act) {
     const gearT = T.gearText(T.ownGear(S, 'Home').slice(1)) || 'None', list = (key, none) => S[key].length ? S[key].map((x, i) => i ? x.toLowerCase() : x).join(', ') : none;
-    const named = readWishes(S.ask).light, now = { goal: ['Goal', S.goal], where: ['Place', S.where], gear: ['Equipment', gearT], days: ['Days a week', String(S.days)], length: ['Workout length'], intensity: ['Intensity'], difficulty: ['Difficulty'], light: ['Light days', named.length ? dayNames(named) : ''], focus: ['Focus', list('focus', 'All equally')], types: ['Training', list('types', 'A mix')], care: ['Go easy on', list('care', 'Nothing')], ask: ['Requests', S.ask.trim() || 'None'] };
+    const w = readWishes(S.ask), typed = lightLines({ ...w, hard: [], lightMinutes: 0 }), now = { goal: ['Goal', S.goal], where: ['Place', S.where], gear: ['Equipment', gearT], days: ['Days a week', String(S.days)], length: ['Workout length'], intensity: ['Intensity'], difficulty: ['Difficulty'], light: ['Light days', w.light.length ? dayNames(w.light) : typed.length ? typed[0] : ''], focus: ['Focus', list('focus', 'All equally')], types: ['Training', list('types', 'A mix')], care: ['Go easy on', list('care', 'Nothing')], ask: ['Requests', S.ask.trim() || 'None'] };
     o.me = questions(S, U, act).map((q) => { const on = U.answer === q.key, [t, v] = now[q.key]; return { t, v: v || q.length.t, on, turn: turned(on), tap: () => q.key === 'gear' ? act.go('gear') : act.show({ answer: on ? '' : q.key }), sub: q.sub, opts: q.options, hasOpts: !!q.options, isLen: !!q.length, len: q.length, isAsk: !!q.typed, ask: q.typed }; });
     const outs = Object.keys(S.out); o.hasOut = outs.length > 0; o.outs = outs.map((n) => ({ n, why: `Now ${S.out[n].to.toLowerCase()}`, back: () => act.bringBack(n) }));
     o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();

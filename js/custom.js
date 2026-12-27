@@ -5,7 +5,7 @@ import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from './data.js';
 import { addDays, mondayOf } from './dates.js';
 import { MUSCLES } from './muscles.js';
 import * as T from './training.js';
-import { dayNames, readWishes, spotNames } from './wishes.js';
+import { WHICH_DAYS, dayNames, lightLines, readWishes, settingLine, spotNames } from './wishes.js';
 
 export const TYPES = ['Strength', 'Calisthenics', 'Pilates', 'Cardio', 'Core', 'Stretching'];
 export const FOCUS = ['Chest', 'Shoulders', 'Biceps', 'Triceps', 'Upper back', 'Abs', 'Glutes', 'Quads', 'Hamstrings', 'Calves'];
@@ -188,13 +188,30 @@ export function daysOn(days, off, must = []) {
    Asking for only Pilates, cardio, core or stretching makes every day that. */
 const areasFor = (S, days) => { if (!days) return []; if (onlyKinds(S).length) return Array(days).fill('only'); const avoid = readWishes(S.ask).avoid.flatMap((x) => x.muscles); return SPLITS[days].map((key) => AREAS[key][2].slice(0, { push: 3, pull: 2, quads: 2, glutes: 2, arms: 3, lower: 3, upper: 5 }[key]).every((m) => avoid.includes(m)) ? 'core' : key); };
 const spread = (days, light) => Array.from({ length: light }, (_, k) => Math.floor((k + 0.5) * days / light));
-/* Which training days are light: the weekdays someone named, then the ones furthest from those. */
-function lightAt(on, light, named, not) {
-  const at = named.map((d) => on.indexOf(d));
+/* Which training days are light: the ones someone asked for, then the ones furthest from those. */
+function lightAt(on, light, asked, not) {
+  const at = asked.slice(0, light);
   if (!at.length && !not.some((d) => spread(on.length, light).includes(on.indexOf(d)))) return spread(on.length, light);
   const gap = (i) => Math.min(on.length, ...at.map((x) => Math.min((i - x + on.length) % on.length, (x - i + on.length) % on.length)));
   while (at.length < light) at.push(on.map((_, i) => i).filter((i) => !at.includes(i)).sort((a, b) => not.includes(on[a]) - not.includes(on[b]) || gap(b) - gap(a) || a - b)[0]);
   return at;
+}
+/* The light days of a week with `on.length` workouts: how many, and which ones. What was typed wins over the slider. */
+function lightDays(S, w, on) {
+  const days = on.length, most = days - 1, named = w.light.filter((d) => on.includes(d)).map((d) => on.indexOf(d)), usual = Math.min(most, w.count === undefined ? S.light : w.count);
+  if (named.length) return { light: Math.max(named.length, usual), at: (light) => lightAt(on, light, named, w.hard) };
+  /* Next to an area: as many light days as there are of those, unless there is a number. */
+  if (w.beside) {
+    const hits = (light) => areasFor(S, days - light).map((key, i) => !w.beside.areas || w.beside.areas.includes(key) ? i : -1).filter((i) => i >= 0);
+    let light = usual;
+    if (!light) for (light = most; light > 1 && hits(light).length < light; light--);
+    /* Each light day before this one moves it along by one. */
+    return { light, at: () => lightAt(on, light, hits(light).slice(0, light).map((i, k) => i + k + (w.beside.side === 'after' ? 1 : 0)), w.hard) };
+  }
+  /* Someone who says how light days should be wants at least one. */
+  const least = w.count !== undefined ? 0 : w.apart ? 2 : w.lightMinutes ? 1 : 0;
+  const every = w.every ? on.map((_, i) => i).filter((i) => i % w.every === w.every - 1) : w.atEnd ? [days - 1] : [];
+  return { light: usual || Math.min(most, Math.max(every.length, least)), at: (light) => lightAt(on, light, every, w.hard) };
 }
 /* Which area each training day gets. Light days are only there when someone asks for them, spread over the week. */
 export function weekOf(days, light, areas = SPLITS[days - light].slice(), at = spread(days, light)) {
@@ -202,7 +219,8 @@ export function weekOf(days, light, areas = SPLITS[days - light].slice(), at = s
 }
 const COLORS = { full: 'sky', upper: 'pink', lower: 'mint', push: 'pink', pull: 'sky', quads: 'mint', glutes: 'butter', arms: 'pink', core: 'butter', only: 'mint', light: 'lilac' };
 const ANSWERS = ['goal', 'where', 'days', 'light', 'intensity', 'difficulty', 'focus', 'types', 'care'];
-const answersOf = (S) => JSON.stringify([...ANSWERS.map((key) => S[key]), T.lengthOf(S), S.where === 'At home' ? [S.dumbbells, S.kettlebells, S.bands, S.bar > 0, S.other] : 0, ...(S.ask.trim() ? [S.ask.trim()] : [])]);
+const answersOf = (S) => JSON.stringify([...ANSWERS.map((key) => S[key]), T.lengthOf(S), S.where === 'At home' ? [S.dumbbells, S.kettlebells, S.bands, S.bar > 0, S.other] : 0, ...(S.ask.trim() ? [S.ask.trim(), ...lightLines(readWishes(S.ask))] : [])]);
+/* What was understood about light days counts too, so a request typed before the app could read it can still be used. */
 /* Do the answers differ from the ones the plan was made from? */
 export const isStale = (S) => !S.custom || S.custom.made !== answersOf(S);
 
@@ -216,10 +234,13 @@ function withWishes(S) {
   const liked = only.length ? names(only) : types.length && !S.types.length ? names(types) : S.types.concat(names(types));
   return { ...S, focus: [...new Set(S.focus.concat(focus.flatMap((x) => x.muscles.map((m) => MUSCLES[m]))))].filter((name) => !no.includes(name)), types: [...new Set(liked)].filter((t) => !out.includes(t.toLowerCase())) };
 }
-/* Weekdays that shouldn't be light, and whether they are. */
-function hardNotes(hard, custom) {
-  const [no, yes] = [false, true].map((x) => hard.filter((d) => (areaOn(custom, d) === 'light') === x));
-  return [...(no.length ? [{ ok: true, t: `Not light on ${dayNames(no)}` }] : []), ...(yes.length ? [{ ok: false, t: `${dayNames(yes)} had to stay light` }] : [])];
+/* What came of the light days someone typed. */
+function lightNotes(w, custom, days) {
+  const { on } = custom.program, isLight = (d) => areaOn(custom, d) === 'light', yes = w.light.filter(isLight), no = w.light.filter((d) => !isLight(d)), stuck = w.hard.filter(isLight), count = on.filter(isLight).length;
+  const beside = w.beside && !on.some((d, i) => isLight(d) && on.some((x, k) => !isLight(x) && (!w.beside.areas || w.beside.areas.includes(areaOn(custom, x))) && k === (i + (w.beside.side === 'after' ? -1 : 1) + on.length) % on.length));
+  const fits = { ...w, light: yes, hard: w.hard.filter((d) => !isLight(d)), beside: beside ? null : w.beside, count: w.count === count ? count : undefined };
+  return [...lightLines(fits).map((t) => ({ ok: true, t })), ...(no.length ? [{ ok: false, t: `Couldn’t make ${dayNames(no)} light: only ${days} days a week` }] : []), ...(stuck.length ? [{ ok: false, t: `${dayNames(stuck)} had to stay light` }] : []),
+    ...(beside ? [{ ok: false, t: `Couldn’t put light days ${w.beside.side} ${w.beside.label} days` }] : []), ...(w.count !== undefined && w.count !== count ? [{ ok: false, t: `${count} light ${count === 1 ? 'day' : 'days'}, not ${w.count}` }] : [])];
 }
 /* What came of each thing someone typed, in one line each. `ok` is false when the plan can't do it. */
 function notesFor(S, custom, days) {
@@ -235,18 +256,17 @@ function notesFor(S, custom, days) {
   const added = (word) => (x) => { const here = found(x); return here.length ? said(true, word === 'Added' ? `Added ${low(here)}` : `${x.only ? FILL[x.name] ? 'Only' : 'Mostly' : word} ${x.label}`) : said(false, `Couldn’t add ${x.label}: ${why(x)}`); };
   return [...w.avoid.map((x) => { const left = found(x); return left.length ? said(false, `Couldn’t leave out ${low(left)}`) : said(true, `No ${x.label}`); }), ...w.less.map((x) => said(true, `Less ${x.label}`)),
     ...w.want.map(added('Added')), ...w.focus.concat(w.types).map(added('More')), ...(w.care.length ? [said(true, `Easy on: ${spotNames(w.care)}`)] : []), ...(w.off.length ? [said(true, `No workouts on ${dayNames(w.off)}`)] : []),
-    ...(w.light.length ? [said(true, `Light on ${dayNames(w.light.slice(0, days))}`)] : []), ...(w.light.length > days ? [said(false, `Couldn’t make ${dayNames(w.light.slice(days))} light: only ${days} days a week`)] : []),
-    ...hardNotes(w.hard, custom),
+    ...lightNotes(w, custom, days),
     ...(days < S.days ? [said(false, `That leaves room for ${days} ${days === 1 ? 'day' : 'days'} a week, not ${S.days}`)] : []),
-    ...(S.ask.trim() && custom.workouts.some((x) => !x.light && x.minutes < T.lengthOf(S) * 0.7) ? [said(false, 'Too few moves are left to fill every workout, so some are shorter')] : []), ...w.asked.map((x) => said(false, `“${x}” has its own question`)), ...w.unused.map((x) => said(false, `Couldn’t use “${x}”`))];
+    ...(S.ask.trim() && custom.workouts.some((x) => !x.light && x.minutes < T.lengthOf(S) * 0.7) ? [said(false, 'Too few moves are left to fill every workout, so some are shorter')] : []), ...w.asked.map((x) => said(false, settingLine(x))), ...(w.vague ? [said(false, WHICH_DAYS)] : []), ...w.unused.map((x) => said(false, `Couldn’t use “${x}”`))];
 }
 export function makePlan(answers) {
-  const S = withWishes(answers), { off, want, light: named, hard } = readWishes(S.ask), old = S.custom;
+  const S = withWishes(answers), wishes = readWishes(S.ask), { off, want } = wishes, old = S.custom, asked = !old || (old.ask || '') !== S.ask;
   /* Moves someone called too easy, which made way for a harder one. */
   const easy = Object.keys(S.harder).filter((n) => S.harder[n].to);
   /* Asking for a move brings back one that was taken out before. */
-  const back = old && (old.ask || '') !== S.ask ? want.flatMap((x) => x.moves) : [], memory = { skip: [...new Set((old ? old.skip : []).concat(easy))].filter((n) => !back.includes(n)), reached: [...new Set((old ? old.reached : []).concat(easy.map((n) => S.harder[n].to)))].filter((n) => !easy.includes(n) || back.includes(n)) }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
-  const days = Math.min(7 - off.length, 6, Math.max(2, S.days)), lights = named.slice(0, days), light = Math.max(lights.length, Math.min(days - 1, S.light)), on = daysOn(days, off, lights), keys = weekOf(days, light, areasFor(S, days - light), lightAt(on, light, lights, hard)), seen = {}, week = [], workouts = [];
+  const back = old && asked ? want.flatMap((x) => x.moves) : [], memory = { skip: [...new Set((old ? old.skip : []).concat(easy))].filter((n) => !back.includes(n)), reached: [...new Set((old ? old.reached : []).concat(easy.map((n) => S.harder[n].to)))].filter((n) => !easy.includes(n) || back.includes(n)) }, used = {}, length = T.lengthOf(S), taken = S.myWorkouts.concat(WORKOUTS).map((w) => w.name);
+  const days = Math.min(7 - off.length, 6, Math.max(2, S.days)), on = daysOn(days, off, wishes.light.slice(0, days)), { light, at } = lightDays(S, wishes, on), keys = weekOf(days, light, areasFor(S, days - light), at(light)), seen = {}, week = [], workouts = [];
   keys.forEach((key) => {
     seen[key] = (seen[key] || 0) + 1;
     /* Light days, and days of only one kind of training, are the same workout each time. */
@@ -256,14 +276,15 @@ export function makePlan(answers) {
     let name = long + letter;
     while (taken.includes(name)) name = `Custom ${name.toLowerCase()}`;
     week.push(name);
-    workouts.push({ name, short: short + letter, color: COLORS[key], ...makeDay(S, key, key === 'light' ? Math.min(45, length) : length, used, memory), area: key, light: key === 'light', custom: true });
+    workouts.push({ name, short: short + letter, color: COLORS[key], ...makeDay(S, key, key === 'light' ? wishes.lightMinutes || Math.min(45, length) : length, used, memory), area: key, light: key === 'light', custom: true });
   });
   let name = 'Custom Plan';
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
   const program = { name, weeks: 4, ongoing: true, custom: true, days, on, workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
   const base = { program, workouts, ...memory, days: {} };
-  /* Days changed by hand stay that way, unless the new plan has something else on that day. */
-  const changed = Object.entries(old && old.days || {}).filter(([day, x]) => x.was === areaOn(base, +day)), same = {};
+  /* Days changed by hand stay that way, unless the new plan has something else on that day or something new was typed about light days. */
+  const aboutLight = asked && lightLines(wishes).length > 0, typed = ([day, x]) => aboutLight && (x.was === 'light' || x.area === 'light' || wishes.light.concat(wishes.hard).includes(+day));
+  const changed = Object.entries(old && old.days || {}).filter((x) => x[1].was === areaOn(base, +x[0]) && !typed(x)), same = {};
   changed.forEach(([day, { area, minutes }]) => { const key = `${area} ${minutes}`; same[key] = { area, minutes, on: [...(same[key] ? same[key].on : []), +day] }; });
   const plan = Object.values(same).reduce((now, x) => fitDay(S, now, x.on, x.area, x.minutes), base), made = { workouts: plan.workouts, program: plan.program, ...memory };
   return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program: plan.program, workouts: plan.workouts, days: plan.days, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
