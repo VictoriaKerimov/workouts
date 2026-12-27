@@ -5,8 +5,8 @@ A workout app for your phone: it plans your week, shows you each move, keeps tra
 ## What it does
 
 - **Today's workout**, made to fit the time you have, your equipment and anything you want to go easy on, at home or at the gym.
-- **62 moves** with a looping demo, steps, tips and the muscles they work. **113 workouts** from 10 minutes to 2 hours and **121 programs** of 1 to 10 weeks, mostly full body, plus your own.
-- **Doing a workout:** weights, reps, sets, and a rest timer with a chime near the end. Next time it suggests a little more, from what you did and how it felt.
+- **62 moves** with a looping demo, steps, tips and the muscles they work. **113 workouts** from 10 minutes to 2 hours and **121 programs** of 1 to 10 weeks, most of them split by muscle area (with 277 workouts of their own), plus your own.
+- **Doing a workout:** a warm-up of easy moves or your own cardio with a timer, weights, reps, sets, and a rest timer with a chime near the end. Next time it suggests a little more, from what you did and how it felt.
 - **Progress:** a body that gets redder where you train, a calendar, a chart for each move, week streaks and 20 badges.
 - **Quick log** for walks, runs, classes and more, and workouts pasted from Apple Health.
 - **Calorie Tracker** (Settings): enter its sync code and your workouts show up there with the calories they burned. They are encrypted on your phone before they are sent.
@@ -30,6 +30,8 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/history.js` | Muscles, streaks, records, badges |
 | `js/data.js` | The library of moves, workouts and programs |
 | `js/custom.js` | The custom plan: makes it from the setup answers and changes it after each workout |
+| `js/wishes.js` | Reads what someone typed under "Anything else?" |
+| `js/harder.js` | The "Too easy" button on a move |
 | `js/names.js` | Library names that changed, so old plans carry on |
 | `js/view.js` | Draws the screens |
 | `js/store.js` | Saving on the phone, and backups |

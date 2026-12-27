@@ -1,5 +1,6 @@
 // What the saved workouts add up to: muscles, streaks, records, the chart and the badges.
-// A saved workout is { id, date, at, kind, name, minutes, moves: [{ name, sets: [{ reps, weight }] }], feel }.
+// A saved workout is { id, date, at, kind, name, minutes, moves: [{ name, sets: [{ reps, weight }] }], feel, warm }.
+// `warm` is { kind, minutes } when it began with cardio.
 // `kind` is 'Workout', or an activity such as 'Walk' that only has a time.
 import { ACTIVITIES } from './activities.js';
 import { addDays, mondayOf } from './dates.js';
@@ -20,8 +21,10 @@ export function tally(list) {
   return sum;
 }
 export function loadOf(session) {
-  if (session.kind === 'Workout') return tally(session.moves.map((m) => [m.name, m.sets.length]));
-  return Object.fromEntries(ACTIVITIES[session.kind].muscles.map((m) => [m, session.minutes / 15]));
+  const timed = ({ kind, minutes }) => Object.fromEntries(((ACTIVITIES[kind] || {}).muscles || []).map((m) => [m, minutes / 15]));
+  if (session.kind !== 'Workout') return timed(session);
+  const moves = tally(session.moves.map((m) => [m.name, m.sets.length]));
+  return session.warm ? addLoads(moves, timed(session.warm)) : moves;
 }
 export const loadBetween = (sessions, from, to) => sessions.filter((s) => s.date >= from && s.date <= to).reduce((sum, s) => addLoads(sum, loadOf(s)), {});
 
@@ -51,6 +54,14 @@ export function isPerfectWeek(S, monday) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const planned = days.filter((d) => plannedFor(S, d)).length;
   return planned >= 2 && days.filter((d) => S.sessions.some((s) => s.date === d)).length >= planned;
+}
+
+/* How much of the program with an end is done, from 0 to 1: its workout days that have a workout. The custom plan has no end. */
+export function programPart(S) {
+  const program = S.program && programNamed(S, S.program.name);
+  if (!program || program.ongoing) return 0;
+  const days = Array.from({ length: program.weeks * 7 }, (_, i) => addDays(S.program.monday, i)).filter((d) => plannedFor(S, d));
+  return days.length ? days.filter((d) => S.sessions.some((s) => s.date === d)).length / days.length : 0;
 }
 
 /* ---------- One move over time ---------- */
@@ -111,7 +122,7 @@ function badgeCounts(S) {
     'First push-up': most('Push-up') ? 1 : 0, 'First pull-up': most('Pull-up') ? 1 : 0, 'One-minute plank': most('Plank'),
     'My own way': S.myWorkouts.length ? 1 : 0,
     'Head to toe': Math.max(0, ...weeks.map((w) => Object.values(loadBetween(all, w, addDays(w, 6))).filter((sets) => sets >= 1).length)),
-    Finisher: program ? weeks.filter((w) => weekNumber(S, w) >= 1 && weekNumber(S, w) <= program.weeks).length : 0,
+    Finisher: program && !program.ongoing ? weeks.filter((w) => weekNumber(S, w) >= 1 && weekNumber(S, w) <= program.weeks).length : 0,
     'Early bird': all.some((s) => s.kind === 'Workout' && new Date(s.at).getHours() < 8) ? 1 : 0,
     'Full hour': all.some((s) => s.minutes >= 60) ? 1 : 0,
   };

@@ -19,9 +19,9 @@ test('the code makes the same room as in the Calorie Tracker, and its documents 
 
 test('only what the Calorie Tracker needs is shared, for the last 60 days', () => {
   const old = { ...run, id: 'old', date: '2026-10-01' };
-  assert.deepEqual(workoutsDoc([old, run, { ...lift, kcal: 210 }], '2026-12-25'), { v: 1, from: '2026-10-26', done: [
+  assert.deepEqual(workoutsDoc([old, run, { ...lift, kcal: 210, warm: { kind: 'Bike', minutes: 10 } }], '2026-12-25'), { v: 1, from: '2026-10-26', done: [
     { id: 'a', date: '2026-12-24', kind: 'Run', type: 'Cardio', name: 'Run', minutes: 30 },
-    { id: 'b', date: '2026-12-25', kind: 'Workout', type: 'Strength', name: 'Full body', minutes: 45, kcal: 210 },
+    { id: 'b', date: '2026-12-25', kind: 'Workout', type: 'Strength', name: 'Full body', minutes: 45, warm: { kind: 'Bike', minutes: 10 }, kcal: 210 },
   ] });
 });
 

@@ -10,7 +10,7 @@ const DAYS_BACK = 60, SEND_WAIT = 1500, CHECK_EVERY = 120000;
 /* What the Calorie Tracker gets. `from` tells it which days this covers, so a workout deleted here goes away there too. */
 export function workoutsDoc(sessions, today) {
   const from = addDays(today, -DAYS_BACK);
-  return { v: 1, from, done: sessions.filter((s) => s.date >= from).map((s) => ({ id: s.id, date: s.date, kind: s.kind, type: typeOf(s), name: s.name, minutes: s.minutes, ...(s.kcal ? { kcal: s.kcal } : {}) })) };
+  return { v: 1, from, done: sessions.filter((s) => s.date >= from).map((s) => ({ id: s.id, date: s.date, kind: s.kind, type: typeOf(s), name: s.name, minutes: s.minutes, ...(s.warm ? { warm: s.warm } : {}), ...(s.kcal ? { kcal: s.kcal } : {}) })) };
 }
 
 /* `sessions` gives the saved workouts, `changed` runs when there is something new to show. */

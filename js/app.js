@@ -1,6 +1,7 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
 import { connection } from './connect.js';
-import { editPlan, grow, isStale, makePlan } from './custom.js';
+import { clearOld, editPlan, fillUp, grow, isStale, makePlan } from './custom.js';
+import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
 import { frame } from './figure.js';
 import { isPerfectWeek, newBadges } from './history.js';
@@ -8,6 +9,7 @@ import { values, todayPlan } from './screens.js';
 import * as Sound from './sound.js';
 import { backupText, load, readBackup, save } from './store.js';
 import * as T from './training.js';
+import { keepHarder, makeHarder, takeBack } from './harder.js';
 import { mount, setValue } from './view.js';
 import { THEMES } from './themes.js';
 
@@ -22,8 +24,8 @@ let S = load();
 const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
-  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', ask: null, toast: '', paste: '', finished: '', won: null,
-  before: null, changes: [], open: [],
+  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
+  before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
 const tracker = connection({ sessions: () => S.sessions, changed: () => render() });
@@ -104,8 +106,8 @@ const act = {
   save: keep,
   go(screen, more = {}) {
     const el = scroller();
-    if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -134,13 +136,13 @@ const act = {
   },
   /* Shows the whole custom plan. It only starts from the button there. */
   seeCustom() { act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0 }); },
-  /* The custom plan: made the first time, then made again from the new answers. The week it is in stays. */
+  /* The custom plan: made the first time, then made again from the new answers. It starts over from today, and logged workouts stay. */
   customPlan() {
     const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
     if (isStale(S)) {
       S.custom = makePlan(S);
-      if (mine) S.program = { ...S.program, name: S.custom.program.name };
-      S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
+      if (mine) Object.assign(S, T.startProgram(S, S.custom.program.name, dayKey()));
+      else S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
       keep();
     }
     act.seeCustom();
@@ -161,11 +163,15 @@ const act = {
       act.go('lib', { tab: 'Programs' });
     } }, { text: 'Keep it' });
   },
-  fitPrograms() { act.go('lib', { tab: 'Programs', words: '', filters: { ...NO_FILTERS, goal: [S.goal], gear: { 'At the gym': ['Gym'], 'At home': T.ownGear(S, 'Home').length > 1 ? ['No gear', 'Some equipment'] : ['No gear'] }[S.where] || [] } }); },
 
   /* The plan */
+  /* Plan, on the first day there is something to do. */
+  showStart() {
+    const now = new Date(), day = Array.from({ length: 14 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12))).find((d) => T.plannedFor(S, d) && !S.sessions.some((s) => s.date === d)) || dayKey();
+    act.go('plan', { planDay: day, planMonth: day.slice(0, 7) === dayKey().slice(0, 7) ? 0 : 1 });
+  },
   startProgram(name) {
-    const start = () => { keep(T.startProgram(S, name, dayKey())); act.go('plan', { ahead: S.program.monday > dayKey() ? 1 : 0 }); };
+    const start = () => { keep(T.startProgram(S, name, dayKey())); act.showStart(); };
     const old = S.program && T.programNamed(S, S.program.name), week = T.weekNumber(S, dayKey());
     if (old && old.name !== name && week > 1 && week <= T.lastWeek(old)) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
     else start();
@@ -269,14 +275,26 @@ const act = {
   startToday() { const plan = todayPlan(S, dayKey()); act.begin(plan.name, plan.items, plan.minutes); },
   begin(name, items, minutes) {
     const start = () => {
-      const all = S.warm && minutes >= 15 ? T.withWarmUp(S, items) : items;
-      keep({ run: { name, minutes, startedAt: new Date().toISOString(), items: all, at: 0, log: {} } });
+      const all = minutes >= 15 ? T.withWarmUp(S, items) : items, warm = T.cardioFirst(S) ? { kind: S.warmKind, minutes: S.warmMinutes, from: 0, done: -1 } : null;
+      keep({ run: { name, minutes, startedAt: new Date().toISOString(), items: all, at: 0, log: {}, warm } });
       act.skipRest();
       act.go('play', { muscles: false });
       stayAwake();
     };
     if (S.run) ask('A workout is still going', `You started ${S.run.name}.`, { text: 'Keep going', run: () => act.go('play') }, { text: 'Start the new one', run: start });
     else start();
+  },
+  /* Cardio before the moves. `from` is when its timer started, `done` the minutes that were done, -1 until it is over. */
+  warming: () => !!S.run && !!S.run.warm && S.run.warm.done < 0,
+  warmLeft() { const { from, minutes } = S.run.warm; return from ? Math.max(0, Math.ceil(minutes * 60 - (Date.now() - from) / 1000)) : minutes * 60; },
+  warmSpent() { const { warm } = S.run || {}; return !warm ? 0 : warm.done >= 0 ? warm.done : warm.from ? Math.min(warm.minutes * 2, Math.round((Date.now() - warm.from) / 60000)) : 0; },
+  startWarm() { Sound.ready(); keep({ run: { ...S.run, warm: { ...S.run.warm, from: Date.now(), rung: false } } }); },
+  /* `minutes` is given when the cardio was done before the workout was opened, or skipped. */
+  endWarm(minutes) {
+    const done = minutes === undefined ? act.warmSpent() : minutes;
+    demoStart = Date.now();
+    keep({ run: { ...S.run, warm: { ...S.run.warm, done, before: minutes > 0 } } });
+    scrollTo(0);
   },
   setsOf(i) {
     const { name, sets } = S.run.items[i];
@@ -286,6 +304,37 @@ const act = {
     const { run } = S;
     run.log[run.at] = act.setsOf(run.at).map((x, k) => k === i ? { ...x, ...more } : x);
     keep();
+  },
+  /* One tap makes a move harder for good. A move with sets done stays until next time. */
+  tooEasy(name) {
+    const { run } = S, playing = U.screen === 'play' && !!run, w = playing ? T.workoutNamed(S, run.name) : null;
+    act.changeMove(name, makeHarder(S, name, playing ? run.items.map((x) => x.name) : [], (w && w.area) || ''));
+    const { to } = S.harder[name] || {};
+    if (to) toast(`${to} from now on`);
+  },
+  notEasy(name) { act.changeMove(name, takeBack(S, name)); },
+  changeMove(name, more) {
+    const { run } = S, before = S.harder[name] || {}, after = (more.harder || S.harder)[name] || {}, from = after.to ? name : before.to, to = after.to || name;
+    U.before = null;
+    Object.assign(S, more);
+    if (run) {
+      const at = run.items.findIndex((x) => !x.part && x.name === (from && before.to !== after.to ? from : name));
+      if (at >= 0) {
+        const log = run.log[at], done = !!log && log.some((s) => s.done);
+        if (from && before.to !== after.to && !done && !run.items.some((x) => x.name === to)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
+        else if (log && before.to === after.to) run.log[at] = log.map((s) => s.done ? s : { ...s, reps: T.repsNow(S, name) });
+      }
+    }
+    if (U.screen === 'detail' && from && before.to !== after.to) U.move = to;
+    demoStart = Date.now();
+    keep();
+  },
+  pickWeight(name, weight) {
+    const { weight: aim, ...rest } = S.harder[name] || {}, all = T.weightsFor(S, name);
+    /* Going back to a lighter weight by hand takes the heavier one back. */
+    const lighter = aim !== undefined && all.indexOf(weight) < all.indexOf(aim), harder = { ...S.harder };
+    if (lighter) { if (rest.to || rest.reps) harder[name] = rest; else delete harder[name]; }
+    keep({ weights: { ...S.weights, [name]: weight }, harder });
   },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
@@ -302,9 +351,21 @@ const act = {
     scrollTo(0);
   },
   leaveRun() {
-    const any = Object.values(S.run.log).flat().some((x) => x.done), drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
-    if (any) ask('Stop here?', '', { text: 'Save what I did', run: act.finishRun }, drop, { text: 'Keep going' });
+    const sets = Object.values(S.run.log).flat().some((x) => x.done), any = sets || act.warmSpent() > 0, drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
+    if (any) ask('Stop here?', '', { text: 'Save what I did', run: sets ? act.finishRun : act.saveWarm }, drop, { text: 'Keep going' });
     else ask('Leave this workout?', '', { text: 'Keep going' }, drop);
+  },
+  /* Only the cardio was done. */
+  saveWarm() {
+    const { run } = S, { kind, text } = WARM_UPS[run.warm.kind], minutes = act.warmSpent();
+    act.skipRest();
+    S.run = null;
+    const won = addSessions([{ date: dayKey(new Date(run.startedAt)), at: run.startedAt, kind, name: text[0].toUpperCase() + text.slice(1), minutes }]);
+    keep();
+    U.trail = [];
+    act.go('home');
+    U.trail = [];
+    badgeToast(won, 'Saved');
   },
   finishRun() {
     const { run } = S;
@@ -314,11 +375,11 @@ const act = {
       return;
     }
     const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
-    const id = newId();
+    const id = newId(), warm = act.warmSpent(), planned = run.minutes + warm, total = spent + (warm && run.warm.before ? warm : 0);
     act.skipRest();
     S.run = null;
-    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: spent > run.minutes * 2 + 30 ? run.minutes : spent, moves, feel: 'Just right' }]);
-    U.before = S.custom;
+    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: total > planned * 2 + 30 ? planned : total, moves, feel: 'Just right', ...(warm ? { warm: { kind: WARM_UPS[run.warm.kind].kind, minutes: warm } } : {}) }]);
+    U.before = S.custom; U.beforeHarder = S.harder;
     aimNext(S.sessions.find((s) => s.id === id));
     growPlan(S.sessions.find((s) => s.id === id));
     keep();
@@ -419,21 +480,28 @@ function growPlan(session) {
   U.changes = [];
   if (!U.before) return;
   const { custom, changes } = grow(S, U.before, session);
-  S.custom = custom; U.changes = changes;
+  /* Too hard twice also takes back a move that was called too easy. */
+  const back = changes.filter((c) => (U.beforeHarder[c.to] || {}).to === c.from).map((c) => c.to);
+  S.custom = custom; S.harder = Object.fromEntries(Object.entries(U.beforeHarder).filter(([n]) => !back.includes(n))); U.changes = changes;
 }
 /* Sets what each move aims for next time. */
 function aimNext(session) {
   session.moves.filter((m) => !m.part).forEach((m) => {
-    const next = T.nextTime(S, m.name, m.sets, session.feel);
+    const wanted = T.nextTime(S, m.name, m.sets, session.feel), next = session.feel === 'Too hard' ? wanted : keepHarder(S, m.name, wanted);
     S.targets[m.name] = next.reps;
     if (next.weight != null) S.weights[m.name] = next.weight;
   });
 }
 
-/* ---------- The clock: rest countdown, a new day, coming back to the app ---------- */
+/* ---------- The clock: warm-up and rest countdown, a new day, coming back to the app ---------- */
 let shownSecond = -1, shownDay = dayKey();
 setInterval(() => {
   if (dayKey() !== shownDay) { shownDay = dayKey(); render(); }
+  if (act.warming() && U.screen === 'play' && S.run.warm.from) {
+    const { warm } = S.run, left = act.warmLeft();
+    if (!left && !warm.rung) { warm.rung = true; if (S.chime) Sound.chime(); }
+    if (left !== shownSecond) { shownSecond = left; render(); }
+  }
   if (!U.rest) return;
   const left = act.restLeft();
   if (left <= 5 && !U.rest.rung) { U.rest.rung = true; if (S.chime) Sound.chime(); }
@@ -458,9 +526,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- Start ---------- */
+if (S.custom && !S.custom.full) { S.custom = fillUp(S); save(S); }
+if (S.custom && !S.custom.clean) { Object.assign(S, clearOld(S, dayKey())); save(S); }
 if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   /* Left open since long ago: keep the sets that were done and close it. */
-  if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else S.run = null;
+  if (Object.values(S.run.log).flat().some((x) => x.done)) act.finishRun(); else if (S.run.warm && S.run.warm.done > 0) act.saveWarm(); else S.run = null;
   U.screen = 'home'; U.ask = null;
   save(S);
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
