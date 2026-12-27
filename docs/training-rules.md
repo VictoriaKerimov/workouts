@@ -20,7 +20,7 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 
 `js/custom.js` makes a plan from the setup answers and changes it after each workout. `tests/custom.test.js` checks the ones marked with *.
 
-- **The week**: split the same way as the programs.* Light days only come when someone asks for them.* A light day has only Easy moves, no lifts, and lasts 45 minutes at most.
+- **The week**: split the same way as the programs.* Light days only come when someone asks for them.* They are spread over the week, or go on the weekdays someone names.* A light day has only Easy moves, no lifts, and lasts 45 minutes at most.
 - **Preferences**: chosen muscles come right after the two main lifts of their day and get an extra set.* Chosen kinds of training decide what fills the rest.
 - **Intensity** is how much work: harder moves, more sets and shorter rests.* A lift never rests under a minute, and heavy barbell lifts keep three. [Singer 2024](https://www.frontiersin.org/articles/10.3389/fspor.2024.1429789/full)
 - **Difficulty** is how hard a move is to get right, its `skill` from 1 to 5. Those numbers are our own judgement. A plan goes one step past the slider only when it runs out of simpler moves, or as someone grows.*

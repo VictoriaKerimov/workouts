@@ -1,5 +1,5 @@
 // Reads what someone typed under "Anything else?" by looking for words it knows. Nothing is sent anywhere.
-// It knows moves, muscles, kinds of training, equipment, sore spots and days of the week. Whatever else is typed comes back in `unused`.
+// It knows moves, muscles, kinds of training, equipment, sore spots, days off and light days. Whatever else is typed comes back in `unused`.
 import { MOVES } from './data.js';
 
 const named = (test) => MOVES.filter((m) => test.test(m.name)).map((m) => m.name);
@@ -35,6 +35,21 @@ const THINGS = [
 const SPOT_OF = { shoulders: 'Shoulders', 'upper back': 'Back', 'lower back': 'Back' };
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], DAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?';
 const dayAt = (word) => DAYS.findIndex((d) => d.slice(0, 3).toLowerCase() === word.slice(0, 3));
+const SPAN = `(?:${DAY} ?(?:to|-|through|thru|until) ?${DAY}|weekends?|week ?days|${DAY})`;
+/* The weekdays in some words: "Mon to Wed", "weekends", "Fridays". */
+const daysIn = (text) => [...new Set((text.match(new RegExp(`(?<![\\w'-])${SPAN}(?![\\w'])`, 'g')) || []).flatMap((t) => {
+  if (/^weekend/.test(t)) return [5, 6];
+  if (/^week/.test(t)) return [0, 1, 2, 3, 4];
+  const ends = t.split(/ ?(?:to|-|through|thru|until) ?/);
+  if (ends.length < 2) return [dayAt(t)];
+  const [a, b] = ends.map(dayAt);
+  return Array.from({ length: (b - a + 7) % 7 + 1 }, (_, i) => (a + i) % 7);
+}))];
+/* "Light days on Wednesday and Sunday", "make Fridays easy", "no light day on Monday". A day that is said to be off isn't part of it. */
+const ONE = `${SPAN}(?![\\w'])(?! ?(?:is |are |as |= ?)?(?:off|free|rest|busy))`, LIST = `${ONE}(?:(?: ?, ?(?:and )?| and | & | ?/ ?| or )(?:on |every )?${ONE})*`;
+const LIGHT = new RegExp(`(?<![\\w'-])(?:(?<no1>(?:no|not|never|without|don't want|do not want) (?:any |my |a )?)?(?:(?:\\d|an?|one|two|three|four|my|the|all|both) )*(?:light|lighter|easy|easier)(?: (?:days?|workouts?|sessions?|ones?|training))?(?: (?:should|to|must|can|could|would))?(?: (?:be|are|is|go|fall))? ?[,:=-]? ?(?:(?:only )?(?:on|for|every|each) )?(?:the |my |both )?(?<days1>${LIST})`
+  + `|(?<!\\b(?:rest|off|free|busy) (?:on |every )?)(?<days2>${LIST})(?: (?:should|to|must|can|could|would))?(?<no2> not| never| isn't| aren't)?(?: (?:be|are|is|as))? ?[:=-]? ?(?<no3>not )?(?:(?:my|the|an?) )?(?:light|lighter|easy|easier)(?: (?:days?|workouts?|sessions?|ones?|training))?)(?![\\w'])`, 'g');
+
 /* What the words before (or right after) a thing say about it. Earlier lines win. */
 const NOT = "(?:do not|don't|dont|did not|didn't|not|never)", CAN = "(?:cannot|can not|can't|cant)";
 const SAYS = [
@@ -48,7 +63,7 @@ const SAYS = [
 const ASKED = '(?:\\d+|an?|one|two|three|half an)[- ]?(?:to |- ?)?\\d*[- ]?(?:min(?:ute)?s?|hours?|hrs?)\\b|(?:\\d|two|three|four|five|six|seven) (?:days?|times|x)(?: (?:a|per|each) week)?|every ?day|light days?|harder|easier|(?<!too )hard|intens\\w+|shorter|longer|beginner|advanced'
   + '|(?<!n\'t |not |dont |never )(?:have|own|got|bought) (?:a |an |some |my |only )?(?:pair of )?(?:[\\w.]+ ?(?:lb|lbs|kg|pound)s? )?(?:dumb+ells?|kettle ?bells?|(?:resistance )?bands?|bar ?bells?|bench|pull[- ]?up bar|weights)';
 const FILLER = new Set(("a an the i i'm im i'd i've ive me my mine you your we it its it's is are am be been was to of in on at for with and or so if as also but because cause when while then this that these those there some any all really very too much many lot lots "
-  + 'please pls thanks thank just can could would will should do doing does have has get got give make put keep let like bit little kind maybe think feel try trying need needs exercise exercises move moves muscle muscles workout workouts work working out train training day days plan program week weekly every each '
+  + 'please pls thanks thank just go can could would will should do doing does have has get got give make put keep let like bit little kind maybe think feel try trying need needs exercise exercises move moves muscle muscles workout workouts work working out train training day days plan program week weekly every each '
   + 'hate from by into up them they or stuff things thing stay off rest free busy available know not no nothing ok okay hi hello hey both overall able especially mostly mainly right left two joint joints').split(' '));
 const RESTING = /\b(rest(?:ing)?|off|free|busy|unavailable)\b/;
 
@@ -56,10 +71,16 @@ const all = (text, words) => [...text.matchAll(new RegExp(`(?<![\\w'-])(?:${word
 const longest = (list) => { const kept = []; list.sort((a, b) => (b.to - b.at) - (a.to - a.at)).forEach((x) => { if (!kept.some((y) => x.at < y.to && y.at < x.to)) kept.push(x); }); return kept.sort((a, b) => a.at - b.at); };
 const sayings = (text) => { const found = []; SAYS.forEach(([says, words]) => all(text, words).forEach((x) => { if (!found.some((y) => x.at < y.to && y.at < x.to)) found.push({ ...x, says }); })); return found.sort((a, b) => a.at - b.at); };
 
-function readSentence(raw, out) {
+function readSentence(said, out) {
+  let raw = said;
+  for (const m of said.toLowerCase().matchAll(LIGHT)) {
+    const { no1, no2, no3, days1, days2 } = m.groups;
+    out[no1 || no2 || no3 ? 'hard' : 'light'].push(...daysIn(days1 || days2));
+    raw = raw.slice(0, m.index) + ' '.repeat(m[0].length) + raw.slice(m.index + m[0].length);
+  }
   const text = raw.toLowerCase(), asked = all(text, ASKED), clear = (list, from) => list.reduce((t, x) => t.slice(0, x.at) + ' '.repeat(x.to - x.at) + t.slice(x.to), from);
   const rest = clear(asked, text), things = longest(THINGS.flatMap((thing) => all(rest, thing.words).map((x) => ({ ...x, thing })))), says = sayings(clear(things, rest));
-  const days = all(rest, `${DAY} ?(?:to|-|through|thru|until) ?${DAY}|weekends?|week ?days|${DAY}`), used = [...asked, ...says], unused = [], swapping = /\b(swap|replace)\b/.exec(rest);
+  const days = all(rest, SPAN), used = [...asked, ...says], unused = [], swapping = /\b(swap|replace)\b/.exec(rest);
   const comma = (x) => { const from = rest.lastIndexOf(',', x.at) + 1, to = rest.indexOf(',', x.at); return [from, to < 0 ? rest.length : to]; };
   const about = (x) => {
     const before = says.filter((y) => y.at < x.at).pop(), after = says.find((y) => y.at >= x.to && y.at < comma(x)[1]);
@@ -69,14 +90,7 @@ function readSentence(raw, out) {
   asked.forEach((x) => out.asked.push(raw.slice(x.at, x.to)));
   if (days.length) {
     const shared = things.some((x) => days.some((d) => comma(d)[0] === comma(x)[0]));
-    const which = [...new Set(days.flatMap(({ text: t }) => {
-      if (/^weekend/.test(t)) return [5, 6];
-      if (/^week/.test(t)) return [0, 1, 2, 3, 4];
-      const ends = t.split(/ ?(?:to|-|through|thru|until) ?/);
-      if (ends.length < 2) return [dayAt(t)];
-      const [a, b] = ends.map(dayAt);
-      return Array.from({ length: (b - a + 7) % 7 + 1 }, (_, i) => (a + i) % 7);
-    }))];
+    const which = [...new Set(days.flatMap((d) => daysIn(d.text)))];
     const how = about(days[0]), off = shared ? null : how === 'only' || (/\bonly\b/.test(rest) && how !== 'no') ? DAYS.map((_, i) => i).filter((i) => !which.includes(i)) : how === 'no' || RESTING.test(rest) ? which : null;
     if (off && off.length < 7) { out.off.push(...off); used.push(...days); }
     else {
@@ -115,11 +129,11 @@ function readSentence(raw, out) {
 }
 const once = (list) => list.filter((x, i) => list.findIndex((y) => y.label === x.label) === i);
 let last = null;
-/* { avoid, less, want, focus, types } are lists of { label, moves }. `care` holds sore spots, `off` days of the week with no workout (0 is Monday),
+/* { avoid, less, want, focus, types } are lists of { label, moves }. `care` holds sore spots, `off` days of the week with no workout (0 is Monday), `light` the ones that should be light and `hard` the ones that shouldn't,
    `asked` what already has a question of its own, and `unused` whatever it could not read. Leaving something out wins over adding it. */
 export function readWishes(text = '') {
   if (last && last.text === text) return last.out;
-  const out = { avoid: [], less: [], want: [], focus: [], types: [], care: [], off: [], asked: [], unused: [] };
+  const out = { avoid: [], less: [], want: [], focus: [], types: [], care: [], off: [], light: [], hard: [], asked: [], unused: [] };
   text.replace(/[‘’]/g, "'").split(/[.!?;\n]+(?=\s|$)|\bbut\b/i).filter((s) => s.trim()).forEach((s) => readSentence(s, out));
   ['avoid', 'less', 'want', 'focus', 'types'].forEach((key) => { out[key] = once(out[key]); });
   const not = out.avoid.map((x) => x.label);
@@ -127,6 +141,9 @@ export function readWishes(text = '') {
   ['care', 'off', 'asked', 'unused'].forEach((key) => { out[key] = [...new Set(out[key])]; });
   if (out.off.length > 6) out.off = [];
   out.off.sort();
+  /* No workout wins over a light one, and a light day over one that shouldn't be. */
+  out.light = [...new Set(out.light)].filter((d) => !out.off.includes(d)).sort();
+  out.hard = [...new Set(out.hard)].filter((d) => !out.off.includes(d) && !out.light.includes(d)).sort();
   last = { text, out };
   return out;
 }
@@ -137,6 +154,6 @@ export const spotNames = (care) => join(care.map((c) => c.toLowerCase()));
 export function wishLines(text, typing = false) {
   const w = readWishes(text), unused = w.unused.filter((x) => !typing || !text.replace(/[‘’]/g, "'").endsWith(x));
   return [...w.avoid.map((x) => `No ${x.label}`), ...w.less.map((x) => `Less ${x.label}`), ...w.want.map((x) => `Add ${x.label}`), ...w.focus.concat(w.types).map((x) => `${x.only ? 'Only' : 'More'} ${x.label}`),
-    ...(w.care.length ? [`Go easy on: ${spotNames(w.care)}`] : []), ...(w.off.length ? [`No workouts on ${dayNames(w.off)}`] : [])].map((t) => ({ ok: true, t }))
+    ...(w.care.length ? [`Go easy on: ${spotNames(w.care)}`] : []), ...(w.off.length ? [`No workouts on ${dayNames(w.off)}`] : []), ...(w.light.length ? [`Light on ${dayNames(w.light)}`] : []), ...(w.hard.length ? [`Not light on ${dayNames(w.hard)}`] : [])].map((t) => ({ ok: true, t }))
     .concat(w.asked.map((x) => ({ ok: false, t: `“${x}” has its own question` })), unused.map((x) => ({ ok: false, t: `Can’t use “${x}”` })));
 }

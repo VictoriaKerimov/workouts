@@ -95,3 +95,35 @@ test('asking for a move brings it back once, until it is taken out again', () =>
   S.ask = 'please add inchworms'; S.custom = makePlan(S);
   assert.ok(movesOf(S).includes('Inchworm'));
 });
+test('light days go on the weekdays someone names', () => {
+  const at = (S) => S.custom.program.on.filter((d, i) => S.custom.workouts.find((w) => w.name === S.custom.program.workouts[i]).light);
+  Object.entries({
+    'light days on Wednesday and Sunday': 'Light on Wednesdays and Sundays',
+    'I want 2 light days, Wed and Sun': 'Light on Wednesdays and Sundays',
+    'Light days should be on Mondays, Thursdays and Saturdays please': 'Light on Mondays, Thursdays and Saturdays',
+    'make Fridays easy': 'Light on Fridays',
+    'Can you make Sunday a light day': 'Light on Sundays',
+    'my light day should be Tuesday': 'Light on Tuesdays',
+    'easy on weekends': 'Light on Saturdays and Sundays',
+    'light on Wednesday, Sunday off': 'No workouts on Sundays | Light on Wednesdays',
+    'rest on Sundays and light on Wednesdays': 'No workouts on Sundays | Light on Wednesdays',
+    'rest on Sunday, Wednesday light': 'No workouts on Sundays | Light on Wednesdays',
+    'no lunges, light days on Friday, more glutes': 'No lunges | More glutes | Light on Fridays',
+    'no light days on Monday': 'Not light on Mondays',
+    'Monday should not be light': 'Not light on Mondays',
+    'go easy on my knees': 'Go easy on: knees',
+    'light days': '“light days” has its own question',
+  }).forEach(([text, want]) => assert.equal(said(text), want, text));
+  /* The days are trained on, and the rest of the week still adds up. */
+  for (const days of [2, 3, 4, 5, 6]) for (const light of [0, 1, 2]) for (const [ask, named] of [['light days on Wednesday and Sunday', [2, 6]], ['light on Friday', [4]]]) {
+    const S = person(ask, { days, light }), label = `${ask} ${days} ${light}`;
+    assert.equal(S.custom.program.on.length, days, label);
+    assert.ok(named.every((d) => at(S).includes(d)), label);
+    assert.equal(at(S).length, Math.max(named.length, Math.min(light, days - 1)), label);
+  }
+  assert.match(notes(person('light days on Wednesday and Sunday')), /^Light on Wednesdays and Sundays$/);
+  /* Naming a day that shouldn't be light moves the light day. */
+  const usual = at(person('', { light: 1 }))[0], name = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][usual];
+  assert.ok(!at(person(`no light day on ${name}`, { light: 1 })).includes(usual));
+  assert.match(notes(person('light on weekdays', { days: 3 })), /Couldn’t make Thursdays and Fridays light: only 3 days a week/);
+});
