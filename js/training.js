@@ -208,6 +208,17 @@ export function warmUpMinutes(S, items, minutes) {
   return minutes < 15 ? 0 : Math.round(totalMinutes(S, withWarmUp(S, items).filter((x) => x.part === 'Warm-up')));
 }
 
+/* How long a workout really took, in minutes. `spent` is the cardio part, `lastAt` when the last set was ticked.
+   Cardio done before the app was opened is added, but only the part that isn't already on the clock.
+   When Finish was tapped long after the last set, the time since that set doesn't count. */
+const FORGOTTEN = 10 * 60000;
+export function workedMinutes(run, spent, now) {
+  const opened = +new Date(run.startedAt), { before, at = opened } = run.warm || {};
+  const start = before ? Math.min(opened, at - spent * 60000) : opened, end = run.lastAt && now - run.lastAt > FORGOTTEN ? run.lastAt : now;
+  const total = Math.max(1, spent, Math.round((end - start) / 60000)), planned = run.minutes + spent;
+  return total > planned * 2 + 30 ? planned : total;
+}
+
 /* ---------- Weights ---------- */
 const KG = 0.45359237;
 export const weightText = (S, lb) => S.unit === 'kg' ? `${Math.round(lb * KG * 2) / 2} kg` : `${Math.round(lb * 10) / 10} lb`;

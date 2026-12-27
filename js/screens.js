@@ -286,7 +286,7 @@ const SCREENS = {
 
   done(o, S, U, act) {
     const s = S.sessions.find((x) => x.id === U.finished);
-    o.dMin = minutesText(s.minutes); o.dmap = bodyMap(loadOf(s), 4);
+    o.dMin = minutesText(s.minutes); o.dTime = () => act.editTime(s); o.dmap = bodyMap(loadOf(s), 4);
     o.feel = segments(['Too easy', 'Just right', 'Too hard'], s.feel, act.setFeel);
     o.changes = U.changes.map((c) => ({ from: c.from, to: c.to, open: () => act.go('detail', { move: c.to }) })); o.hasChanges = U.changes.length > 0;
     o.hasWon = !!U.won; o.noWon = !U.won; if (U.won) o.won = medal(U.won);
@@ -612,7 +612,14 @@ function overlays(o, S, U, act, today) {
   o.dayOn = rows.length > 0; o.dayX = () => act.show({ day: '' });
   if (o.dayOn) {
     o.dayT = longDate(U.day);
-    o.dayRows = rows.map((s) => ({ t: s.name, s: minutesText(s.minutes), moves: (s.warm ? [{ n: 'Warm-up', d: `${minutesText(s.warm.minutes)} ${(Object.values(WARM_UPS).find((x) => x.kind === s.warm.kind) || WARM_UPS.Any).text}` }] : []).concat((s.moves || []).map((m) => ({ n: m.name, d: setsLine(S, m.sets) }))), cut: () => act.deleteSession(s) }));
+    o.dayRows = rows.map((s) => ({ t: s.name, s: minutesText(s.minutes), moves: (s.warm ? [{ n: 'Warm-up', d: `${minutesText(s.warm.minutes)} ${(Object.values(WARM_UPS).find((x) => x.kind === s.warm.kind) || WARM_UPS.Any).text}` }] : []).concat((s.moves || []).map((m) => ({ n: m.name, d: setsLine(S, m.sets) }))), time: () => act.editTime(s), cut: () => act.deleteSession(s) }));
+  }
+
+  o.tmOn = !!U.timing;
+  if (U.timing) {
+    const { n } = U.timing, max = Math.max(120, Math.ceil(n / 30) * 30), every = max > 240 ? 60 : 30, set = (m) => act.show({ timing: { ...U.timing, n: Math.min(max, Math.max(1, m)) } });
+    o.te = { t: minutesText(n), v: String(n), max: String(max), x: place(n, 0, max), set: (e) => set(+e.target.value), less: () => set(n - 1), more: () => set(n + 1), save: act.saveTime, close: () => act.show({ timing: null }),
+      ticks: Array.from({ length: max / 5 + 1 }, (_, i) => { const at = i * 5, big = at % every === 0; return { x: place(at, 0, max), h: big ? '20px' : '11px', c: at <= n ? 'var(--brand-line)' : 'color-mix(in srgb, var(--ink) 30%, transparent)', l: big ? String(at) : '' }; }) };
   }
 
   o.askOn = !!U.ask; o.askX = () => act.show({ ask: null });

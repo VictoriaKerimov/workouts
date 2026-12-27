@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readHealth } from '../js/activities.js';
-import { connection, workoutsDoc } from '../js/connect.js';
+import { fresh } from '../js/store.js';
+import * as T from '../js/training.js';
+import { connection, planAhead, workoutsDoc } from '../js/connect.js';
+import { addDays } from '../js/dates.js';
 import * as Sync from '../js/sync.js';
 
 /* The same code and document are checked in the Calorie Tracker's tests/sync.test.js, so the apps can't drift apart. */
@@ -19,10 +22,24 @@ test('the code makes the same room as in the Calorie Tracker, and its documents 
 
 test('only what the Calorie Tracker needs is shared, for the last 60 days', () => {
   const old = { ...run, id: 'old', date: '2026-10-01' };
-  assert.deepEqual(workoutsDoc([old, run, { ...lift, kcal: 210, warm: { kind: 'Bike', minutes: 10 } }], '2026-12-25'), { v: 1, from: '2026-10-26', done: [
+  assert.deepEqual(workoutsDoc([old, run, { ...lift, kcal: 210, warm: { kind: 'Bike', minutes: 10 } }], '2026-12-25'), { v: 1, from: '2026-10-26', plan: [], done: [
     { id: 'a', date: '2026-12-24', kind: 'Run', type: 'Cardio', name: 'Run', minutes: 30 },
     { id: 'b', date: '2026-12-25', kind: 'Workout', type: 'Strength', name: 'Full body', minutes: 45, warm: { kind: 'Bike', minutes: 10 }, kcal: 210 },
   ] });
+});
+
+test('the planned workouts of the next two weeks are shared, until they are done', () => {
+  const today = '2026-12-28', S = { ...fresh(), ...T.startProgram(fresh(), 'Total Body Strength', today) }, days = Array.from({ length: 14 }, (_, i) => addDays(today, i)).filter((d) => T.plannedFor(S, d));
+  const plan = planAhead(S, today);
+  assert.ok(plan.length > 0);
+  assert.deepEqual(plan.map((p) => p.date), days);
+  assert.equal(plan[0].name, T.plannedFor(S, days[0]));
+  assert.equal(planAhead({ ...S, warmKind: 'Run', warmMinutes: 20 }, today)[0].minutes, planAhead({ ...S, warm: false }, today)[0].minutes + 20);
+  assert.equal(planAhead({ ...S, warm: false, minutes: { date: days[0], n: 25 } }, today)[0].minutes, 25);
+  /* The easy moves of a warm-up count too, so both apps show the same time. */
+  assert.ok(plan[0].minutes > planAhead({ ...S, warm: false }, today)[0].minutes);
+  assert.equal(planAhead({ ...S, sessions: [{ ...lift, date: days[0] }] }, today)[0].date, days[1]);
+  assert.deepEqual(planAhead(fresh(), today), []);
 });
 
 test('calories in a pasted Apple Health workout are kept', () => {

@@ -1,5 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
-import { connection } from './connect.js';
+import { connection, planAhead } from './connect.js';
 import { areaOn, changeDays, clearOld, editPlan, grow, isStale, makePlan, usualDays } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate, weekday } from './dates.js';
@@ -25,12 +25,12 @@ let S = load();
 const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
-  quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
+  quick: '', logMinutes: 30, timing: null, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
   more: false, adjust: false, extra: false, swap: '', editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
-const tracker = connection({ sessions: () => S.sessions, changed: () => render() });
+const tracker = connection({ sessions: () => S.sessions, plan: (today) => planAhead(S, today), changed: () => render() });
 
 /* ---------- Drawing ---------- */
 let waiting = false;
@@ -312,7 +312,7 @@ const act = {
   endWarm(minutes) {
     const done = minutes === undefined ? act.warmSpent() : minutes;
     demoStart = Date.now();
-    keep({ run: { ...S.run, warm: { ...S.run.warm, done, before: minutes > 0 } } });
+    keep({ run: { ...S.run, warm: { ...S.run.warm, done, before: minutes > 0, at: Date.now() } } });
     scrollTo(0);
   },
   setsOf(i) {
@@ -389,6 +389,7 @@ const act = {
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
     U.hold = null; U.setAt = -1;
+    if (done) run.lastAt = Date.now();
     act.changeSet(i, { done });
     const next = act.nextMove(), full = act.setsOf(run.at).every((x) => x.done);
     if (done && !(full && next < 0)) act.startRest(T.restFor(S, name));
@@ -427,11 +428,11 @@ const act = {
       ask('No sets done yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true })); }); act.finishRun(); } }, { text: 'Go back' });
       return;
     }
-    const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
-    const id = newId(), warm = act.warmSpent(), planned = run.minutes + warm, total = spent + (warm && run.warm.before ? warm : 0);
+    const date = dayKey(new Date(run.startedAt));
+    const id = newId(), warm = act.warmSpent(), minutes = T.workedMinutes(run, warm, Date.now());
     act.skipRest();
     S.run = null;
-    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes: total > planned * 2 + 30 ? planned : total, moves, feel: 'Just right', ...(warm ? { warm: { kind: WARM_UPS[run.warm.kind].kind, minutes: warm } } : {}) }]);
+    U.won = addSessions([{ id, date, at: run.startedAt, kind: 'Workout', name: run.name, minutes, moves, feel: 'Just right', ...(warm ? { warm: { kind: WARM_UPS[run.warm.kind].kind, minutes: warm } } : {}) }]);
     U.before = S.custom; U.beforeHarder = S.harder;
     aimNext(S.sessions.find((s) => s.id === id));
     growPlan(S.sessions.find((s) => s.id === id));
@@ -500,6 +501,14 @@ const act = {
     keep();
     act.go('data', { paste: '' });
     badgeToast(won, `Added ${fresh.length}`);
+  },
+  /* Puts right how long a saved workout took. A new list, so the Calorie Tracker gets it too. */
+  editTime(s) { act.show({ timing: { id: s.id, n: s.minutes } }); },
+  saveTime() {
+    const { id, n } = U.timing;
+    U.timing = null;
+    keep({ sessions: S.sessions.map((s) => s.id !== id ? s : { ...s, minutes: n, ...(s.warm ? { warm: { ...s.warm, minutes: Math.min(s.warm.minutes, n) } } : {}) }) });
+    toast('Saved');
   },
   deleteSession(s) {
     ask(`Delete ${s.name}?`, longDate(s.date), { text: 'Delete', run: () => keep({ sessions: S.sessions.filter((x) => x !== s) }) }, { text: 'Keep it' });
