@@ -26,3 +26,16 @@ test('the old single switch carries over', () => {
   assert.deepEqual(old(false), [false, false]);
   assert.deepEqual(old(true), [true, true]);
 });
+
+test('the time of a workout counts every minute once', () => {
+  const min = 60000, start = Date.parse('2026-12-26T18:00:00Z'), run = (more) => ({ startedAt: new Date(start).toISOString(), minutes: 30, ...more });
+  assert.equal(T.workedMinutes(run(), 0, start + 40 * min), 40);
+  /* Opened first, then 30 minutes of cardio, then "I already did it": that cardio is on the clock already. */
+  assert.equal(T.workedMinutes(run({ warm: { before: true, at: start + 30 * min } }), 30, start + 48 * min), 48);
+  /* Cardio done before the app was opened. */
+  assert.equal(T.workedMinutes(run({ warm: { before: true, at: start + min } }), 30, start + 19 * min), 48);
+  /* Finish tapped half an hour after the last set. */
+  assert.equal(T.workedMinutes(run({ lastAt: start + 48 * min }), 0, start + 77 * min), 48);
+  assert.equal(T.workedMinutes(run({ lastAt: start + 45 * min }), 0, start + 48 * min), 48);
+  assert.equal(T.workedMinutes(run(), 0, start + 600 * min), 30);
+});
