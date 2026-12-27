@@ -1,5 +1,5 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
-import { connection } from './connect.js';
+import { connection, planAhead } from './connect.js';
 import { clearOld, editPlan, grow, isStale, makePlan } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
@@ -30,7 +30,7 @@ const U = {
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
-const tracker = connection({ sessions: () => S.sessions, changed: () => render() });
+const tracker = connection({ sessions: () => S.sessions, plan: (today) => planAhead(S, today), changed: () => render() });
 
 /* ---------- Drawing ---------- */
 let waiting = false;
