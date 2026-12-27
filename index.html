@@ -130,6 +130,7 @@
             <h2 style="margin:0;font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.05">{{ restN }}</h2>
             <div style="color:var(--sky-ink);font-weight:600">{{ restS }}</div>
             <button type="button" @click="extra" style="height:54px;border:0;border-radius:16px;background:var(--tint-plus);color:var(--sky-ink);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;margin:6px 0 4px">Do a workout anyway</button>
+            <show when="dayEdit"><button type="button" @click="dayEditGo" class="text-button" style="color:var(--sky-ink)">{{ dayEditT }}</button></show>
           </show>
           <show when="training">
             <div style="display:flex;justify-content:space-between;gap:4px;min-height:150px">
@@ -166,6 +167,8 @@
             </div>
             <input class="rl" type="range" min="5" max="120" step="5" :value="{{ tm }}" @input="setTm" aria-label="How long do you have, in minutes" style="position:absolute;left:0;top:26px;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
           </div>
+          <show when="warmAside"><div style="text-align:center;font-size:15px;color:var(--sky-ink)">{{ workT }}</div></show>
+          <show when="dayEdit"><button type="button" @click="dayEditGo" class="button-soft">{{ dayEditT }}</button></show>
             </show>
           </show>
         </section>
@@ -306,6 +309,7 @@
                 </span></div>
               </show>
             </div></div>
+            <show when="pdEdit"><button type="button" @click="pdEditGo" class="button-soft">{{ pdEditT }}</button></show>
           </section>
         </show>
         <show when="hasProg">
@@ -806,6 +810,7 @@
           </div>
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
+          <show when="dayEdit"><button type="button" @click="dayEditGo" class="button-soft">Change workout or time</button></show>
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Moves</h2></div></div>
             <div class="list">
@@ -1496,7 +1501,7 @@
                   <show when="d.w">
                     <button type="button" @click="d.open" class="plan-day" :style="background:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}"><b>{{ d.n }}</b><span>{{ d.t }}</span></button>
                   </show>
-                  <show when="d.rest"><div class="plan-day" :style="box-shadow:{{ d.ring }}"><b>{{ d.n }}</b></div></show>
+                  <show when="d.rest"><button type="button" @click="d.open" class="plan-day" :style="background:transparent;color:var(--ink2);box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}"><b>{{ d.n }}</b></button></show>
                 </each>
               </div>
             </section>
@@ -2127,6 +2132,35 @@
             </div>
           </div></show>
           <show when="swNone"><p style="margin:0">Nothing else fits your equipment.</p></show>
+        </div>
+      </div>
+    </show>
+
+    <!-- a weekday of the custom plan -->
+    <show when="edOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="edX" aria-label="Close" class="dim"></button>
+        <div role="dialog" :aria-label="{{ edT }}" class="sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="sheet-title">{{ edT }}</h1><button type="button" @click="edX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+          <div class="day-edit">
+            <div style="display:flex;flex-wrap:wrap;gap:6px"><each of="edKinds" as="o"><button type="button" @click="o.pick" class="day-kind" :style="background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+            <show when="edTrain">
+              <div aria-live="polite" class="day-time">{{ edTmT }}</div>
+              <div style="position:relative;height:58px">
+                <div style="position:absolute;left:14px;right:14px;top:8px;height:22px">
+                  <each of="edTicks" as="k">
+                    <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
+                    <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">{{ k.l }}</span>
+                  </each>
+                  <span :style="position:absolute;left:{{ edTmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--paper)"></span>
+                </div>
+                <input class="rl" type="range" min="10" max="120" step="5" :value="{{ edTm }}" @input="edSet" aria-label="Workout length, in minutes" style="position:absolute;left:0;top:0;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
+              </div>
+              <p class="day-moves">{{ edMoves }}</p>
+              <show when="edShort"><p class="day-moves">{{ edShort }}</p></show>
+            </show>
+          </div>
+          <button type="button" @click="edSave" class="button-main">Save</button>
         </div>
       </div>
     </show>

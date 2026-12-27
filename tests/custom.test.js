@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { betterDays, clearOld, dayFor, editPlan, grow, isStale, makePlan, FOCUS, TYPES } from '../js/custom.js';
+import { DAY_AREAS, areaOn, betterDays, changeDays, clearOld, dayFor, editPlan, grow, isStale, makePlan, usualDays, FOCUS, TYPES } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import { MUSCLES } from '../js/muscles.js';
 import * as T from '../js/training.js';
@@ -172,4 +172,41 @@ test('days left over from an older plan are cleared once', () => {
   assert.deepEqual(clearOld(now, '2026-12-25'), {});
   const other = { ...S, program: { name: 'Low-Impact Strength', monday: '2026-12-14', from: '2026-12-14' } };
   assert.equal(clearOld(other, '2026-12-24').changed, undefined);
+});
+
+test('one weekday can get another length or workout, just as hard, and stays that way', () => {
+  const S = person({ days: 4, length: 60, intensity: 4 }), { on } = S.custom.program, before = JSON.stringify(S.custom), at = (custom, day) => custom.workouts.find((w) => w.name === custom.program.workouts[custom.program.on.indexOf(day)]);
+  const hard = (w) => w.moves.reduce((n, m) => n + T.LEVELS.indexOf(T.moveNamed(m).level), 0) / w.moves.length;
+  /* The same workout in half the time: its main moves stay. */
+  const long = at(S.custom, on[0]), short = at(changeDays(S, [on[0]], long.area, 30), on[0]);
+  assert.equal(JSON.stringify(S.custom), before);
+  assert.deepEqual([short.name, short.minutes, short.moves.slice(0, 2)], [long.name, 30, long.moves.slice(0, 2)]);
+  assert.ok(hard(short) >= hard(long) - 0.3, `${hard(short)} ${hard(long)}`);
+  /* A rest day becomes a workout, and a workout a rest day. */
+  S.custom = changeDays(S, [6], 'full', 30);
+  assert.deepEqual([S.custom.program.days, S.custom.program.on.includes(6), at(S.custom, 6).minutes, areaOn(S.custom, 6)], [5, true, 30, 'full']);
+  S.custom = changeDays(S, [on[1]], 'rest', 30);
+  assert.deepEqual([S.custom.program.days, areaOn(S.custom, on[1])], [4, 'rest']);
+  assert.equal(S.custom.workouts.length, new Set(S.custom.program.workouts).size);
+  /* Both stay when the plan is made again, and after saving. */
+  S.focus = ['Biceps']; S.custom = makePlan(tidy(JSON.parse(JSON.stringify(S))));
+  assert.deepEqual([areaOn(S.custom, 6), at(S.custom, 6).minutes, areaOn(S.custom, on[1])], ['full', 30, 'rest']);
+  /* Going back to the usual number of days drops both. */
+  S.custom = usualDays(S.custom);
+  assert.deepEqual(makePlan(S).program.on, on);
+});
+test('changing one of two light days leaves the other alone, and changing both keeps them the same', () => {
+  const S = person({ days: 6, light: 2, length: 60 }), days = S.custom.program.on.filter((d) => areaOn(S.custom, d) === 'light');
+  const one = changeDays(S, [days[0]], 'light', 30), both = changeDays(S, days, 'light', 30), minutes = (c) => days.map((d) => c.workouts.find((w) => w.name === c.program.workouts[c.program.on.indexOf(d)]).minutes);
+  assert.deepEqual([minutes(one), minutes(both)], [[30, 45], [30, 30]]);
+  assert.deepEqual([one.workouts.length, both.workouts.length], [S.custom.workouts.length + 1, S.custom.workouts.length]);
+  assert.equal(makePlan({ ...S, custom: both, focus: ['Abs'] }).workouts.filter((w) => w.light).length, 1);
+});
+test('a day can become any kind of workout at any length', () => {
+  const S = person({ dumbbells: [[8, 2]], bands: ['Light', 'Medium', 'Heavy'], length: 60, days: 4 });
+  DAY_AREAS.filter((a) => a !== 'rest').forEach((area) => [10, 30, 60, 120].forEach((n) => {
+    const c = changeDays(S, [6], area, n), w = c.workouts.find((x) => x.name === c.program.workouts[c.program.on.indexOf(6)]);
+    assert.ok(w.moves.length && w.minutes <= n, `${area} ${n}: ${w.minutes}`);
+    if (n === 30 || n === 60) assert.equal(w.minutes, n, `${area} ${n}`);
+  }));
 });

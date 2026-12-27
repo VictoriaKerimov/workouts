@@ -1,5 +1,5 @@
 // The custom plan: made from the setup answers, then changed a little after each workout. docs/training-rules.md has the reasons.
-// S.custom is { made, program, workouts, skip, reached, log, asked, ask, notes }. `ask` is what was typed under "Anything else?" and `notes` what came of it. `skip` holds moves to leave out, `reached` moves that were
+// S.custom is { made, program, workouts, skip, reached, log, asked, ask, notes }. `ask` is what was typed under "Anything else?" and `notes` what came of it. `days` holds weekdays changed by hand. `skip` holds moves to leave out, `reached` moves that were
 // grown into or picked by hand, so making the plan again never starts from zero.
 import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from './data.js';
 import { addDays, mondayOf } from './dates.js';
@@ -158,8 +158,10 @@ export function makeDay(answers, key, minutes, used = {}, memory = { skip: [], r
   moreSets(() => true, Math.min(4, top));
   /* The length someone picked counts, so a day that is still short gets a few more moves, and then sets. */
   if (few && short()) moreSets((m) => !small(m), top + 1);
-  for (let n = 1; n <= 4 && !light && short(); n++) { fill([...rest, ...first, 'any', 'any'], cap + n, skill + 1, true); moreSets(() => true, Math.min(4, top)); }
-  if (!light && short()) moreSets(() => true, top + 1);
+  /* Only a light day someone made longer by hand is over 45 minutes. */
+  const easyOnly = light && minutes <= 45;
+  for (let n = 1; n <= 4 && !easyOnly && short(); n++) { fill([...rest, ...first, 'any', 'any'], cap + n, light ? skill : skill + 1, true); moreSets(() => true, Math.min(4, top)); }
+  if (!easyOnly && short()) moreSets(() => true, top + 1);
   chosen.sort((a, b) => order(T.moveNamed(a.name)) - order(T.moveNamed(b.name)));
   chosen.forEach((x) => { used[x.name] = (used[x.name] || 0) + 1; });
   const real = total(), count = {};
@@ -244,9 +246,49 @@ export function makePlan(answers) {
   let name = 'Custom Plan';
   while (S.myPrograms.concat(PROGRAMS, OLD_PROGRAMS).some((p) => p.name === name)) name = `My ${name}`;
   const program = { name, weeks: 4, ongoing: true, custom: true, days, on: daysOn(days, off), workouts: week, color: 'lilac', about: 'Made from your answers. It changes as you get stronger.', goals: [S.goal], styles: [] };
-  const made = { workouts, ...memory };
-  return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program, workouts, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+  const base = { program, workouts, ...memory, days: {} };
+  /* Days changed by hand stay that way, unless the new plan has something else on that day. */
+  const changed = Object.entries(old && old.days || {}).filter(([day, x]) => x.was === areaOn(base, +day)), same = {};
+  changed.forEach(([day, { area, minutes }]) => { const key = `${area} ${minutes}`; same[key] = { area, minutes, on: [...(same[key] ? same[key].on : []), +day] }; });
+  const plan = Object.values(same).reduce((now, x) => fitDay(S, now, x.on, x.area, x.minutes), base), made = { workouts: plan.workouts, ...memory };
+  return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program: plan.program, workouts: plan.workouts, days: plan.days, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
 }
+/* ---------- Changing single days ---------- */
+const workoutOn = (custom, day) => custom.workouts.find((w) => w.name === custom.program.workouts[custom.program.on.indexOf(day)]);
+/* What a weekday is for: an area, or 'rest'. */
+export const areaOn = (custom, day) => { const w = workoutOn(custom, day); return w ? w.area : 'rest'; };
+/* What a day can be changed to: a rest day, any area, or an easy day. */
+export const DAY_AREAS = ['rest', 'full', 'upper', 'lower', 'push', 'pull', 'quads', 'glutes', 'arms', 'core', 'light'];
+/* The moves of a changed day. A different length keeps the day's own moves, most important first, so a shorter one is just as hard. */
+function movesFor(S, custom, before, area, minutes) {
+  const start = before && before.area === area ? before.moves.map((name, i) => ({ name, sets: before.sets[i] })) : [], used = {};
+  custom.workouts.filter((w) => w !== before).forEach((w) => w.moves.forEach((n) => { used[n] = (used[n] || 0) + 1; }));
+  return makeDay(S, area, minutes, used, { skip: custom.skip, reached: custom.reached }, undefined, start.slice(0, T.mostMoves(minutes)).map((x) => minutes < before.minutes ? { ...x, sets: Math.min(3, x.sets) } : x));
+}
+function fitDay(S, custom, on, area, minutes) {
+  const was = Object.fromEntries(on.map((d) => [d, custom.days && custom.days[d] ? custom.days[d].was : areaOn(custom, d)]));
+  const week = Object.fromEntries(custom.program.on.map((d, i) => [d, custom.program.workouts[i]])), before = workoutOn(custom, on[0]);
+  let { workouts } = custom;
+  if (area === 'rest') on.forEach((d) => { delete week[d]; });
+  else {
+    const elsewhere = !!before && Object.keys(week).some((d) => week[d] === before.name && !on.includes(+d)), keep = before && before.area === area;
+    const taken = S.myWorkouts.concat(WORKOUTS, workouts.filter((w) => w !== before || elsewhere)).map((w) => w.name), [long, short] = area === 'only' ? [before.name, before.short] : AREAS[area];
+    /* A workout that is also on another day stays as it is there, so this one gets a letter. */
+    let name = keep ? before.name : long, letter = '';
+    for (let i = 1; taken.includes(name); i++) { letter = ` ${'ABCDEFGH'[i]}`; name = long + letter; }
+    const day = { name, short: keep && !letter ? before.short : short + letter, color: COLORS[area], ...movesFor(S, custom, before, area, minutes), area, light: area === 'light', custom: true };
+    workouts = keep && !elsewhere ? workouts.map((w) => w === before ? day : w) : workouts.concat(day);
+    on.forEach((d) => { week[d] = name; });
+  }
+  const days = Object.keys(week).map(Number).sort((a, b) => a - b), names = days.map((d) => week[d]);
+  return { ...custom, workouts: workouts.filter((w) => names.includes(w.name)), program: { ...custom.program, days: days.length, on: days, workouts: names },
+    days: { ...custom.days, ...Object.fromEntries(on.map((d) => [d, { was: was[d], area, minutes }])) } };
+}
+/* The plan with some weekdays changed for good. */
+export const changeDays = (answers, on, area, minutes) => withTotals(fitDay(withWishes(answers), answers.custom, on, area, minutes));
+/* Which days to train comes from the answers again. Other changes to days stay. */
+export const usualDays = (custom) => ({ ...custom, days: Object.fromEntries(Object.entries(custom.days || {}).filter(([, x]) => x.was !== 'rest' && x.area !== 'rest')) });
+
 /* Until December 26, 2026 a new custom plan kept planned days from the one before. Takes them out once; logged workouts are not touched. */
 export function clearOld(S, today) {
   if (!S.custom || S.custom.clean) return {};

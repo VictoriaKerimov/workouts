@@ -202,6 +202,11 @@ export function withWarmUp(S, items) {
   const after = !S.cool ? [] : pick(['Child’s pose', 'Cobra stretch', 'Seated forward fold']);
   return [...before.map((name) => ({ name, sets: 1, part: 'Warm-up' })), ...items, ...after.map((name) => ({ name, sets: 1, part: 'Cool-down' }))];
 }
+/* Minutes the warm-up adds to a workout, 0 when it is off. */
+export function warmUpMinutes(S, items, minutes) {
+  if (cardioFirst(S)) return S.warmMinutes;
+  return minutes < 15 ? 0 : Math.round(totalMinutes(S, withWarmUp(S, items).filter((x) => x.part === 'Warm-up')));
+}
 
 /* ---------- Weights ---------- */
 const KG = 0.45359237;

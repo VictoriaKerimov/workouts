@@ -273,3 +273,10 @@ test('a timed set gets ready first and does both sides', () => {
   assert.deepEqual(T.timerSteps('Side plank', 20).map((x) => x.label), ['Get ready', 'Hold', 'Switch sides', 'Hold']);
   assert.equal(T.timerSteps('High knees', 30)[1].label, 'Go');
 });
+
+test('the warm-up adds its own time, and none when it is off', () => {
+  const S = fresh(), items = T.buildWorkout(S, WORKOUTS[0].name, 30);
+  assert.ok(T.warmUpMinutes(S, items, 30) >= 1);
+  assert.equal(T.warmUpMinutes({ ...S, warm: false }, items, 30), 0);
+  assert.equal(T.warmUpMinutes({ ...S, warmKind: 'Any', warmMinutes: 30 }, items, 30), 30);
+});

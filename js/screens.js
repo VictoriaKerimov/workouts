@@ -1,6 +1,6 @@
 // The values each screen shows. S is the saved data, U is what is open right now, and `act` holds everything a tap can do (app.js).
 // Names here match the ones used in index.html.
-import { FOCUS, TYPES, betterDays, dayFor, isStale } from './custom.js';
+import { DAY_AREAS, FOCUS, TYPES, areaName, betterDays, changeDays, dayFor, isStale } from './custom.js';
 import { wishLines } from './wishes.js';
 import { MOVES, WORKOUTS } from './data.js';
 import { THEMES } from './themes.js';
@@ -30,9 +30,9 @@ const LEVEL_COLORS = { Easy: 'mint', Medium: 'butter', Hard: 'pink' };
 const level = (lv) => ({ lv, l2: lv === 'Easy' ? 0.25 : 1, l3: lv === 'Hard' ? 1 : 0.25, lc: dark(LEVEL_COLORS[lv]) });
 const toggle = (o, name, on) => { o[`${name}On`] = on; o[`${name}Side`] = on ? 'flex-end' : 'flex-start'; o[`${name}Bg`] = on ? 'var(--brand-line)' : 'var(--knob)'; };
 const place = (n, low, high) => `${((n - low) / (high - low) * 100).toFixed(2)}%`;
-const minuteTicks = (now, color) => Array.from({ length: 24 }, (_, i) => {
-  const n = 5 + i * 5, big = n % 30 === 0 || n === 5;
-  return { x: place(n, 5, 120), h: big ? '20px' : '11px', c: n <= now ? 'var(--brand-line)' : `color-mix(in srgb, ${color} 35%, transparent)`, l: big ? String(n) : '' };
+const minuteTicks = (now, color, from = 5) => Array.from({ length: (120 - from) / 5 + 1 }, (_, i) => {
+  const n = from + i * 5, big = n % 30 === 0 || n === from;
+  return { x: place(n, from, 120), h: big ? '20px' : '11px', c: n <= now ? 'var(--brand-line)' : `color-mix(in srgb, ${color} 35%, transparent)`, l: big ? String(n) : '' };
 });
 /* A ruler with two handles. Moving one handle past the other takes it along. */
 const RULERS = { weeks: ['Weeks', 'week', 1], days: ['Days a week', 'day', 1], length: ['Workout length', 'min', 30] };
@@ -100,6 +100,12 @@ function nextUp(S, today) {
 /* "30 min walk" */
 const warmText = (S) => `${minutesText(S.warmMinutes)} ${WARM_UPS[S.warmKind].text}`;
 
+/* How long a workout takes with the warm-up. */
+const wholeTime = (S, items, minutes) => minutesText(minutes + T.warmUpMinutes(S, items, minutes));
+/* "every Tuesday and Sunday" */
+const everyDay = (on) => `every ${on.map((d) => FULL_DAYS[d]).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
+const customOn = (S) => !!S.custom && !!S.program && S.program.name === S.custom.program.name;
+
 /* A word for a calendar day: the part of the body a workout is for, or the kind of training. */
 export function shortName(w) {
   if (w.short || w.mine) return w.short || w.name;
@@ -124,11 +130,13 @@ function planMonth(o, S, U, act, today) {
   }));
   o.hasPd = !!picked;
   if (!picked) return;
+  o.pdEdit = customOn(S) && picked >= today; o.pdEditT = `Change ${FULL_DAYS[weekday(picked)]}s`; o.pdEditGo = () => act.editDays([weekday(picked)]);
   const { done, w } = on(picked), isToday = picked === today, like = !!w && S.liked.includes(w.name);
   o.pdT = isToday ? 'Today' : longDate(picked);
   o.pdDone = done.map((s) => ({ t: s.name, s: minutesText(s.minutes), open: () => act.show({ day: picked }) })); o.pdAny = done.length > 0 || !!w; o.pdNone = !o.pdAny; o.pdRest = picked < today ? 'Nothing logged' : 'Rest';
   o.pdW = !!w; o.pdGo = isToday; o.pdStart = act.startToday;
-  if (w) o.pd = { t: w.name, s: `${minutesText(isToday ? todayPlan(S, today).minutes : w.minutes)}, ${w.level.toLowerCase()}`, liked: like, lb: like ? dark('pink') : tint('pink'), lc: like ? tint('pink') : dark('pink'),
+  const plan = isToday && w ? todayPlan(S, today) : null;
+  if (w) o.pd = { t: w.name, s: `${plan ? wholeTime(S, plan.items, plan.minutes) : wholeTime(S, act.itemsOf(w), w.minutes)}, ${w.level.toLowerCase()}`, liked: like, lb: like ? dark('pink') : tint('pink'), lc: like ? tint('pink') : dark('pink'),
     open: () => act.go('wdetail', { workout: w.name }), swap: () => act.swapDay(picked), like: () => act.save({ liked: like ? S.liked.filter((x) => x !== w.name) : S.liked.concat(w.name) }) };
 }
 
@@ -166,10 +174,13 @@ const SCREENS = {
     o.todayL = plan.label; o.todayN = plan.name;
     o.todayF = plan.name.length <= 10 ? '38px' : plan.name.length <= 16 ? '31px' : '26px';
     o.homeSum = `${plural(names.length, 'move')}, ${plan.items.every((x) => x.sets === sets) ? `${plural(sets, 'set')} each` : plural(plan.items.reduce((n, x) => n + x.sets, 0), 'set')}`;
-    if (T.cardioFirst(S)) o.homeSum += `, plus ${warmText(S)}`;
+    const warm = T.warmUpMinutes(S, plan.items, plan.minutes);
+    if (warm && !T.cardioFirst(S)) o.warmT = `${warm} min of easy moves`;
+    o.warmAside = warm > 0; o.workT = `${minutesText(plan.minutes)} without the warm-up`;
+    o.dayEdit = customOn(S) && !plan.done; o.dayEditT = `Change ${FULL_DAYS[weekday(today)]}s`; o.dayEditGo = () => act.editDays([weekday(today)], plan.minutes);
     o.homeRows = plan.items.map((x) => moveRow(S, x.name, x.sets, act));
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
-    o.tm = String(plan.minutes); o.tmT = minutesText(plan.minutes); o.tmX = place(plan.minutes, 5, 120);
+    o.tm = String(plan.minutes); o.tmT = minutesText(plan.minutes + warm); o.tmX = place(plan.minutes, 5, 120);
     o.setTm = (e) => act.save({ minutes: { date: today, n: +e.target.value } });
     o.ticks = minuteTicks(plan.minutes, 'var(--sky-ink)'); o.recX = place(plan.best, 5, 120);
     o.places = segments(['Home', 'Gym'], S.place, (t) => act.save({ place: t }));
@@ -282,9 +293,10 @@ const SCREENS = {
   },
 
   wdetail(o, S, U, act) {
-    const w = T.workoutNamed(S, U.workout), items = act.itemsOf(w);
+    const w = T.workoutNamed(S, U.workout), items = act.itemsOf(w), warm = T.warmUpMinutes(S, items, w.minutes), on = w.custom && S.custom ? S.custom.program.on.filter((_, i) => S.custom.program.workouts[i] === w.name) : [];
+    o.dayEdit = on.length > 0; o.dayEditGo = () => act.editDays(on);
     o.wmap = bodyMap(tally(items.map((x) => [x.name, 2])), 4);
-    o.w = { n: w.name, b: w.about, min: `${w.minutes} min`, gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, mine: !!w.mine || !!w.custom, own: !!w.mine,
+    o.w = { n: w.name, b: w.about, min: warm ? `${minutesText(w.minutes)}, plus ${warm} min warm-up` : minutesText(w.minutes), gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, mine: !!w.mine || !!w.custom, own: !!w.mine,
       rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act); return { ...row, d: `${row.d}, rest ${clockText(T.restFor(T.timed(S, w.minutes), x.name))}` }; }),
       edit: () => act.editWorkout(w), cut: () => act.deleteWorkout(w), plan: () => act.show({ picking: { workout: w.name } }) };
     o.startW = () => act.begin(w.name, items, w.minutes);
@@ -392,7 +404,7 @@ function planCalendar(o, S, U, act, today, p, list, mine) {
   o.calHead = DAYS.map((d) => ({ d }));
   o.planCal = Array.from({ length: 28 }, (_, i) => {
     const d = addDays(from, i), w = T.workoutNamed(S, T.plannedFor(on, d)), cell = { n: String(toDate(d).getDate()), ring: d === today ? 'inset 0 0 0 2.5px var(--brand-line)' : 'none' };
-    return w ? { ...cell, w: true, t: shortName(w), b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true };
+    return w ? { ...cell, w: true, t: shortName(w), b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true, l: `${longDate(d)}, rest. Change`, open: () => act.editDays([weekday(d)]) };
   });
   o.planRows = list.map((w) => ({ n: w.name, s: `${w.minutes} min, ${w.level.toLowerCase()}`, m: w.moves.map((n, i) => i ? n.toLowerCase() : n).join(', '), b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
 }
@@ -541,7 +553,7 @@ function overlays(o, S, U, act, today) {
   if (o.qmMenu) {
     const plan = todayPlan(S, today);
     o.kinds = Object.keys(ACTIVITIES).filter((t) => S.quickAdd.includes(t)).map((t) => ({ t, d: ACTIVITIES[t].icon, pick: () => act.show({ quick: t }) }));
-    o.todayN = plan.name; o.tmT = minutesText(plan.minutes);
+    o.todayN = plan.name; o.tmT = wholeTime(S, plan.items, plan.minutes);
   }
   if (o.qmKind) {
     o.kd = { t: U.quick, d: ACTIVITIES[U.quick].icon }; o.lm = String(U.logMinutes); o.lmT = minutesText(U.logMinutes); o.lmX = place(U.logMinutes, 5, 120); o.lticks = minuteTicks(U.logMinutes, INK2);
@@ -564,6 +576,18 @@ function overlays(o, S, U, act, today) {
     const list = T.alternatives(S, U.swap, U.screen === 'play' ? S.run.items.map((x) => x.name) : []);
     o.swT = `Swap ${U.swap.toLowerCase()}`;
     o.swRows = list.map((n) => { const m = T.moveNamed(n); return { n, s: `${m.dose}, ${T.gearText(m.gear).toLowerCase()}`, fig: picture(m), bg: tint(moveColor(m)), pick: () => act.swapMove(U.swap, n) }; }); o.swSome = list.length > 0; o.swNone = !list.length;
+  }
+
+  /* Changing a weekday of the custom plan */
+  o.edOn = !!U.editing && !!S.custom; o.edX = () => act.show({ editing: null });
+  if (o.edOn) {
+    const { on, area, minutes, was } = U.editing, set = (more) => act.show({ editing: { ...U.editing, ...more } }), word = (key) => key === 'rest' ? 'Rest' : key === 'only' ? 'As it is' : areaName(key);
+    const only = S.custom.program.on.every((d) => on.includes(d)), keys = (was === 'only' ? ['only'] : []).concat(DAY_AREAS).filter((key) => key !== 'rest' || !only);
+    const day = area === 'rest' ? null : changeDays(S, on, area, minutes), w = day && day.workouts.find((x) => x.name === day.program.workouts[day.program.on.indexOf(on[0])]);
+    o.edT = everyDay(on).replace(/^e/, 'E'); o.edKinds = chips(keys.map(word), (t) => t === word(area), (t) => set({ area: keys.find((key) => word(key) === t) }));
+    o.edTrain = !!w; o.edTm = String(minutes); o.edTmT = minutesText(minutes); o.edTmX = place(minutes, 10, 120); o.edTicks = minuteTicks(minutes, INK2, 10); o.edSet = (e) => set({ minutes: +e.target.value });
+    if (w) { o.edMoves = w.moves.map((n, i) => `${i ? n.toLowerCase() : n}`).join(', '); o.edShort = w.minutes < minutes ? `This comes to ${minutesText(w.minutes)} with your equipment` : ''; }
+    o.edSave = act.saveDays;
   }
 
   /* The weight or band of one set */
@@ -601,7 +625,7 @@ export function values(S, U, act) {
   ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm', 'link'].forEach((k) => { o.go[k] = () => act.go(k); });
   o.go.build = act.newWorkout; o.go.myp = act.newProgram; o.go.log = () => act.show({ quick: 'menu' });
   const streak = weekStreak(S.sessions, today); o.streakT = plural(streak, 'week');
-  o.warmT = !S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy moves';
+  o.warmT = o.warmT || (!S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy moves');
   toggle(o, 'warm', S.warm); o.flipWarm = () => act.save({ warm: !S.warm });
   SCREENS[U.screen](o, S, U, act, today);
   overlays(o, S, U, act, today);

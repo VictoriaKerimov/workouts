@@ -1,8 +1,8 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
 import { connection } from './connect.js';
-import { clearOld, editPlan, grow, isStale, makePlan } from './custom.js';
+import { areaOn, changeDays, clearOld, editPlan, grow, isStale, makePlan, usualDays } from './custom.js';
 import { WARM_UPS } from './activities.js';
-import { dayKey, longDate, mondayOf, shortDate } from './dates.js';
+import { dayKey, longDate, mondayOf, shortDate, weekday } from './dates.js';
 import { frame } from './figure.js';
 import { isPerfectWeek, newBadges } from './history.js';
 import { values, todayPlan } from './screens.js';
@@ -26,7 +26,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, adjust: false, extra: false, swap: '', weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
+  more: false, adjust: false, extra: false, swap: '', editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -109,7 +109,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', weighing: -1, listOn: false, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', editing: null, weighing: -1, listOn: false, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -120,7 +120,7 @@ const act = {
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', swap: '', weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', editing: null, weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -139,9 +139,9 @@ const act = {
   /* Shows the whole custom plan. It only starts from the button there. */
   seeCustom() { act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0 }); },
   /* The custom plan: made the first time, then made again from the new answers. It starts over from today, and logged workouts stay. */
-  customPlan() {
+  customPlan(remake = false) {
     const mine = !!S.custom && !!S.program && S.program.name === S.custom.program.name;
-    if (isStale(S)) {
+    if (remake || isStale(S)) {
       S.custom = makePlan(S);
       if (mine) Object.assign(S, T.startProgram(S, S.custom.program.name, dayKey()));
       else S.changed = Object.fromEntries(Object.entries(S.changed).filter(([, name]) => !name || T.workoutNamed(S, name)));
@@ -152,7 +152,7 @@ const act = {
   },
   /* Trains more or fewer days than planned: change the plan, or leave it alone for four weeks. */
   fitDays(days) {
-    if (days) { S.days = days; act.customPlan(); return; }
+    if (days) { S.days = days; S.custom = usualDays(S.custom); act.customPlan(true); return; }
     keep({ custom: { ...S.custom, asked: dayKey() } });
   },
   deleteCustom() {
@@ -185,6 +185,23 @@ const act = {
     const next = list[(list.indexOf(now) + 1) % list.length], changed = { ...S.changed, [date]: next };
     if (next === planned) delete changed[date];
     keep({ changed });
+  },
+  /* Changing what a weekday of the custom plan is, and how long. It stays that way until it is changed again. */
+  editDays(on, minutes) {
+    const area = areaOn(S.custom, on[0]), w = S.custom.workouts.find((x) => x.name === S.custom.program.workouts[S.custom.program.on.indexOf(on[0])]);
+    act.show({ editing: { on, area: area === 'rest' ? 'full' : area, minutes: minutes || (w ? w.minutes : T.lengthOf(S)), was: area } });
+  },
+  saveDays() {
+    const { on, area, minutes } = U.editing, today = dayKey();
+    S.custom = changeDays(S, on, area, minutes);
+    /* One-time swaps on those days make way, and so do ones for a workout that is gone. */
+    S.changed = Object.fromEntries(Object.entries(S.changed).filter(([d, name]) => (d < today || !on.includes(weekday(d))) && (!name || T.workoutNamed(S, name))));
+    S.liked = S.liked.filter((name) => T.workoutNamed(S, name));
+    if (on.includes(weekday(today))) S.minutes = null;
+    U.editing = null;
+    keep();
+    if (U.screen === 'wdetail' && !T.workoutNamed(S, U.workout)) act.back();
+    toast('Plan updated');
   },
   planDay(date, name) {
     keep({ changed: { ...S.changed, [date]: name } });
@@ -588,7 +605,7 @@ setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 

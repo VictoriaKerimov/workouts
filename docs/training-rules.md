@@ -34,6 +34,7 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Length**: a plan lasts as long as someone asked for.* The warm-up and cool-down come on top. When the moves run out, sets and then core or cardio fill the time. Only the easiest plans of 105 minutes or more with little equipment can still come out shorter.
 - **Less time or another place** on a day keeps its main moves and cuts from the end.*
 - **Older plans**: `js/upgrade.js` makes a plan from before December 27, 2026 again, once, with these rules. Names, days and logged workouts stay.*
+- **One changed day** *: a shorter day keeps its first moves and its level, with fewer moves and sets, so it is as hard for the time it takes. It stays that way when the plan is made again, unless the new plan has something else on that day.
 
 ## Moves made harder
 
