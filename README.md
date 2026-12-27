@@ -6,7 +6,7 @@ A workout app for your phone: it plans your week, shows you each move, keeps tra
 
 - **Today's workout**, made to fit the time you have, your equipment and anything you want to go easy on, at home or at the gym.
 - **111 moves** with a looping demo, steps, tips and the muscles they work. **113 workouts** from 10 minutes to 2 hours and **121 programs** of 1 to 10 weeks, most of them split by muscle area (with 277 workouts of their own), plus your own.
-- **Doing a workout:** a warm-up of easy moves or your own cardio with a timer, then every move on one page with its weight, sets and reps, and a rest timer with a chime near the end. Swap a move for today or for good, or make it harder with "Too easy". Next time it suggests a little more, from what you did and how it felt.
+- **Doing a workout:** a warm-up of easy moves or your own cardio with a timer, then every move on one page. Each set keeps its own weight or band and reps. Moves held for time have a timer, and the rest timer dings at 5, 2, 1 and 0 seconds. Swap a move and it stays swapped. Next time it suggests a little more, from what you did and how it felt.
 - **Progress:** a body that gets redder where you train, a calendar, a chart for each move, week streaks and 20 badges.
 - **Quick log** for walks, runs, classes and more, and workouts pasted from Apple Health.
 - **Calorie Tracker** (Settings): enter its sync code and your workouts show up there with the calories they burned. They are encrypted on your phone before they are sent.
@@ -31,7 +31,7 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/data.js` | The library of moves, workouts and programs |
 | `js/custom.js` | The custom plan: makes it from the setup answers and changes it after each workout |
 | `js/wishes.js` | Reads what someone typed under "Anything else?" |
-| `js/harder.js` | "Too easy" and "Swap" on a move |
+| `js/harder.js` | Harder and swapped moves |
 | `js/upgrade.js` | Brings plans made with older rules up to date, once |
 | `js/names.js` | Library names that changed, so old plans carry on |
 | `js/view.js` | Draws the screens |

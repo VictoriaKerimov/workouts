@@ -9,7 +9,7 @@ import { values, todayPlan } from './screens.js';
 import * as Sound from './sound.js';
 import { backupText, load, readBackup, save } from './store.js';
 import * as T from './training.js';
-import { bringBack, keepHarder, leaveOut, makeHarder, takeBack } from './harder.js';
+import { bringBack, keepHarder, leaveOut, takeBack } from './harder.js';
 import { upgrade } from './upgrade.js';
 import { mount, setValue } from './view.js';
 import { THEMES } from './themes.js';
@@ -26,7 +26,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, adjust: false, extra: false, swap: '', why: 'today',
+  more: false, adjust: false, extra: false, swap: '', weighing: -1, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -111,7 +111,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', weighing: -1, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -122,7 +122,7 @@ const act = {
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', swap: '', picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', weighing: -1, picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -292,7 +292,7 @@ const act = {
   warming: () => !!S.run && !!S.run.warm && S.run.warm.done < 0,
   warmLeft() { const { from, minutes } = S.run.warm; return from ? Math.max(0, Math.ceil(minutes * 60 - (Date.now() - from) / 1000)) : minutes * 60; },
   warmSpent() { const { warm } = S.run || {}; return !warm ? 0 : warm.done >= 0 ? warm.done : warm.from ? Math.min(warm.minutes * 2, Math.round((Date.now() - warm.from) / 60000)) : 0; },
-  startWarm() { Sound.ready(); keep({ run: { ...S.run, warm: { ...S.run.warm, from: Date.now(), rung: false } } }); },
+  startWarm() { Sound.ready(); keep({ run: { ...S.run, warm: { ...S.run.warm, from: Date.now(), rung: S.run.warm.minutes * 60 } } }); },
   /* `minutes` is given when the cardio was done before the workout was opened, or skipped. */
   endWarm(minutes) {
     const done = minutes === undefined ? act.warmSpent() : minutes;
@@ -302,30 +302,31 @@ const act = {
   },
   setsOf(i) {
     const { name, sets } = S.run.items[i];
-    return S.run.log[i] || Array.from({ length: sets }, () => ({ reps: T.repsNow(S, name), done: false }));
+    return (S.run.log[i] || Array.from({ length: sets }, () => ({ reps: T.repsNow(S, name), done: false }))).map((x) => x.weight === undefined ? { ...x, weight: T.weightNow(S, name) } : x);
   },
   changeSet(i, more) {
     const { run } = S;
     run.log[run.at] = act.setsOf(run.at).map((x, k) => k === i ? { ...x, ...more } : x);
     keep();
   },
-  /* One tap makes a move harder for good. A move with sets done stays until next time. */
-  tooEasy(name) {
-    const { run } = S, playing = U.screen === 'play' && !!run, w = playing ? T.workoutNamed(S, run.name) : null;
-    act.changeMove(name, makeHarder(S, name, playing ? run.items.map((x) => x.name) : [], (w && w.area) || ''));
-    const { to, slow } = S.harder[name] || {};
-    if (to || slow) toast(to ? `${to} from now on` : 'Take 3 seconds to lower');
+  /* The weight or band of one set. The sets still to come follow it. */
+  setWeight(i, weight) {
+    const { run } = S, sets = act.setsOf(run.at).map((x, k) => k === i || (k > i && !x.done) ? { ...x, weight } : x);
+    act.pickWeight(run.items[run.at].name, weight);
+    run.log[run.at] = sets;
+    U.weighing = -1;
+    keep();
   },
-  /* Another move for this workout only, or for good when someone doesn't like it or can't get it right. */
-  swapMove(name, to, why) {
-    const { run } = S, at = run ? run.items.findIndex((x) => x.name === name) : -1, before = why === 'today' ? null : { out: S.out, harder: S.harder, myWorkouts: S.myWorkouts, custom: S.custom };
-    if (before) Object.assign(S, leaveOut(S, name, to, why));
+  /* Another move takes this one's place, now and in every workout. My plan brings it back. */
+  swapMove(name, to) {
+    const { run } = S, at = run ? run.items.findIndex((x) => x.name === name) : -1;
+    Object.assign(S, leaveOut(S, name, to, ''));
     U.before = null; U.swap = '';
-    if (at >= 0 && !run.items.some((x) => x.name === to) && !(run.log[at] || []).some((s) => s.done)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
+    if (at >= 0 && !run.items.some((x) => x.name === to) && !(run.log[at] || []).some((s) => s.done)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; if (at === run.at) U.hold = null; }
     if (U.screen === 'detail') U.move = to;
     demoStart = Date.now();
     keep();
-    if (before) toast(`${to} from now on`);
+    toast(`${to} from now on`);
   },
   bringBack(name) { keep(bringBack(S, name)); toast(`${name} can come up again`); },
   notEasy(name) { act.changeMove(name, takeBack(S, name)); },
@@ -338,7 +339,7 @@ const act = {
       if (at >= 0) {
         const log = run.log[at], done = !!log && log.some((s) => s.done);
         if (from && before.to !== after.to && !done && !run.items.some((x) => x.name === to)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
-        else if (log && before.to === after.to) run.log[at] = log.map((s) => s.done ? s : { ...s, reps: T.repsNow(S, name) });
+        else if (log && before.to === after.to) run.log[at] = log.map((s) => s.done ? s : { ...s, reps: T.repsNow(S, name), weight: T.weightNow(S, name) });
       }
     }
     if (U.screen === 'detail' && from && before.to !== after.to) U.move = to;
@@ -350,6 +351,8 @@ const act = {
     /* Going back to a lighter weight by hand takes the heavier one back. */
     const lighter = aim !== undefined && all.indexOf(weight) < all.indexOf(aim), harder = { ...S.harder };
     if (lighter) { if (rest.to || rest.reps) harder[name] = rest; else delete harder[name]; }
+    const { run } = S, at = run ? run.items.findIndex((x) => x.name === name) : -1;
+    if (at >= 0 && run.log[at]) run.log[at] = run.log[at].map((x) => x.done ? x : { ...x, weight });
     keep({ weights: { ...S.weights, [name]: weight }, harder });
   },
   /* The next move with sets left, coming back round to ones that were skipped. -1 when all are done. */
@@ -360,7 +363,8 @@ const act = {
   },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
-    act.changeSet(i, { done, ...(done ? { weight: T.weightNow(S, name) } : {}) });
+    U.hold = null;
+    act.changeSet(i, { done });
     const next = act.nextMove(), full = act.setsOf(run.at).every((x) => x.done);
     if (done && !(full && next < 0)) act.startRest(T.restFor(S, name));
     /* The last set of a move opens the next one. */
@@ -368,7 +372,7 @@ const act = {
   },
   toMove(i) {
     S.run.at = i;
-    act.skipRest();
+    U.hold = null; U.restOf = '';
     demoStart = Date.now();
     U.demo = null; U.tips = false;
     keep();
@@ -395,7 +399,7 @@ const act = {
     const { run } = S;
     const moves = run.items.map((x, i) => ({ name: x.name, part: x.part, sets: (run.log[i] || []).filter((s) => s.done).map(({ reps, weight }) => weight == null ? { reps } : { reps, weight }) })).filter((m) => m.sets.length);
     if (!moves.length) {
-      ask('No sets ticked yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true, weight: T.weightNow(S, x.name) })); }); act.finishRun(); } }, { text: 'Go back' });
+      ask('No sets ticked yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true })); }); act.finishRun(); } }, { text: 'Go back' });
       return;
     }
     const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
@@ -422,15 +426,34 @@ const act = {
 
   /* Rest: kept as the time it ends, so it stays right when the phone was locked. */
   restLeft: () => U.rest ? Math.max(0, Math.ceil((U.rest.end - Date.now()) / 1000)) : 0,
-  startRest(seconds) { Sound.ready(); act.show({ rest: { end: Date.now() + seconds * 1000, total: seconds, rung: false } }); },
-  restMore() { U.rest.end += 15000; U.rest.total += 15; U.rest.rung = false; act.setRest(U.restOf, Math.min(240, T.restFor(S, U.restOf) + 15)); },
-  skipRest() { act.show({ rest: null, restOf: '' }); },
-  /* A chosen rest carries over to the moves still to come in this workout. */
+  startRest(seconds) { Sound.ready(); U.hold = null; act.keepRest({ end: Date.now() + seconds * 1000, total: seconds, rung: seconds }); },
+  restMore() { act.keepRest({ end: U.rest.end + 15000, total: U.rest.total + 15, rung: act.restLeft() + 15 }); act.setRest(U.restOf, Math.min(240, T.restFor(S, U.restOf) + 15)); },
+  skipRest() { act.keepRest(null); U.restOf = ''; },
+  /* Saved with the workout, so it goes on when the app was closed. */
+  keepRest(rest) { U.rest = rest; if (S.run) S.run.rest = rest; keep(); },
+  /* A rest picked during a workout goes for every lift from then on, and for the rest of the moves in this workout. */
   setRest(name, seconds) {
-    const rests = { ...S.rests, [name]: seconds };
-    if (U.screen === 'play') S.run.items.slice(S.run.at).forEach((x) => { rests[x.name] = seconds; });
-    keep({ rests });
+    if (U.screen !== 'play') { keep({ rests: { ...S.rests, [name]: seconds } }); return; }
+    const rests = { ...S.rests }, parts = S.run.items.filter((x) => !x.part || x.name === name).map((x) => x.name);
+    parts.forEach((n) => { if (T.isLift(n)) delete rests[n]; else rests[n] = seconds; });
+    keep({ rests, rest: parts.some(T.isLift) ? seconds : S.rest });
   },
+
+  /* The timer of one timed set. It ticks the set when it is done. */
+  startHold(i) {
+    const { name } = S.run.items[S.run.at];
+    Sound.ready();
+    U.rest = null; S.run.rest = null;
+    U.hold = { i, steps: T.timerSteps(name, act.setsOf(S.run.at)[i].reps), step: 0, end: 0, rung: 0 };
+    act.holdStep(0);
+  },
+  holdStep(step) {
+    const { seconds } = U.hold.steps[step];
+    U.hold = { ...U.hold, step, end: Date.now() + seconds * 1000, rung: seconds };
+    keep();
+  },
+  holdLeft: () => U.hold ? Math.max(0, Math.ceil((U.hold.end - Date.now()) / 1000)) : 0,
+  stopHold() { act.show({ hold: null }); },
   playing: () => U.demo === null ? S.autoplay && !calm.matches : U.demo,
   flipDemo() { demoStart = Date.now() - U.f * DEMO_MS; act.show({ demo: !act.playing() }); },
 
@@ -518,17 +541,29 @@ function aimNext(session) {
 }
 
 /* ---------- The clock: warm-up and rest countdown, a new day, coming back to the app ---------- */
+function ring(timer, left) {
+  const now = T.dingDue(left, timer.rung);
+  if (now === null) return;
+  timer.rung = now;
+  if (S.chime) Sound.ding(now === 0);
+}
 let shownSecond = -1, shownDay = dayKey();
 setInterval(() => {
   if (dayKey() !== shownDay) { shownDay = dayKey(); render(); }
   if (act.warming() && U.screen === 'play' && S.run.warm.from) {
     const { warm } = S.run, left = act.warmLeft();
-    if (!left && !warm.rung) { warm.rung = true; if (S.chime) Sound.chime(); }
+    ring(warm, left);
+    if (left !== shownSecond) { shownSecond = left; render(); }
+  }
+  if (U.hold) {
+    const left = act.holdLeft(), { hold } = U;
+    ring(hold, left);
+    if (!left) { if (hold.step + 1 < hold.steps.length) act.holdStep(hold.step + 1); else act.tickSet(hold.i); shownSecond = -1; return; }
     if (left !== shownSecond) { shownSecond = left; render(); }
   }
   if (!U.rest) return;
   const left = act.restLeft();
-  if (left <= 5 && !U.rest.rung) { U.rest.rung = true; if (S.chime) Sound.chime(); }
+  ring(U.rest, left);
   if (!left) act.skipRest();
   if (left !== shownSecond) { shownSecond = left; render(); }
 }, 200);
@@ -545,7 +580,7 @@ setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', weighing: -1, picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 
@@ -559,6 +594,7 @@ if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
   U.screen = 'home'; U.ask = null;
   save(S);
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
+if (S.run && S.run.rest && S.run.rest.end > Date.now()) U.rest = S.run.rest;
 render();
 if (newRules && S.custom) toast('Your plan now has fewer, harder moves');
 document.querySelector('#app').dataset.ready = 'yes';

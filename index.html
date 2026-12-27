@@ -37,7 +37,7 @@
           </each>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;padding:26px 6px 22px;flex:none">
-          <h1 style="margin:0;font-size:38px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">Plan and track your workouts</h1>
+          <h1 style="margin:0;font-size:38px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">Plan and track your workouts</h1>
         </div>
         <div style="flex:none"><button type="button" @click="startQuiz" class="button-main" >Get started</button></div>
       </div>
@@ -55,12 +55,12 @@
           <div role="progressbar" :aria-label="Question {{ q.pos }}" style="flex:1;height:10px;border-radius:5px;background:var(--tint-plus);overflow:hidden">
             <div :style="height:10px;border-radius:5px;width:{{ q.pct }};background:{{ q.ink }};transition:width .3s"></div>
           </div>
-          <span :style="font-size:15px;font-weight:700;color:{{ q.ink }}">{{ q.pos }}</span>
+          <span :style="font-size:15px;font-weight:600;color:{{ q.ink }}">{{ q.pos }}</span>
         </div>
         <div style="padding:44px 0 26px"><h1 class="h1-big">{{ q.t }}</h1><show when="q.sub"><p style="margin:8px 0 0;font-size:17px;line-height:1.4">{{ q.sub }}</p></show></div>
         <div :style="display:grid;grid-template-columns:{{ q.cols }};gap:10px">
           <each of="q.opts" as="x">
-            <button type="button" @click="x.pick" :style="display:flex;align-items:center;min-height:66px;padding:0 20px;border:0;border-radius:20px;background:{{ x.b }};color:{{ x.c }};font-family:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer" :aria-pressed="{{ x.on }}">
+            <button type="button" @click="x.pick" :style="display:flex;align-items:center;min-height:66px;padding:0 20px;border:0;border-radius:20px;background:{{ x.b }};color:{{ x.c }};font-family:inherit;font-size:18px;font-weight:600;text-align:left;cursor:pointer" :aria-pressed="{{ x.on }}">
               <span style="flex:1">{{ x.t }}</span>
               <show when="x.on">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -72,12 +72,12 @@
         </div>
         <show when="q.isLen">
           <div>
-            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ q.len.t }}</div>
+            <div style="font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1">{{ q.len.t }}</div>
             <div style="position:relative;height:70px;margin-top:10px">
               <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
                 <each of="q.len.ticks" as="k">
                   <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:600">{{ k.l }}</span>
                 </each>
                 <span :style="position:absolute;left:{{ q.len.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
               </div>
@@ -87,23 +87,23 @@
         </show>
         <show when="q.isAsk">
           <div style="display:flex;flex-direction:column;gap:12px">
-            <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="q.ask.set" :value="{{ q.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--tint-plus);border-radius:20px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:600;line-height:1.5;resize:none"></textarea>
+            <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="q.ask.set" :value="{{ q.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--tint-plus);border-radius:20px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:500;line-height:1.5;resize:none"></textarea>
             <div role="status" style="display:flex;flex-direction:column;gap:6px">
-              <each of="q.ask.lines" as="l"><div :style="font-size:16px;font-weight:700;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
+              <each of="q.ask.lines" as="l"><div :style="font-size:16px;font-weight:600;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
             </div>
           </div>
         </show>
         <each of="q.groups" as="g">
-          <h2 style="margin:22px 0 10px;font-size:18px;font-weight:800">{{ g.t }}</h2>
+          <h2 style="margin:22px 0 10px;font-size:18px;font-weight:700">{{ g.t }}</h2>
           <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
             <each of="g.rows" as="o">
-              <button type="button" @click="o.pick" :style="height:58px;padding:0 2px;border:0;border-radius:16px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;font-size:15px;line-height:1.15;cursor:pointer" :aria-pressed="{{ o.on }}">{{ o.t }}<span style="display:block;font-size:12px">{{ o.q }}</span></button>
+              <button type="button" @click="o.pick" :style="height:58px;padding:0 2px;border:0;border-radius:16px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;font-size:15px;line-height:1.15;cursor:pointer" :aria-pressed="{{ o.on }}">{{ o.t }}<span style="display:block;font-size:12px">{{ o.q }}</span></button>
             </each>
           </div>
         </each>
         <div style="margin-top:auto;padding-top:20px">
-          <button type="button" @click="qNext" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--brand);color:var(--on-brand);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;background:{{ q.ink }};color:{{ q.bg }}" >{{ q.next }}</button>
-          <show when="q.more"><button type="button" @click="qMore" :style="width:100%;height:50px;margin-top:6px;border:0;background:none;color:{{ q.ink }};font-family:inherit;font-size:16px;font-weight:800;cursor:pointer">More choices</button></show>
+          <button type="button" @click="qNext" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--brand);color:var(--on-brand);font-size:17px;font-weight:700;border:0;width:100%;font-family:inherit;cursor:pointer;background:{{ q.ink }};color:{{ q.bg }}" >{{ q.next }}</button>
+          <show when="q.more"><button type="button" @click="qMore" :style="width:100%;height:50px;margin-top:6px;border:0;background:none;color:{{ q.ink }};font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">More choices</button></show>
         </div>
       </div>
     </show>
@@ -115,7 +115,7 @@
           <div style="font-size:15px;color:var(--ink2)">{{ dateT }}</div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:-4px">
             <div style="flex:1"><h1 class="h1-big">Today</h1></div>
-            <button type="button" @click="go.data" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 10px;border:0;border-radius:22px;background:var(--pink);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-label="Your streak: {{ streakT }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</button>
+            <button type="button" @click="go.data" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 10px;border:0;border-radius:22px;background:var(--pink);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" :aria-label="Your streak: {{ streakT }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</button>
             <button type="button" @click="go.settings" style="width:44px;height:44px;flex:none;border-radius:22px;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer;font-family:inherit;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05)" aria-label="Settings">
               <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <circle cx="12" cy="12" r="3.2"></circle>
@@ -127,40 +127,40 @@
         </header>
         <section style="background:var(--sky);border-radius:28px;padding:20px 18px 14px;display:flex;flex-direction:column;gap:12px;flex:none">
           <show when="resting">
-            <h2 style="margin:0;font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.05">{{ restN }}</h2>
-            <div style="color:var(--sky-ink);font-weight:700">{{ restS }}</div>
-            <button type="button" @click="extra" style="height:54px;border:0;border-radius:16px;background:var(--tint-plus);color:var(--sky-ink);font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;margin:6px 0 4px">Do a workout anyway</button>
+            <h2 style="margin:0;font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.05">{{ restN }}</h2>
+            <div style="color:var(--sky-ink);font-weight:600">{{ restS }}</div>
+            <button type="button" @click="extra" style="height:54px;border:0;border-radius:16px;background:var(--tint-plus);color:var(--sky-ink);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;margin:6px 0 4px">Do a workout anyway</button>
           </show>
           <show when="training">
             <div style="display:flex;justify-content:space-between;gap:4px;min-height:150px">
               <div style="flex:1;min-width:0;display:flex;flex-direction:column">
-                <h2 style="margin:0;font-size:15px;font-weight:700;color:var(--sky-ink)">{{ todayL }}</h2>
-                <div :style="font-size:{{ todayF }};font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:8px 0 10px">{{ todayN }}</div>
-                <div style="font-size:20px;font-weight:800">{{ tmT }}</div>
+                <h2 style="margin:0;font-size:15px;font-weight:600;color:var(--sky-ink)">{{ todayL }}</h2>
+                <div :style="font-size:{{ todayF }};font-weight:700;letter-spacing:-.03em;line-height:1.02;margin:8px 0 10px">{{ todayN }}</div>
+                <div style="font-size:20px;font-weight:700">{{ tmT }}</div>
                 <div style="color:var(--sky-ink);margin-top:2px">{{ homeSum }}</div>
               </div>
               <svg role="img" aria-label="Front of the body, redder where the work goes" width="78" height="150" viewBox="0 60 724 1400" style="display:block;flex:none"><each of="hmap.a" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>
               <svg role="img" aria-label="Back of the body, redder where the work goes" width="78" height="150" viewBox="724 60 724 1400" style="display:block;flex:none"><each of="hmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>
             </div>
             <button type="button" @click="startToday" class="button-main" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>{{ startT }}</button>
-            <button type="button" @click="flipAdjust" style="min-height:44px;border:0;background:none;color:var(--sky-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;margin:-4px 0 0" :aria-expanded="{{ adjust }}">{{ adjustT }}</button>
+            <button type="button" @click="flipAdjust" style="min-height:44px;border:0;background:none;color:var(--sky-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;margin:-4px 0 0" :aria-expanded="{{ adjust }}">{{ adjustT }}</button>
             <show when="adjust">
           <div style="--fill:var(--tint-plus);--seg-on:var(--sky-ink)">
             <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
               <each of="places" as="o">
-                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
           </div>
           <div style="position:relative;height:84px">
             <div style="position:absolute;left:14px;right:14px;top:34px;height:22px">
-              <span :style="position:absolute;left:clamp(46px,{{ recX }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:700;line-height:1;color:var(--sky-ink)">Recommended</span>
+              <span :style="position:absolute;left:clamp(46px,{{ recX }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:600;line-height:1;color:var(--sky-ink)">Recommended</span>
               <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" :style="position:absolute;left:{{ recX }};top:-17px;margin-left:-6px;display:block">
                 <path d="M1 1h10L6 7Z" fill="var(--sky-ink)" stroke="var(--sky-ink)" stroke-width="1.5" stroke-linejoin="round"></path>
               </svg>
               <each of="ticks" as="k">
                 <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--sky-ink)">{{ k.l }}</span>
+                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;color:var(--sky-ink)">{{ k.l }}</span>
               </each>
               <span :style="position:absolute;left:{{ tmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--sky)"></span>
             </div>
@@ -184,14 +184,10 @@
                 </span>
                 <span class="row-text">
                   <button type="button" @click="go.warm" class="row-middle" style="border:0;background:none;padding:0;min-height:44px;color:inherit;font-family:inherit;text-align:left;cursor:pointer" :aria-label="Change the warm-up: {{ warmT }}">
-                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Warm-up</span>
-                    <span class="sub">{{ warmT }} <span style="color:var(--brand-ink);font-weight:700;margin-left:6px">Change</span></span>
+                    <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">Warm-up</span>
+                    <span class="sub">{{ warmT }} <span style="color:var(--brand-ink);font-weight:600;margin-left:6px">Change</span></span>
                   </button>
-                  <button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up">
-                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
-                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                    </span>
-                  </button>
+                  <button type="button" @click="flipWarm" class="switch" role="switch" aria-label="Warm-up" :aria-checked="{{ warmOn }}"><span :style="justify-content:{{ warmSide }};background:{{ warmBg }}"><i></i></span></button>
                 </span>
               </div>
               <each of="homeRows" as="m">
@@ -207,7 +203,7 @@
                   </span>
                   <span class="row-text">
                     <span class="row-middle">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.n }}</span>
+                      <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
                       <span style="display:block;font-size:14px;color:var(--ink2);margin-top:2px">{{ m.d }}</span>
                     </span>
                     <span class="chevron">
@@ -225,7 +221,7 @@
         <section class="section">
           <div class="section-head">
             <div><h2 class="h2">This week</h2></div>
-            <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ weekDone }}</span>
+            <span style="font-size:15px;font-weight:500;color:var(--ink2);flex:none">{{ weekDone }}</span>
           </div>
           <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 10px 13px;display:flex">
             <each of="strip" as="d">
@@ -281,7 +277,7 @@
             <button type="button" @click="pmNext" class="round-button" :style="opacity:{{ pmNextO }}" aria-label="Month after"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
-            <each of="pmHead" as="h"><div style="text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ h.d }}</div></each>
+            <each of="pmHead" as="h"><div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">{{ h.d }}</div></each>
             <each of="pm" as="d">
               <show when="d.blank"><div></div></show>
               <show when="d.day">
@@ -294,17 +290,17 @@
           <section class="section" aria-live="polite">
             <div class="section-head"><div><h2 class="h2">{{ pdT }}</h2></div></div>
             <div class="list"><div class="settle">
-              <show when="pdNone"><div class="row"><span class="row-text-small"><span style="font-size:17px;font-weight:700;color:var(--ink2)">{{ pdRest }}</span></span></div></show>
+              <show when="pdNone"><div class="row"><span class="row-text-small"><span style="font-size:17px;font-weight:600;color:var(--ink2)">{{ pdRest }}</span></span></div></show>
               <each of="pdDone" as="m">
                 <button type="button" @click="m.open" class="row-button"><span class="row-text">
-                  <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.t }}</span><span class="sub">{{ m.s }}</span></span>
+                  <span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.t }}</span><span class="sub">{{ m.s }}</span></span>
                   <span role="img" aria-label="Done" style="width:28px;height:28px;border-radius:14px;background:var(--mint-ink);color:var(--mint);display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></span>
                 </span></button>
               </each>
               <show when="pdW">
                 <div class="row"><span class="row-text" style="gap:8px">
-                  <button type="button" @click="pd.open" class="row-middle" style="min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ pd.t }}</span><span class="sub">{{ pd.s }}</span></button>
-                  <show when="pdGo"><button type="button" @click="pdStart" class="start-small" style="height:44px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;flex:none">Start</button></show>
+                  <button type="button" @click="pd.open" class="row-middle" style="min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ pd.t }}</span><span class="sub">{{ pd.s }}</span></button>
+                  <show when="pdGo"><button type="button" @click="pdStart" class="start-small" style="height:44px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;flex:none">Start</button></show>
                   <button type="button" @click="pd.like" :style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:{{ pd.lb }};color:{{ pd.lc }};cursor:pointer" :aria-label="Like {{ pd.t }}" :aria-pressed="{{ pd.liked }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 20C5 15 3 11.5 3 8.500A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.500C21 11.5 19 15 12 20Z"></path></svg></button>
                   <button type="button" @click="pd.swap" style="width:44px;height:44px;flex:none;border:0;padding:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer" :aria-label="Swap {{ pd.t }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg></button>
                 </span></div>
@@ -316,8 +312,8 @@
           <div :style="background:{{ my.bg }};color:var(--ink);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;flex:none">
             <div style="display:flex;justify-content:space-between;gap:10px">
               <div style="flex:1">
-                <div :style="font-size:14px;font-weight:700;color:{{ my.ink }}">Your program</div>
-                <div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px">{{ my.n }}</div>
+                <div :style="font-size:14px;font-weight:600;color:{{ my.ink }}">Your program</div>
+                <div style="font-size:22px;font-weight:700;line-height:1.2;margin-top:2px">{{ my.n }}</div>
                 <div :style="font-size:15px;color:{{ my.ink }};margin-top:3px">{{ my.at }}</div>
               </div>
               <svg aria-hidden="true" width="84" height="84" viewBox="46 0 264 264" style="display:block">
@@ -331,18 +327,18 @@
                 <div :style="height:10px;border-radius:5px;width:{{ my.pc }};background:{{ my.ink }}"></div>
               </div>
             </show>
-            <show when="my.custom"><button type="button" @click="editPlan" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:{{ my.ink }};color:{{ my.bg }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Edit my plan</button></show>
-            <button type="button" @click="toProgs" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%" >Change program</button>
+            <show when="my.custom"><button type="button" @click="editPlan" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:{{ my.ink }};color:{{ my.bg }};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;width:100%" >Edit my plan</button></show>
+            <button type="button" @click="toProgs" :style="height:46px;padding:0 18px;border:0;border-radius:14px;background:var(--tint-plus);color:{{ my.ink }};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;width:100%" >Change program</button>
           </div>
         </show>
         <show when="noProg"><button type="button" @click="toProgs" class="button-soft" >Choose a program</button></show>
         <show when="offCustom"><button type="button" @click="toMe" class="button-soft" >{{ customBtn }}</button></show>
         <show when="offer">
           <div style="background:var(--mint);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;flex:none">
-            <div style="font-size:17px;font-weight:700;line-height:1.35">{{ offerT }}</div>
+            <div style="font-size:17px;font-weight:600;line-height:1.35">{{ offerT }}</div>
             <div style="display:flex;gap:10px">
-              <button type="button" @click="offerGo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--mint-ink);color:var(--mint);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >{{ offerYes }}</button>
-              <button type="button" @click="offerNo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--mint-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >Keep it</button>
+              <button type="button" @click="offerGo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--mint-ink);color:var(--mint);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" >{{ offerYes }}</button>
+              <button type="button" @click="offerNo" style="flex:1;height:46px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--mint-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" >Keep it</button>
             </div>
           </div>
         </show>
@@ -388,7 +384,7 @@
         <h1 class="h1-big">Library</h1>
         <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
           <each of="libTabs" as="o">
-            <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+            <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
           </each>
         </div>
         <div style="display:flex;gap:8px">
@@ -399,7 +395,7 @@
                 <path d="M16 16l4.5 4.5"></path>
               </svg>
             </span>
-            <input id="find" type="search" autocomplete="off" aria-label="Search the library" :placeholder="{{ ph }}" :value="{{ s }}" @input="typeS" style="width:100%;height:48px;box-sizing:border-box;padding:0 12px 0 44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:16px;font-weight:600">
+            <input id="find" type="search" autocomplete="off" aria-label="Search the library" :placeholder="{{ ph }}" :value="{{ s }}" @input="typeS" style="width:100%;height:48px;box-sizing:border-box;padding:0 12px 0 44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:16px;font-weight:500">
           </div>
           <button type="button" @click="openF" :style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:14px;background:{{ fB }};color:{{ fC }};flex:none;cursor:pointer" :aria-label="{{ fLabel }}">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -411,7 +407,7 @@
         <show when="hasF">
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             <each of="active" as="o">
-              <button type="button" @click="o.cut" style="display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer" :aria-label="Remove filter {{ o.t }}">{{ o.t }}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+              <button type="button" @click="o.cut" style="display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer" :aria-label="Remove filter {{ o.t }}">{{ o.t }}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
             </each>
           </div>
         </show>
@@ -432,18 +428,9 @@
                   </span>
                   <span class="row-text">
                     <span class="row-middle">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
-                      <span style="display:flex;flex-wrap:wrap;gap:5px">
-                        <each of="m.tags" as="g">
-                          <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
-                        </each>
-                      </span>
-                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">
-                        <span style="display:flex;align-items:center;gap:10px">
-                          <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ m.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ m.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ m.l3 }}"></rect></svg>{{ m.lv }}</span>
-                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.gt }}</span>
-                        </span>
-                      </span>
+                      <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
+                      <span class="sub">{{ m.mus }}</span>
+                      <span class="sub">{{ m.info }}</span>
                     </span>
                     <span class="chevron">
                       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -472,19 +459,9 @@
                   </span>
                   <span class="row-text">
                     <span class="row-middle">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
-                      <span style="display:flex;flex-wrap:wrap;gap:5px">
-                        <each of="m.tags" as="g">
-                          <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
-                        </each>
-                      </span>
-                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.sub }}</span>
-                      <span style="display:block;font-size:14px;color:var(--ink2);margin-top:2px">
-                        <span style="display:flex;align-items:center;gap:10px">
-                          <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ m.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ m.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ m.l3 }}"></rect></svg>{{ m.lv }}</span>
-                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.gt }}</span>
-                        </span>
-                      </span>
+                      <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
+                      <span class="sub">{{ m.mus }}</span>
+                      <span class="sub">{{ m.info }}</span>
                     </span>
                     <span class="chevron">
                       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -499,21 +476,12 @@
         </show>
         <show when="tabProgs">
           <show when="offerPlan"><button type="button" @click="toMe" class="button-soft" >Make a custom plan</button></show>
-          <each of="plist" as="p">
-            <button type="button" @click="p.open" :style="display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:18px 12px 18px 18px;border:0;border-radius:24px;background:{{ p.bg }};color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;flex:none" >
-              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
-                <span style="font-size:21px;font-weight:800;line-height:1.15">{{ p.n }}</span>
-                <span :style="font-size:15px;font-weight:700;color:{{ p.ink }}">{{ p.sub }}</span>
-                <span style="font-size:15px;line-height:1.35">{{ p.b }}</span>
-                <span :style="font-size:14px;font-weight:700;color:{{ p.ink }};margin-top:3px">{{ p.lv }} · {{ p.time }} · {{ p.gt }}</span>
-              </span>
-              <svg aria-hidden="true" width="104" height="104" viewBox="46 0 264 264" style="display:block">
-                <each of="p.fig" as="q">
-                  <polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline>
-                </each>
-              </svg>
+          <div class="list"><div class="settle"><each of="plist" as="p">
+            <button type="button" @click="p.open" class="row-button">
+              <span class="row-lead"><span :style="width:68px;height:68px;flex:none;border-radius:14px;background:{{ p.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="64" height="64" viewBox="46 0 264 264" style="display:block"><each of="p.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span></span>
+              <span class="row-text"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ p.n }}</span><span class="sub">{{ p.sub }}</span><span class="sub">{{ p.lv }} · {{ p.time }} · {{ p.gt }}</span></span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span>
             </button>
-          </each>
+          </each></div></div>
         </show>
         <show when="none">
           <div style="text-align:center;padding:20px;color:var(--ink2)">
@@ -562,7 +530,7 @@
       <div style="position:absolute;inset:0;background:rgba(12,6,28,.55);display:flex;flex-direction:column;justify-content:flex-end">
         <div style="background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:18px;max-height:calc(100% - 50px);box-sizing:border-box">
           <div style="display:flex;align-items:center;justify-content:space-between;flex:none">
-            <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">Filters</h1>
+            <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">Filters</h1>
             <button type="button" @click="closeF" class="round-button" aria-label="Close">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <path d="M6 6l12 12M18 6L6 18"></path>
@@ -574,7 +542,7 @@
               <div class="section-head"><div><h2 class="h2">Difficulty</h2></div></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="fLv" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
             </section>
@@ -583,7 +551,7 @@
                 <div class="section-head"><div><h2 class="h2">Style</h2></div></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
                   <each of="fSty" as="o">
-                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                   </each>
                 </div>
               </section>
@@ -592,13 +560,13 @@
               <section style="display:flex;flex-direction:column;gap:4px;flex:none">
                 <div class="section-head">
                   <div><h2 class="h2">{{ r.title }}</h2></div>
-                  <span style="font-size:15px;font-weight:700;color:var(--brand-ink);flex:none">{{ r.value }}</span>
+                  <span style="font-size:15px;font-weight:600;color:var(--brand-ink);flex:none">{{ r.value }}</span>
                 </div>
                 <div class="two-handles" @click="r.tap">
                   <div class="two-handles-ruler">
                     <each of="r.ticks" as="k">
                       <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                      <span :style="position:absolute;left:{{ k.x }};top:30px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;line-height:1;color:var(--ink2)">{{ k.l }}</span>
+                      <span :style="position:absolute;left:{{ k.x }};top:30px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;line-height:1;color:var(--ink2)">{{ k.l }}</span>
                     </each>
                     <span :style="position:absolute;left:{{ r.x }};width:{{ r.w }};top:8px;height:4px;border-radius:2px;background:var(--brand-line)"></span>
                     <span class="handle" :style="left:{{ r.x }}"></span>
@@ -613,7 +581,7 @@
               <div class="section-head"><div><h2 class="h2">Muscles</h2></div></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="fMu" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
             </section>
@@ -621,7 +589,7 @@
               <div class="section-head"><div><h2 class="h2">Equipment</h2></div></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="fG" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
             </section>
@@ -630,7 +598,7 @@
                 <div class="section-head"><div><h2 class="h2">Goal</h2></div></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
                   <each of="fGo" as="o">
-                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                   </each>
                 </div>
               </section>
@@ -640,7 +608,7 @@
                 <div class="section-head"><div><h2 class="h2">Type</h2></div></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
                   <each of="fSt" as="o">
-                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                    <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                   </each>
                 </div>
               </section>
@@ -694,36 +662,35 @@
               </svg>
             </button>
             <span style="flex:1"></span>
-            <button type="button" @click="flipM" :style="display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-pressed="{{ showM }}"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3a2.2 2.2 0 1 0 .1 0M5 10h14M12 9.500v5M12 14.500l-3.5 7M12 14.500l3.5 7"></path></svg>{{ musT }}</button>
+            <button type="button" @click="flipM" :style="display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--card);color:{{ cur.ink }};font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" :aria-pressed="{{ showM }}"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3a2.2 2.2 0 1 0 .1 0M5 10h14M12 9.500v5M12 14.500l-3.5 7M12 14.500l3.5 7"></path></svg>{{ musT }}</button>
           </div>
         </div>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
           <div>
             <h1 class="h1">{{ cur.n }}</h1>
             <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--ink2);margin-top:8px">
-              <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ cur.lc }};font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ cur.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ cur.l3 }}"></rect></svg>{{ cur.lv }}</span>
+              <span :style="display:inline-flex;align-items:center;gap:5px;flex:none;color:{{ cur.lc }};font-weight:600"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:block"><rect x="0" y="8" width="3.5" height="6" rx="1"></rect><rect x="5.2" y="4.5" width="3.5" height="9.5" rx="1" :fill-opacity="{{ cur.l2 }}"></rect><rect x="10.4" y="0.5" width="3.5" height="13.5" rx="1" :fill-opacity="{{ cur.l3 }}"></rect></svg>{{ cur.lv }}</span>
               <span>{{ cur.gt }}</span>
             </div>
             <div style="margin-top:10px">
               <span style="display:flex;flex-wrap:wrap;gap:5px">
                 <each of="cur.tags" as="g">
-                  <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
+                  <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
                 </each>
               </span>
             </div>
           </div>
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:-8px">
-            <show when="easyB"><button type="button" @click="easyGo" class="button-soft" style="width:auto;padding:0 20px" aria-label="Too easy: make it harder from now on">Too easy</button></show>
             <show when="swapB"><button type="button" @click="swapGo" class="button-soft" style="width:auto;padding:0 20px">Swap</button></show>
-            <show when="easyT"><span style="font-size:15px;font-weight:700">{{ easyT }}</span></show>
+            <show when="easyT"><span style="font-size:15px;font-weight:600">{{ easyT }}</span></show>
             <show when="easyBack"><button type="button" @click="easyUndo" class="text-button">{{ easyBack }}</button></show>
-            <show when="isOut"><span style="font-size:15px;font-weight:700">{{ outT }}</span><button type="button" @click="outBack" class="text-button">Bring it back</button></show>
+            <show when="isOut"><span style="font-size:15px;font-weight:600">{{ outT }}</span><button type="button" @click="outBack" class="text-button">Bring it back</button></show>
           </div>
           <show when="sore">
             <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
-              <div style="font-weight:700;color:var(--pink-ink)">{{ soreT }}</div>
+              <div style="font-weight:600;color:var(--pink-ink)">{{ soreT }}</div>
               <show when="hasAlt">
-                <button type="button" @click="altGo" style="min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" >{{ altT }}</button>
+                <button type="button" @click="altGo" style="min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--tint-plus);color:var(--pink-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" >{{ altT }}</button>
               </show>
             </section>
           </show>
@@ -732,27 +699,27 @@
             <div class="list">
               <div class="settle">
                 <div class="row">
-                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">1</span></span>
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:700;color:{{ cur.ink }}">1</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s0 }}</span></span></span>
                 </div>
                 <div class="row">
-                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">2</span></span>
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:700;color:{{ cur.ink }}">2</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s1 }}</span></span></span>
                 </div>
                 <div class="row">
-                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:800;color:{{ cur.ink }}">3</span></span>
+                  <span class="row-lead"><span :style="width:24px;text-align:center;font-size:17px;font-weight:700;color:{{ cur.ink }}">3</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.s2 }}</span></span></span>
                 </div>
               </div>
             </div>
-            <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:700">Too hard?</b> {{ cur.e }}</p>
+            <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:600">Too hard?</b> {{ cur.e }}</p>
           </section>
           <show when="hasPick">
             <section style="display:flex;flex-direction:column;gap:10px;flex:none">
               <div class="section-head"><div><h2 class="h2">Weight</h2></div></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="pickList" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 18px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 18px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
             </section>
@@ -765,7 +732,7 @@
                   <path d="M5 13l4 4L19 7"></path>
                 </svg>
               </span>
-              <span style="flex:1;font-size:17px;font-weight:700">3 tips for good form</span>
+              <span style="flex:1;font-size:17px;font-weight:600">3 tips for good form</span>
               <span :style="color:var(--ink2);transform:{{ tipR }};transition:transform .2s">
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M9 5l7 7-7 7"></path>
@@ -775,21 +742,21 @@
             <show when="tipsOn">
               <div class="settle">
                 <div class="row">
-                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">1</span></span>
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:700;color:var(--butter-ink)">1</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t0 }}</span></span></span>
                 </div>
                 <div class="row">
-                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">2</span></span>
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:700;color:var(--butter-ink)">2</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t1 }}</span></span></span>
                 </div>
                 <div class="row">
-                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:800;color:var(--butter-ink)">3</span></span>
+                  <span class="row-lead"><span style="width:36px;text-align:center;font-size:17px;font-weight:700;color:var(--butter-ink)">3</span></span>
                   <span class="row-text-short"><span class="row-middle"><span style="line-height:1.35">{{ cur.t2 }}</span></span></span>
                 </div>
               </div>
             </show>
           </section>
-          <a :href="{{ cur.yt }}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>Watch real people on YouTube</a>
+          <a :href="{{ cur.yt }}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:700;border:0;width:100%;font-family:inherit;cursor:pointer;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>Watch real people on YouTube</a>
         </div>
       </div>
     </show>
@@ -825,9 +792,9 @@
             </show>
           </div>
           <div>
-            <h1 style="margin:0;font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ w.n }}</h1>
+            <h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">{{ w.n }}</h1>
             <p style="margin:8px 0 0;font-size:17px;line-height:1.4">{{ w.b }}</p>
-            <div :style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:700;color:{{ w.ink }};margin-top:10px">
+            <div :style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:600;color:{{ w.ink }};margin-top:10px">
               <span>{{ w.lv }}</span>
               <span>{{ w.min }}</span>
               <span>{{ w.gt }}</span>
@@ -856,12 +823,8 @@
                     </span>
                     <span class="row-text">
                       <span class="row-middle">
-                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;margin-bottom:5px">{{ m.n }}</span>
-                        <span style="display:flex;flex-wrap:wrap;gap:5px">
-                          <each of="m.tags" as="g">
-                            <span :style="padding:2px 9px;border-radius:9px;background:{{ g.b }};color:{{ g.c }};font-size:13px;font-weight:700;line-height:1.4;white-space:nowrap">{{ g.t }}</span>
-                          </each>
-                        </span>
+                        <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
+                        <span class="sub">{{ m.mus }}</span>
                         <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.d }}</span>
                       </span>
                       <span class="chevron">
@@ -883,7 +846,7 @@
     <show when="is_wdetail">
       <div class="screen-foot">
         <div style="width:150px">
-          <button type="button" @click="w.plan" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;font-size:15px" >Add to plan</button>
+          <button type="button" @click="w.plan" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:700;border:0;width:100%;font-family:inherit;cursor:pointer;font-size:15px" >Add to plan</button>
         </div>
         <div style="flex:1"><button type="button" @click="startW" class="button-main" >Start workout</button></div>
       </div>
@@ -898,9 +861,9 @@
           </svg>
         </button></div>
         <h1 class="h1-big" style="margin-top:28px">Warm-up</h1>
-        <div role="timer" style="margin:auto 0;padding:24px 0;text-align:center;font-size:88px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums">{{ wu.t }}<show when="wu.over"><div style="font-size:20px;letter-spacing:0;margin-top:12px">Time’s up</div></show></div>
+        <div role="timer" style="margin:auto 0;padding:24px 0;text-align:center;font-size:88px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums">{{ wu.t }}<show when="wu.over"><div style="font-size:20px;letter-spacing:0;margin-top:12px">Time’s up</div></show></div>
         <div style="display:flex;flex-direction:column;gap:14px">
-          <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wu.kinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wu.kinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
           <button type="button" @click="wu.go" class="button-main" >{{ wu.goT }}</button>
           <show when="wu.ready"><div style="display:flex;gap:10px">
             <button type="button" @click="wu.did" class="button-soft" style="flex:1">Already did it</button>
@@ -917,7 +880,7 @@
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg>
         </button>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:baseline;gap:10px"><h1 class="run-title">{{ runN }}</h1><span style="flex:none;font-size:15px;font-weight:700;color:var(--ink2)">{{ pos }}</span></div>
+          <div style="display:flex;align-items:baseline;gap:10px"><h1 class="run-title">{{ runN }}</h1><span style="flex:none;font-size:15px;font-weight:600;color:var(--ink2)">{{ pos }}</span></div>
           <div style="height:7px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:6px"><div :style="height:7px;border-radius:4px;background:var(--brand-line);width:{{ runP }};transition:width .3s"></div></div>
         </div>
       </div>
@@ -927,7 +890,7 @@
           <show when="m.shut">
             <button type="button" @click="m.open" class="list run-row" :aria-label="{{ m.n }}, {{ m.d }}">
               <span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="50" height="50" viewBox="46 0 264 264" style="display:block"><each of="m.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span>
-              <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.d }}</span></span>
+              <span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.d }}</span></span>
               <show when="m.done"><span class="run-done"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></span></show>
               <show when="m.todo"><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></show>
             </button>
@@ -936,39 +899,39 @@
             <section class="list" data-open="yes" :aria-label="{{ m.n }}">
               <button type="button" @click="howTo" :style="position:relative;display:flex;justify-content:center;width:100%;height:164px;padding:6px 0 0;border:0;background:{{ cur.bg }};cursor:pointer;overflow:hidden;font-family:inherit" aria-label="How to do it">
                 <svg role="img" aria-label="Looping demo of the move" width="226" height="158" viewBox="0 -44 390 272" style="display:block"><each of="cur.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg>
-                <span :style="position:absolute;right:12px;top:12px;height:34px;padding:0 13px;border-radius:17px;background:var(--card);color:{{ cur.ink }};font-size:14px;font-weight:800;display:flex;align-items:center">How to</span>
+                <span :style="position:absolute;right:12px;top:12px;height:34px;padding:0 13px;border-radius:17px;background:var(--card);color:{{ cur.ink }};font-size:14px;font-weight:700;display:flex;align-items:center">How to</span>
               </button>
               <div style="padding:14px 16px 12px">
                 <div class="h2">{{ m.n }}</div>
                 <div style="color:var(--ink2);margin-top:3px">{{ m.d }}</div>
-                <show when="hasLast"><div style="color:var(--ink2);font-size:15px;margin-top:3px"><b style="color:var(--ink);font-weight:700">Last time:</b> {{ lastT }}</div></show>
+                <show when="hasLast"><div style="color:var(--ink2);font-size:15px;margin-top:3px"><b style="color:var(--ink);font-weight:600">Last time:</b> {{ lastT }}</div></show>
               </div>
               <div style="display:flex;gap:10px;padding:0 16px 14px">
                 <button type="button" @click="swapGo" class="button-soft run-button">Swap</button>
-                <show when="easyB"><button type="button" @click="easyGo" class="button-soft run-button" aria-label="Too easy: make it harder from now on">Too easy</button></show>
               </div>
-              <show when="easyT"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;padding:0 16px 10px"><span style="font-size:15px;font-weight:700">{{ easyT }}</span><show when="easyBack"><button type="button" @click="easyUndo" class="text-button">{{ easyBack }}</button></show></div></show>
-              <show when="sore"><div style="margin:0 16px 12px;background:var(--pink);color:var(--pink-ink);border-radius:14px;padding:10px 14px;font-weight:700">{{ soreT }}</div></show>
-              <show when="hasPick">
-                <div class="set-row set-weight">
-                  <span class="set-name">{{ wName }}</span>
-                  <button type="button" @click="wLess" class="step" :style="opacity:{{ wLessO }}" aria-label="Lighter">−</button>
-                  <span style="min-width:66px;max-width:112px;text-align:center;line-height:1.15;font-size:18px;font-weight:800" role="status">{{ wT }}</span>
-                  <button type="button" @click="wMore" class="step" :style="opacity:{{ wMoreO }}" aria-label="Heavier">+</button>
-                </div>
-              </show>
+              <show when="sore"><div style="margin:0 16px 12px;background:var(--pink);color:var(--pink-ink);border-radius:14px;padding:10px 14px;font-weight:600">{{ soreT }}</div></show>
               <show when="noPick"><div style="padding:0 16px 12px"><button type="button" @click="go.gear" class="button-soft">Add yours in Settings</button></div></show>
+              <div class="set-head"><span class="set-number">Set</span><span class="set-kind">{{ setHead.w }}</span><span class="set-count">{{ setHead.r }}</span><span class="set-end"></span></div>
               <each of="sets" as="x">
-                <div class="set-row" :style="background:{{ x.row }}">
-                  <span class="set-name">{{ x.t }}</span>
-                  <button type="button" @click="x.less" class="step" aria-label="Fewer">−</button>
-                  <span style="width:66px;text-align:center;line-height:1.1">
-                    <span style="display:block;font-size:24px;font-weight:800">{{ x.r }}</span>
-                    <span style="font-size:13px;color:var(--ink2)">{{ cur.u }}</span>
-                  </span>
-                  <button type="button" @click="x.more" class="step" aria-label="More">+</button>
-                  <button type="button" @click="x.tick" :style="width:46px;height:46px;flex:none;box-sizing:border-box;margin-left:8px;border:2px solid var(--brand-line);border-radius:23px;background:{{ x.bg }};color:{{ x.fg }};display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer" aria-label="Set done" :aria-pressed="{{ x.d }}">
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg>
+                <div class="set-row" :style="background:{{ x.row }}" :aria-label="{{ x.l }}" role="group">
+                  <span class="set-number">{{ x.t }}</span>
+                  <show when="x.hasW"><span class="set-kind"><button type="button" @click="x.pickW" class="set-weight" :aria-label="{{ x.l }}, {{ x.w }}. Change">{{ x.w }}</button></span></show>
+                  <show when="x.noW">
+                    <span class="set-kind">
+                      <show when="x.canTime"><button type="button" @click="x.time" class="set-weight" aria-label="Start timer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M7 4.500v15l12.500-7.500z"></path></svg>Start</button></show>
+                      <show when="x.on"><button type="button" @click="x.stop" class="set-weight" aria-label="Stop timer">Stop</button></show>
+                    </span>
+                  </show>
+                  <show when="x.off">
+                    <span class="set-count">
+                      <button type="button" @click="x.less" class="step" aria-label="Fewer">−</button>
+                      <span class="set-value">{{ x.r }}</span>
+                      <button type="button" @click="x.more" class="step" aria-label="More">+</button>
+                    </span>
+                  </show>
+                  <show when="x.on"><span class="set-count set-clock" role="timer"><b>{{ x.r }}</b><span>{{ x.label }}</span></span></show>
+                  <button type="button" @click="x.tick" class="set-end" aria-label="Set done" :aria-pressed="{{ x.d }}">
+                    <span :style="background:{{ x.bg }};color:{{ x.fg }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></span>
                   </button>
                 </div>
               </each>
@@ -981,7 +944,7 @@
     <!-- doing a workout -->
     <show when="is_play">
       <div class="screen-foot">
-        <button type="button" @click="restOpen" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:800;border:0;width:100%;font-family:inherit;cursor:pointer;width:120px;background:{{ restB }};color:{{ restC }}" aria-label="Rest timer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ restT }}</button>
+        <button type="button" @click="restOpen" :style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;flex:none;box-sizing:border-box;border-radius:16px;background:var(--soft);color:var(--brand-ink);font-size:17px;font-weight:700;border:0;width:100%;font-family:inherit;cursor:pointer;width:120px;background:{{ restB }};color:{{ restC }}" aria-label="Rest timer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ restT }}</button>
         <div style="flex:1"><button type="button" @click="nextTap" class="button-main" >{{ nextT }}</button></div>
       </div>
     </show>
@@ -1034,7 +997,7 @@
             <div class="section-head"><div><h2 class="h2">How did that feel?</h2></div></div>
             <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
               <each of="feel" as="o">
-                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
           </section>
@@ -1046,7 +1009,7 @@
                   <each of="changes" as="m">
                     <button type="button" @click="m.open" class="row-button" >
                       <span class="row-text">
-                        <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700">{{ m.to }}</span><span class="sub">Instead of {{ m.from }}</span></span>
+                        <span class="row-middle"><span style="display:block;font-size:17px;font-weight:600">{{ m.to }}</span><span class="sub">Instead of {{ m.from }}</span></span>
                       </span>
                     </button>
                   </each>
@@ -1073,8 +1036,8 @@
           <h1 class="h1">My workout</h1>
         </div>
         <div>
-          <label for="nm" style="display:block;margin:0 0 8px;font-size:20px;font-weight:800">Name it</label>
-          <input id="nm" type="text" placeholder="My workout" maxlength="40" :value="{{ bName }}" @input="bType" style="width:100%;height:54px;box-sizing:border-box;padding:0 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);border-radius:16px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:600">
+          <label for="nm" style="display:block;margin:0 0 8px;font-size:20px;font-weight:700">Name it</label>
+          <input id="nm" type="text" placeholder="My workout" maxlength="40" :value="{{ bName }}" @input="bType" style="width:100%;height:54px;box-sizing:border-box;padding:0 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);border-radius:16px;color:var(--ink);font-family:inherit;font-size:17px;font-weight:500">
         </div>
         <section class="section">
           <div class="section-head"><div><h2 class="h2">Moves</h2></div></div>
@@ -1093,10 +1056,10 @@
                   </span>
                   <span class="row-text">
                     <span class="row-middle">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ r.n }}</span>
+                      <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">{{ r.n }}</span>
                       <span class="sub">{{ r.d }}</span>
                     </span>
-                    <button type="button" @click="r.rest" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:0;border-radius:14px;background:var(--butter);color:var(--butter-ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none" :aria-label="Rest after {{ r.n }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ r.rs }}</button>
+                    <button type="button" @click="r.rest" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:0;border-radius:14px;background:var(--butter);color:var(--butter-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none" :aria-label="Rest after {{ r.n }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ r.rs }}</button>
                     <button type="button" @click="r.cut" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink2)" :aria-label="Remove {{ r.n }}">
                       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
                         <path d="M6 6l12 12M18 6L6 18"></path>
@@ -1113,7 +1076,7 @@
                     </svg>
                   </span>
                 </span>
-                <span class="row-text"><span class="row-middle"><span style="font-weight:700;color:var(--brand-ink)">Add from the library</span></span></span>
+                <span class="row-text"><span class="row-middle"><span style="font-weight:600;color:var(--brand-ink)">Add from the library</span></span></span>
               </button>
             </div>
           </div>
@@ -1145,7 +1108,7 @@
           <div class="section-head"><div><h2 class="h2">How many weeks?</h2></div></div>
           <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">
             <each of="mpWk" as="o">
-              <button type="button" @click="o.pick" :style="height:52px;border:0;padding:0;border-radius:14px;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+              <button type="button" @click="o.pick" :style="height:52px;border:0;padding:0;border-radius:14px;font-family:inherit;font-size:18px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
             </each>
           </div>
         </section>
@@ -1155,9 +1118,9 @@
             <div class="settle">
               <each of="mpDays" as="m">
                 <button type="button" @click="m.open" class="row-button" >
-                  <span class="row-lead"><span style="width:40px;font-size:15px;font-weight:800;color:var(--ink2)">{{ m.a }}</span></span>
+                  <span class="row-lead"><span style="width:40px;font-size:15px;font-weight:700;color:var(--ink2)">{{ m.a }}</span></span>
                   <span class="row-text-small">
-                    <span class="row-middle"><span :style="font-size:17px;font-weight:700;color:{{ m.c }}">{{ m.t }}</span></span>
+                    <span class="row-middle"><span :style="font-size:17px;font-weight:600;color:{{ m.c }}">{{ m.t }}</span></span>
                     <span :style="color:{{ m.c }};display:flex">
                       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                         <path d="M9 5l7 7-7 7"></path>
@@ -1188,7 +1151,7 @@
         </div>
         <p style="margin:-10px 0 0;font-size:17px;line-height:1.4;color:var(--ink2)">Copy your workouts, paste them here, then check the list.</p>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <textarea id="hp" aria-label="Workouts copied from Apple Health" placeholder="Paste here" @input="hpType" :value="{{ hp }}" style="width:100%;height:168px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;line-height:1.5;resize:none">{{ hp }}</textarea>
+          <textarea id="hp" aria-label="Workouts copied from Apple Health" placeholder="Paste here" @input="hpType" :value="{{ hp }}" style="width:100%;height:168px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;line-height:1.5;resize:none">{{ hp }}</textarea>
           <button type="button" @click="hpPaste" class="button-soft" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 4h6v3H9zM8 5.500H5.500V21h13V5.500H16"></path></svg>Paste</button>
         </div>
         <show when="hAny">
@@ -1207,7 +1170,7 @@
                     </span>
                     <span class="row-text">
                       <span class="row-middle">
-                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.n }}</span>
+                        <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">{{ m.n }}</span>
                         <span class="sub">{{ m.sub }}</span>
                       </span>
                       <span style="color:var(--mint-ink)">
@@ -1234,11 +1197,11 @@
       <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:24px 20px calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
         <div><h1 class="h1-big">{{ total }}</h1></div>
         <section style="background:var(--sky);border-radius:28px;padding:20px 14px 16px;display:flex;flex-direction:column;gap:16px;flex:none">
-          <h2 style="margin:0 6px;font-size:20px;font-weight:800">Your muscles</h2>
+          <h2 style="margin:0 6px;font-size:20px;font-weight:700">Your muscles</h2>
           <div style="--fill:var(--tint-plus);--seg-on:var(--sky-ink)">
             <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
               <each of="spans" as="o">
-                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
           </div>
@@ -1252,17 +1215,17 @@
             <div class="section-head"><div><h2 class="h2">Most worked</h2></div></div>
             <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 16px;display:flex;flex-direction:column;gap:13px">
               <each of="tops" as="m">
-                <div style="display:grid;grid-template-columns:104px minmax(0,1fr) 62px;align-items:center;gap:10px;font-size:15px">
-                  <span style="font-weight:700">{{ m.n }}</span>
+                <div style="display:grid;grid-template-columns:104px minmax(0,1fr) 68px;align-items:center;gap:10px;font-size:15px">
+                  <span style="font-weight:600">{{ m.n }}</span>
                   <span style="height:8px;border-radius:4px;background:var(--fill);overflow:hidden">
                     <span :style="display:block;height:8px;border-radius:4px;background:#e5383b;width:{{ m.w }}"></span>
                   </span>
-                  <span style="text-align:right;color:var(--ink2)">{{ m.v }}</span>
+                  <span style="text-align:right;white-space:nowrap;color:var(--ink2)">{{ m.v }}</span>
                 </div>
               </each>
             </div>
             <show when="hasLow">
-              <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:700">Haven’t had a turn:</b> {{ lowT }}</p>
+              <p style="margin:0;color:var(--ink2);line-height:1.4"><b style="color:var(--ink);font-weight:600">Not trained yet:</b> {{ lowT }}</p>
             </show>
           </section>
         </show>
@@ -1270,7 +1233,7 @@
           <div class="section-head">
             <div><h2 class="h2">{{ monthT }}</h2></div>
             <div style="display:flex;align-items:center;margin:-10px -8px -10px 0">
-              <span style="display:flex;align-items:center;gap:4px;margin-right:4px;font-size:15px;font-weight:700;color:var(--pink-ink)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</span>
+              <span style="display:flex;align-items:center;gap:4px;margin-right:4px;font-size:15px;font-weight:600;color:var(--pink-ink)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="ic"><path d="M12 2.500c1 4.2 6 5.7 6 11.700a6 6 0 0 1-12 0c0-2.7 1.6-3.8 2.2-6 1.6.9 2.1 2.2 2.1 3.3 1.8-2.5 2.3-5.5 1.7-9z"></path></svg>{{ streakT }}</span>
               <button type="button" @click="mPrev" :style="width:44px;height:44px;border:0;padding:0;border-radius:22px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:{{ mPrevO }}" aria-label="Month before">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M15 5l-7 7 7 7"></path>
@@ -1284,20 +1247,20 @@
             </div>
           </div>
           <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px 8px 14px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 0">
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">M</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">T</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">W</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">T</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">F</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">S</div>
-            <div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">S</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">M</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">T</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">W</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">T</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">F</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">S</div>
+            <div style="text-align:center;font-size:13px;font-weight:500;color:var(--ink2)">S</div>
             <each of="cal" as="d">
               <div style="display:flex;justify-content:center">
                 <show when="d.plain">
                   <div :style="width:34px;height:34px;box-sizing:border-box;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink2);box-shadow:{{ d.ring }}">{{ d.t }}</div>
                 </show>
                 <show when="d.open">
-                  <button type="button" @click="d.open" :style="width:44px;height:44px;margin:-5px;border:5px solid transparent;background-clip:padding-box;padding:0;border-radius:22px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;background-color:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}">{{ d.t }}</button>
+                  <button type="button" @click="d.open" :style="width:44px;height:44px;margin:-5px;border:5px solid transparent;background-clip:padding-box;padding:0;border-radius:22px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background-color:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}">{{ d.t }}</button>
                 </show>
               </div>
             </each>
@@ -1318,14 +1281,14 @@
             <div style="background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);padding:16px">
               <div style="display:flex;align-items:flex-end;gap:7px;height:134px">
                 <each of="chart.bars" as="m">
-                  <div style="flex:1;max-width:60px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:15px;font-weight:800;white-space:nowrap">{{ m.v }}<div :style="width:100%;height:{{ m.h }};border-radius:7px;background:{{ m.b }}"></div></div>
+                  <div style="flex:1;max-width:60px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:15px;font-weight:700;white-space:nowrap">{{ m.v }}<div :style="width:100%;height:{{ m.h }};border-radius:7px;background:{{ m.b }}"></div></div>
                 </each>
               </div>
             </div>
             <show when="chart.more">
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <each of="chart.moves" as="o">
-                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                  <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
                 </each>
               </div>
             </show>
@@ -1333,8 +1296,8 @@
         </show>
         <section class="list">
           <button type="button" @click="go.badges" style="display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:58px;padding:6px 14px 0 18px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" aria-label="See all badges">
-            <span style="flex:1;font-size:20px;font-weight:800">Badges</span>
-            <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ bgN }}</span>
+            <span style="flex:1;font-size:20px;font-weight:700">Badges</span>
+            <span style="font-size:15px;font-weight:500;color:var(--ink2);flex:none">{{ bgN }}</span>
             <span style="color:var(--ink2)">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <path d="M9 5l7 7-7 7"></path>
@@ -1343,7 +1306,7 @@
           </button>
           <div style="display:flex;padding:8px 8px 18px">
             <each of="bgTop" as="m">
-              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:700;line-height:1.2;text-align:center"><svg aria-hidden="true" width="66" height="79" viewBox="0 0 80 96" class="ic"><path d="M24 54L14 91L25.5 86L33 95L43 60Z" :fill="{{ m.rb }}"></path><path d="M56 54L66 91L54.5 86L47 95L37 60Z" :fill="{{ m.rb }}" fill-opacity=".72"></path><path :d="{{ m.sh }}" :fill="{{ m.rim }}" :stroke="{{ m.rim2 }}" stroke-width="2.5" stroke-linejoin="round"></path><g transform="translate(9.6 9.120) scale(.76)"><path :d="{{ m.sh }}" :fill="{{ m.inn }}" :stroke="{{ m.rim2 }}" stroke-width="2" stroke-linejoin="round"></path></g><show when="m.hasG"><g transform="translate(26 24) scale(1.170)"><path :d="{{ m.g }}" fill="none" :stroke="{{ m.gc }}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></g></show><show when="m.hasN"><text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ m.fs }}" :fill="{{ m.gc }}">{{ m.num }}</text></show></svg>{{ m.t }}</div>
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600;line-height:1.2;text-align:center"><svg aria-hidden="true" width="66" height="79" viewBox="0 0 80 96" class="ic"><path d="M24 54L14 91L25.5 86L33 95L43 60Z" :fill="{{ m.rb }}"></path><path d="M56 54L66 91L54.5 86L47 95L37 60Z" :fill="{{ m.rb }}" fill-opacity=".72"></path><path :d="{{ m.sh }}" :fill="{{ m.rim }}" :stroke="{{ m.rim2 }}" stroke-width="2.5" stroke-linejoin="round"></path><g transform="translate(9.6 9.120) scale(.76)"><path :d="{{ m.sh }}" :fill="{{ m.inn }}" :stroke="{{ m.rim2 }}" stroke-width="2" stroke-linejoin="round"></path></g><show when="m.hasG"><g transform="translate(26 24) scale(1.170)"><path :d="{{ m.g }}" fill="none" :stroke="{{ m.gc }}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></g></show><show when="m.hasN"><text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ m.fs }}" :fill="{{ m.gc }}">{{ m.num }}</text></show></svg>{{ m.t }}</div>
             </each>
           </div>
         </section>
@@ -1385,7 +1348,7 @@
 
     <!-- badges -->
     <show when="is_badges">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+      <div data-scroll class="screen-list">
         <div class="title-bar">
           <button type="button" @click="back" class="round-button" aria-label="Back">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -1399,7 +1362,7 @@
           <section class="section">
             <div class="section-head">
               <div><h2 class="h2">{{ g.t }}</h2></div>
-              <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ g.n }}</span>
+              <span style="font-size:15px;font-weight:500;color:var(--ink2);flex:none">{{ g.n }}</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
               <each of="g.rows" as="m">
@@ -1420,9 +1383,9 @@
                       <text x="40" y="46" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" :font-size="{{ m.fs }}" :fill="{{ m.gc }}">{{ m.num }}</text>
                     </show>
                   </svg>
-                  <span :style="font-size:15px;font-weight:800;line-height:1.15;margin-top:6px;color:{{ m.tc }}">{{ m.t }}</span>
+                  <span :style="font-size:15px;font-weight:700;line-height:1.15;margin-top:6px;color:{{ m.tc }}">{{ m.t }}</span>
                   <span style="font-size:13px;line-height:1.3;color:var(--ink2)">{{ m.d }}</span>
-                  <span :style="margin-top:auto;padding-top:6px;font-size:13px;font-weight:800;color:{{ m.gc }}">{{ m.p }}</span>
+                  <span :style="margin-top:auto;padding-top:6px;font-size:13px;font-weight:700;color:{{ m.gc }}">{{ m.p }}</span>
                   <show when="m.locked">
                     <span style="display:block;width:74px;height:5px;border-radius:3px;background:var(--fill);overflow:hidden">
                       <span :style="display:block;height:5px;width:{{ m.pc }}%;background:var(--brand-line)"></span>
@@ -1470,20 +1433,20 @@
           <p style="margin:0;font-size:17px;line-height:1.4">{{ p.b }}</p>
           <div style="display:flex;gap:10px;margin-top:8px">
             <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
-              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.wk }}</div>
-              <div style="font-size:14px;font-weight:700">{{ p.wkL }}</div>
+              <div style="font-size:24px;font-weight:700;line-height:1.15">{{ p.wk }}</div>
+              <div style="font-size:14px;font-weight:600">{{ p.wkL }}</div>
             </div>
             <div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
-              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.dy }}</div>
-              <div style="font-size:14px;font-weight:700">days a week</div>
+              <div style="font-size:24px;font-weight:700;line-height:1.15">{{ p.dy }}</div>
+              <div style="font-size:14px;font-weight:600">days a week</div>
             </div>
             <show when="p.hasLv"><div :style="flex:1;background:var(--tint-plus);border-radius:18px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:{{ p.ink }}">
-              <div style="font-size:24px;font-weight:800;line-height:1.15">{{ p.lv }}</div>
+              <div style="font-size:24px;font-weight:700;line-height:1.15">{{ p.lv }}</div>
             </div></show>
           </div>
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
-          <p style="margin:0;font-size:16px;line-height:1.6"><show when="p.st"><b style="font-weight:800">Style:</b> {{ p.st }}<br></show><show when="byWeek"><b style="font-weight:800">Workouts:</b> {{ p.time }}<br></show><show when="p.hasScale"><b style="font-weight:800">Intensity:</b> {{ p.int }}<br><b style="font-weight:800">Difficulty:</b> {{ p.dif }}<br></show><b style="font-weight:800">You need:</b> {{ p.gt }}</p>
+          <p style="margin:0;font-size:16px;line-height:1.6"><show when="p.st"><b style="font-weight:700">Style:</b> {{ p.st }}<br></show><show when="byWeek"><b style="font-weight:700">Workouts:</b> {{ p.time }}<br></show><show when="p.hasScale"><b style="font-weight:700">Intensity:</b> {{ p.int }}<br><b style="font-weight:700">Difficulty:</b> {{ p.dif }}<br></show><b style="font-weight:700">You need:</b> {{ p.gt }}</p>
           <show when="byWeek">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Workouts in it</h2></div></div>
@@ -1502,7 +1465,7 @@
                     </span>
                     <span class="row-text">
                       <span class="row-middle">
-                        <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.n }}</span>
+                        <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">{{ m.n }}</span>
                         <span class="sub">{{ m.sub }}</span>
                       </span>
                       <span class="chevron">
@@ -1523,7 +1486,7 @@
               <div class="list">
                 <div class="settle">
                   <each of="notes" as="m">
-                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere">{{ m.t }}</span><show when="m.ok"><svg role="img" aria-label="Done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></show></span></div>
+                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:500;line-height:1.35;overflow-wrap:anywhere">{{ m.t }}</span><show when="m.ok"><svg role="img" aria-label="Done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></show></span></div>
                   </each>
                 </div>
               </div>
@@ -1545,7 +1508,7 @@
                 </button>
               </div>
               <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
-                <each of="calHead" as="h"><div style="text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ h.d }}</div></each>
+                <each of="calHead" as="h"><div style="text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">{{ h.d }}</div></each>
                 <each of="planCal" as="d">
                   <show when="d.w">
                     <button type="button" @click="d.open" class="plan-day" :style="background:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}"><b>{{ d.n }}</b><span>{{ d.t }}</span></button>
@@ -1563,7 +1526,7 @@
                       <span class="row-lead"><span :style="width:20px;height:44px;border-radius:8px;background:{{ m.b }};box-shadow:inset 0 0 0 1.5px {{ m.c }}"></span></span>
                       <span class="row-text">
                         <span class="row-middle">
-                          <span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.n }}</span>
+                          <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
                           <span class="sub">{{ m.s }}</span>
                           <span style="display:block;font-size:14px;line-height:1.4;margin-top:4px">{{ m.m }}</span>
                         </span>
@@ -1590,7 +1553,7 @@
               <div class="settle">
                 <each of="pweeks" as="k">
                   <button type="button" @click="k.tap" style="display:flex;align-items:center;width:100%;box-sizing:border-box;min-height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--hair);background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" :aria-expanded="{{ k.on }}">
-                    <span style="flex:1;font-size:17px;font-weight:700">Week {{ k.k }}</span>
+                    <span style="flex:1;font-size:17px;font-weight:600">Week {{ k.k }}</span>
                     <span :style="color:var(--ink2);transform:{{ k.r }};transition:transform .2s">
                       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                         <path d="M9 5l7 7-7 7"></path>
@@ -1600,9 +1563,9 @@
                   <show when="k.on">
                     <each of="k.rows" as="m">
                       <button type="button" @click="m.open" :style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:50px;padding:0 16px;border:0;border-bottom:1px solid var(--hair);background:{{ p.bg }};color:var(--ink);font-family:inherit;text-align:left;cursor:pointer" >
-                        <span :style="width:40px;flex:none;font-size:15px;font-weight:800;color:{{ p.ink }}">{{ m.a }}</span>
-                        <span style="flex:1;min-width:0;font-size:16px;font-weight:700">{{ m.t }}</span>
-                        <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ m.min }}</span>
+                        <span :style="width:40px;flex:none;font-size:15px;font-weight:700;color:{{ p.ink }}">{{ m.a }}</span>
+                        <span style="flex:1;min-width:0;font-size:16px;font-weight:600">{{ m.t }}</span>
+                        <span style="font-size:15px;font-weight:500;color:var(--ink2);flex:none">{{ m.min }}</span>
                       </button>
                     </each>
                   </show>
@@ -1617,7 +1580,7 @@
               <div class="list">
                 <div class="settle">
                   <each of="log" as="m">
-                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.35">{{ m.t }}</span><span style="font-size:15px;color:var(--ink2);flex:none">{{ m.d }}</span></span></div>
+                    <div class="row"><span class="row-text-small"><span style="flex:1;min-width:0;font-size:16px;font-weight:500;line-height:1.35">{{ m.t }}</span><span style="font-size:15px;color:var(--ink2);flex:none">{{ m.d }}</span></span></div>
                   </each>
                 </div>
               </div>
@@ -1632,213 +1595,42 @@
 
     <!-- settings -->
     <show when="is_settings">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
-        <div class="title-bar">
-          <button type="button" @click="go.home" class="round-button" aria-label="Back">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-              <path d="M15 5l-7 7 7 7"></path>
-            </svg>
-          </button>
-          <h1 class="h1">Settings</h1>
-        </div>
-        <div class="list">
-          <div class="settle">
-            <button type="button" @click="go.themes" class="row-button" >
-              <span class="row-lead">
-                <span style="width:36px;height:36px;border-radius:11px;background:var(--lilac);color:var(--lilac-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M12 3a9 9 0 1 0 0 18c2 0 1.5-2 1-3s.5-2.5 2-2.500h3c2 0 3-1.5 3-3.500a9 9 0 0 0-9-9M7.5 12h.1M10 7.800h.1M15 7.800h.1"></path>
-                  </svg>
-                </span>
-              </span>
-              <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">Theme</span></span>
-                <span style="display:flex;flex:none">
-                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:0px;background:{{ th.c0 }}"></span>
-                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:-8px;background:{{ th.c1 }}"></span>
-                  <span :style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:2px solid var(--card);margin-left:-8px;background:{{ th.c2 }}"></span>
-                </span>
-                <span class="chevron">
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </span>
-              </span>
-            </button>
-            <button type="button" @click="go.gear" class="row-button" >
-              <span class="row-lead">
-                <span style="width:36px;height:36px;border-radius:11px;background:var(--sky);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M6.5 7v10M17.5 7v10M3.5 9.500v5M20.5 9.500v5M6.5 12h11"></path>
-                  </svg>
-                </span>
-              </span>
-              <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">My equipment</span></span>
-                <span class="chevron">
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </span>
-              </span>
-            </button>
-            <button type="button" @click="go.me" class="row-button" >
-              <span class="row-lead">
-                <span style="width:36px;height:36px;border-radius:11px;background:var(--mint);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"></path>
-                  </svg>
-                </span>
-              </span>
-              <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">My plan</span></span>
-                <span class="chevron">
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </span>
-              </span>
-            </button>
-            <button type="button" @click="go.qa" class="row-button" >
-              <span class="row-lead">
-                <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M12 5v14M5 12h14"></path>
-                  </svg>
-                </span>
-              </span>
-              <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">Quick add menu</span></span>
-                <span class="chevron">
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                    <path d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </span>
-              </span>
-            </button>
-          </div>
-        </div>
-        <section class="section">
-          <div class="section-head"><div><h2 class="h2">Workouts</h2></div></div>
+      <div data-scroll class="screen-list">
+        <div class="title-bar"><button type="button" @click="go.home" class="round-button" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 class="h1">Settings</h1></div>
+        <section class="settings-group">
+          <h2>Training</h2>
           <div class="list">
-            <div class="settle">
-              <button type="button" @click="go.warm" class="row-button" >
-                <span class="row-lead">
-                  <span style="width:36px;height:36px;border-radius:11px;background:var(--butter);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                      <path d="M12 8a4 4 0 1 0 .1 0M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2"></path>
-                    </svg>
-                  </span>
-                </span>
-                <span class="row-text">
-                  <span class="row-middle"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">Warm-up and cool-down</span><span class="sub">{{ warmT }}</span></span>
-                  <span class="chevron">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                      <path d="M9 5l7 7-7 7"></path>
-                    </svg>
-                  </span>
-                </span>
-              </button>
-              <div class="row">
-                <span class="row-lead">
-                  <span style="width:36px;height:36px;border-radius:11px;background:var(--pink);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                      <path d="M8 5.500v13l10.5-6.500z"></path>
-                    </svg>
-                  </span>
-                </span>
-                <span class="row-text">
-                  <span class="row-middle"><span style="font-size:17px;font-weight:700">Play demos on their own</span></span>
-                  <button type="button" @click="flipAuto" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Play demos on their own">
-                    <span :style="display:flex;justify-content:{{ autoSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ autoBg }}">
-                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                    </span>
-                  </button>
-                </span>
-              </div>
-            </div>
+          <button type="button" @click="go.me" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"></path></svg><span class="setting-text"><span class="setting-name">My plan</span><span class="setting-value">{{ setPlan }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <button type="button" @click="go.gear" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M6.5 7v10M17.5 7v10M3.5 9.500v5M20.5 9.500v5M6.5 12h11"></path></svg><span class="setting-text"><span class="setting-name">Equipment</span><span class="setting-value">{{ setGear }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <button type="button" @click="go.warm" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M12 8a4 4 0 1 0 .1 0M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2"></path></svg><span class="setting-text"><span class="setting-name">Warm-up</span><span class="setting-value">{{ warmT }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
           </div>
         </section>
-        <section class="section">
-          <div class="section-head"><div><h2 class="h2">Connected apps</h2></div></div>
+        <section class="settings-group">
+          <h2>App</h2>
           <div class="list">
-            <div class="settle">
-              <button type="button" @click="go.link" class="row-button" >
-                <span class="row-lead">
-                  <span style="width:36px;height:36px;border-radius:11px;background:var(--lilac);color:var(--lilac-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                      <path d="M10 14a4 4 0 0 0 5.700 0l3.300-3.300a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0L5 13.300a4 4 0 0 0 5.700 5.700L12 17.700"></path>
-                    </svg>
-                  </span>
-                </span>
-                <span class="row-text">
-                  <span class="row-middle">
-                    <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Calorie Tracker</span>
-                    <span class="sub">{{ linkT }}</span>
-                  </span>
-                  <span class="chevron">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                      <path d="M9 5l7 7-7 7"></path>
-                    </svg>
-                  </span>
-                </span>
-              </button>
-            </div>
+          <button type="button" @click="go.themes" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M12 3a9 9 0 1 0 0 18c2 0 1.5-2 1-3s.5-2.5 2-2.500h3c2 0 3-1.5 3-3.500a9 9 0 0 0-9-9M7.5 12h.1M10 7.800h.1M15 7.800h.1"></path></svg><span class="setting-text"><span class="setting-name">Theme</span><span class="setting-value">{{ setTheme }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <button type="button" @click="go.qa" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M12 5v14M5 12h14"></path></svg><span class="setting-text"><span class="setting-name">Quick add menu</span><span class="setting-value">{{ qaN }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <div class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M8 5.500v13l10.5-6.500z"></path></svg><span class="setting-text"><span class="setting-name">Play demos on their own</span><button type="button" @click="flipAuto" class="switch" role="switch" aria-label="Play demos on their own" :aria-checked="{{ autoOn }}"><span :style="justify-content:{{ autoSide }};background:{{ autoBg }}"><i></i></span></button></span></div>
+          <div class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.5 2h-15zM10 21h4"></path></svg><span class="setting-text"><span class="setting-name">Timer sounds</span><button type="button" @click="flipSound" class="switch" role="switch" aria-label="Timer sounds" :aria-checked="{{ soundOn }}"><span :style="justify-content:{{ soundSide }};background:{{ soundBg }}"><i></i></span></button></span></div>
           </div>
         </section>
-        <show when="canSave">
-          <section class="section">
-            <div class="section-head"><div><h2 class="h2">Backup</h2></div></div>
-            <div class="list">
-              <div class="settle">
-                <button type="button" @click="backup" class="row-button" >
-                  <span class="row-lead">
-                    <span style="width:36px;height:36px;border-radius:11px;background:var(--sky);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                        <path d="M12 4v11M7.5 10.500L12 15l4.5-4.500M4.5 19.500h15"></path>
-                      </svg>
-                    </span>
-                  </span>
-                  <span class="row-text">
-                    <span class="row-middle">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">Save a backup</span>
-                      <span class="sub">{{ backupT }}</span>
-                    </span>
-                    <span class="chevron">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                        <path d="M9 5l7 7-7 7"></path>
-                      </svg>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" @click="restore" class="row-button" >
-                  <span class="row-lead">
-                    <span style="width:36px;height:36px;border-radius:11px;background:var(--mint);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                        <path d="M12 15V4M7.5 8.500L12 4l4.5 4.500M4.5 19.500h15"></path>
-                      </svg>
-                    </span>
-                  </span>
-                  <span class="row-text">
-                    <span class="row-middle"><span style="font-size:17px;font-weight:700">Restore a backup</span></span>
-                    <span class="chevron">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                        <path d="M9 5l7 7-7 7"></path>
-                      </svg>
-                    </span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </section>
-        </show>
-        <p style="margin:0;font-size:13px;color:var(--ink2)">Muscle map drawings by react-native-body-highlighter, © 2022 ELABBASSI Hicham, MIT License</p>
+        <section class="settings-group">
+          <h2>Data</h2>
+          <div class="list">
+          <button type="button" @click="go.link" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M10 14a4 4 0 0 0 5.700 0l3.300-3.300a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0L5 13.300a4 4 0 0 0 5.700 5.700L12 17.700"></path></svg><span class="setting-text"><span class="setting-name">Calorie Tracker</span><span class="setting-value">{{ linkT }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <show when="canSave">
+          <button type="button" @click="backup" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M12 4v11M7.5 10.500L12 15l4.5-4.500M4.5 19.500h15"></path></svg><span class="setting-text"><span class="setting-name">Save a backup</span><span class="setting-value">{{ backupT }}</span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          <button type="button" @click="restore" class="setting"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path d="M12 15V4M7.5 8.500L12 4l4.5 4.500M4.5 19.500h15"></path></svg><span class="setting-text"><span class="setting-name">Restore a backup</span><span class="setting-value"></span><span class="chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+          </show>
+          </div>
+        </section>
+        <p class="credit">Muscle map drawings by react-native-body-highlighter, © 2022 ELABBASSI Hicham, MIT License</p>
       </div>
     </show>
 
     <!-- the Calorie Tracker connection -->
     <show when="is_link">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+      <div data-scroll class="screen-list">
         <div class="title-bar">
           <button type="button" @click="back" class="round-button" aria-label="Back">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -1854,7 +1646,7 @@
           <button type="button" @click="linkGo" class="button-main" style="flex:none">Connect</button>
         </show>
         <show when="linkOn">
-          <p role="status" style="margin:0;font-size:17px;font-weight:700;line-height:1.4">{{ linkT }}</p>
+          <p role="status" style="margin:0;font-size:17px;font-weight:600;line-height:1.4">{{ linkT }}</p>
           <button type="button" @click="linkEnd" class="button-soft" style="flex:none">Disconnect</button>
         </show>
       </div>
@@ -1862,40 +1654,36 @@
 
     <!-- my plan: the setup answers -->
     <show when="is_me">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
-        <div class="title-bar">
-          <button type="button" @click="back" class="round-button" aria-label="Back">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-              <path d="M15 5l-7 7 7 7"></path>
-            </svg>
-          </button>
-          <h1 class="h1">My plan</h1>
-        </div>
-        <each of="me" as="x">
-          <section style="display:flex;flex-direction:column;gap:10px;flex:none">
-            <div class="section-head"><div><h2 class="h2">{{ x.t }}</h2><show when="x.sub"><span class="sub">{{ x.sub }}</span></show></div></div>
+      <div data-scroll class="screen-list">
+        <div class="title-bar"><button type="button" @click="back" class="round-button" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 class="h1">My plan</h1></div>
+        <div class="list">
+          <each of="me" as="x">
+            <button type="button" @click="x.tap" class="setting" :aria-expanded="{{ x.on }}"><span class="setting-text"><span class="setting-name">{{ x.t }}</span><span class="setting-value">{{ x.v }}</span><span class="chevron" :style="transform:{{ x.turn }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span></button>
+            <show when="x.on"><div class="setting-open">
+              <show when="x.sub"><span class="sub">{{ x.sub }}</span></show>
+              <show when="x.hasOpts">
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               <each of="x.opts" as="o">
-                <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                <button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
+              </show>
             <show when="x.isAsk">
               <div style="display:flex;flex-direction:column;gap:12px">
-                <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="x.ask.set" :value="{{ x.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:17px;font-weight:600;line-height:1.5;resize:none"></textarea>
+                <textarea aria-label="Anything else?" placeholder="No burpees, more glutes, Sundays off" maxlength="300" @input="x.ask.set" :value="{{ x.ask.v }}" style="width:100%;height:120px;box-sizing:border-box;padding:14px 16px;border:0;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 6px 20px rgba(25,15,50,.05);color:var(--ink);font-family:inherit;font-size:17px;font-weight:500;line-height:1.5;resize:none"></textarea>
                 <div role="status" style="display:flex;flex-direction:column;gap:6px">
-                  <each of="x.ask.lines" as="l"><div :style="font-size:16px;font-weight:700;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
+                  <each of="x.ask.lines" as="l"><div :style="font-size:16px;font-weight:600;line-height:1.35;opacity:{{ l.o }};overflow-wrap:anywhere">{{ l.t }}</div></each>
                 </div>
               </div>
             </show>
-            <show when="x.isGear"><button type="button" @click="go.gear" class="button-soft" >{{ x.gearT }}</button></show>
             <show when="x.isLen">
               <div>
-            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ x.len.t }}</div>
+            <div style="font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1">{{ x.len.t }}</div>
             <div style="position:relative;height:70px;margin-top:10px">
               <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
                 <each of="x.len.ticks" as="k">
                   <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:600">{{ k.l }}</span>
                 </each>
                 <span :style="position:absolute;left:{{ x.len.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
               </div>
@@ -1903,13 +1691,14 @@
             </div>
               </div>
             </show>
-          </section>
-        </each>
+            </div></show>
+          </each>
+        </div>
         <show when="hasOut">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Moves you left out</h2></div></div>
             <div class="list"><div class="settle"><each of="outs" as="x">
-              <div class="row"><span class="row-text-small"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:700">{{ x.n }}</span><span class="sub">{{ x.why }}</span></span><button type="button" @click="x.back" class="text-button" :aria-label="Bring back {{ x.n }}">Bring back</button></span></div>
+              <div class="row"><span class="row-text-small"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600">{{ x.n }}</span><span class="sub">{{ x.why }}</span></span><button type="button" @click="x.back" class="text-button" :aria-label="Bring back {{ x.n }}">Bring back</button></span></div>
             </each></div></div>
           </section>
         </show>
@@ -1921,7 +1710,7 @@
 
     <!-- warm-up and cool-down -->
     <show when="is_warm">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:26px;">
+      <div data-scroll class="screen-list">
         <div class="title-bar">
           <button type="button" @click="back" class="round-button" aria-label="Back">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -1931,37 +1720,29 @@
           <h1 class="h1">Warm-up</h1>
         </div>
         <div class="list"><div class="settle">
-          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:700">Warm-up</span><button type="button" @click="flipWarm" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Warm-up">
-                    <span :style="display:flex;justify-content:{{ warmSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ warmBg }}">
-                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                    </span>
-                  </button></span></div>
-          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:700">Cool-down</span><button type="button" @click="flipCool" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Cool-down">
-                    <span :style="display:flex;justify-content:{{ coolSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ coolBg }}">
-                      <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                    </span>
-                  </button></span></div>
+          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:600">Warm-up</span><button type="button" @click="flipWarm" class="switch" role="switch" aria-label="Warm-up" :aria-checked="{{ warmOn }}"><span :style="justify-content:{{ warmSide }};background:{{ warmBg }}"><i></i></span></button></span></div>
+          <div class="row"><span class="row-text-small"><span style="flex:1;font-size:17px;font-weight:600">Cool-down</span><button type="button" @click="flipCool" class="switch" role="switch" aria-label="Cool-down" :aria-checked="{{ coolOn }}"><span :style="justify-content:{{ coolSide }};background:{{ coolBg }}"><i></i></span></button></span></div>
         </div></div>
         <show when="wuOn">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Warm up with</h2></div></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuWays" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuWays" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
           </section>
         </show>
         <show when="wuCardio">
           <section class="section">
             <div class="section-head"><div><h2 class="h2">What kind?</h2></div></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuKinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="wuKinds" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
           </section>
           <section class="section">
             <div class="section-head"><div><h2 class="h2">How long?</h2><span class="sub">Added to your workout time.</span></div></div>
             <div>
-            <div style="font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1">{{ wuLen.t }}</div>
+            <div style="font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1">{{ wuLen.t }}</div>
             <div style="position:relative;height:70px;margin-top:10px">
               <div style="position:absolute;left:14px;right:14px;top:14px;height:22px">
                 <each of="wuLen.ticks" as="k">
                   <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:700">{{ k.l }}</span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:14px;font-weight:600">{{ k.l }}</span>
                 </each>
                 <span :style="position:absolute;left:{{ wuLen.x }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line)"></span>
               </div>
@@ -1975,35 +1756,27 @@
 
     <!-- my equipment -->
     <show when="is_gear">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex:none">
-          <button type="button" @click="back" class="round-button" aria-label="Back">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-              <path d="M15 5l-7 7 7 7"></path>
-            </svg>
-          </button>
-          <div style="width:132px">
+      <div data-scroll class="screen-list">
+        <div class="title-bar"><button type="button" @click="back" class="round-button" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 class="h1">Equipment</h1><span style="flex:1"></span><div style="width:112px">
             <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
               <each of="units" as="o">
-                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
+                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
               </each>
             </div>
-          </div>
-        </div>
-        <h1 class="h1">My equipment</h1>
-        <div class="section">
-          <section style="background:var(--sky);border-radius:26px;flex:none;overflow:hidden">
+          </div></div>
+        <div class="list shelves">
+          <section>
             <button type="button" @click="eq.db.tap" class="shelf-head" :aria-expanded="{{ eq.db.on }}">
-              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--sky-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <span class="setting-icon">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M8 12h8M6.5 7v10M17.5 7v10M3.5 9.500v5M20.5 9.500v5"></path>
                 </svg>
               </span>
               <span style="flex:1;min-width:0">
-                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Dumbbells</span>
-                <span style="display:block;font-size:15px;color:var(--sky-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.db.s }}</span>
+                <span class="setting-name" style="display:block">Dumbbells</span>
+                <span style="display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.db.s }}</span>
               </span>
-              <span :style="color:var(--sky-ink);transform:{{ eq.db.r }};transition:transform .2s">
+              <span :style="color:var(--ink2);opacity:.7;transform:{{ eq.db.r }};transition:transform .2s">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -2013,31 +1786,31 @@
               <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
                 <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
                   <each of="dbC" as="o">
-                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
-                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
-                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:14px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:17px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:600;line-height:1.1">{{ o.q }}</span>
                     </button>
                   </each>
                 </div>
-                <div style="display:flex;gap:8px;--fill:var(--tint-plus)">
+                <div style="display:flex;gap:8px">
                   <input id="ndb" type="text" inputmode="decimal" aria-label="Dumbbell weight" placeholder="Other weight" :value="{{ nDb }}" @input="tDb" class="field">
-                  <button type="button" @click="addDb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none;background:var(--tint-plus);color:var(--ink)" >Add</button>
+                  <button type="button" @click="addDb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none;background:var(--soft);color:var(--brand-ink)" >Add</button>
                 </div>
               </div>
             </show>
           </section>
-          <section style="background:var(--mint);border-radius:26px;flex:none;overflow:hidden">
+          <section>
             <button type="button" @click="eq.kb.tap" class="shelf-head" :aria-expanded="{{ eq.kb.on }}">
-              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <span class="setting-icon">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M8.5 10C7 3 17 3 15.5 10M12 9a6 6 0 1 0 .1 0"></path>
                 </svg>
               </span>
               <span style="flex:1;min-width:0">
-                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Kettlebells</span>
-                <span style="display:block;font-size:15px;color:var(--mint-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.kb.s }}</span>
+                <span class="setting-name" style="display:block">Kettlebells</span>
+                <span style="display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.kb.s }}</span>
               </span>
-              <span :style="color:var(--mint-ink);transform:{{ eq.kb.r }};transition:transform .2s">
+              <span :style="color:var(--ink2);opacity:.7;transform:{{ eq.kb.r }};transition:transform .2s">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -2047,31 +1820,31 @@
               <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
                 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
                   <each of="kbC" as="o">
-                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
-                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
-                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:14px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:17px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:600;line-height:1.1">{{ o.q }}</span>
                     </button>
                   </each>
                 </div>
-                <div style="display:flex;gap:8px;--fill:var(--tint-plus)">
+                <div style="display:flex;gap:8px">
                   <input id="nkb" type="text" inputmode="decimal" aria-label="Kettlebell weight" placeholder="Other weight" :value="{{ nKb }}" @input="tKb" class="field">
-                  <button type="button" @click="addKb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;flex:none;background:var(--tint-plus);color:var(--ink)" >Add</button>
+                  <button type="button" @click="addKb" style="height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--brand);color:var(--on-brand);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none;background:var(--soft);color:var(--brand-ink)" >Add</button>
                 </div>
               </div>
             </show>
           </section>
-          <section style="background:var(--pink);border-radius:26px;flex:none;overflow:hidden">
+          <section>
             <button type="button" @click="eq.bd.tap" class="shelf-head" :aria-expanded="{{ eq.bd.on }}">
-              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--pink-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <span class="setting-icon">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M7 5c-5 3-5 11 0 14 3 2 7 2 10 0 5-3 5-11 0-14-3-2-7-2-10 0zM8 9c2 2 6 2 8 0"></path>
                 </svg>
               </span>
               <span style="flex:1;min-width:0">
-                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Resistance bands</span>
-                <span style="display:block;font-size:15px;color:var(--pink-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bd.s }}</span>
+                <span class="setting-name" style="display:block">Resistance bands</span>
+                <span style="display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bd.s }}</span>
               </span>
-              <span :style="color:var(--pink-ink);transform:{{ eq.bd.r }};transition:transform .2s">
+              <span :style="color:var(--ink2);opacity:.7;transform:{{ eq.bd.r }};transition:transform .2s">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -2081,7 +1854,7 @@
               <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
                 <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
                   <each of="bdC" as="o">
-                    <button type="button" @click="o.pick" :style="height:78px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                    <button type="button" @click="o.pick" :style="height:72px;padding:0;border:0;border-radius:14px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
                       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" style="display:block">
                         <ellipse cx="17" cy="17" rx="12" ry="12" fill="none" stroke="currentColor" :stroke-width="{{ o.w }}"></ellipse>
                       </svg>
@@ -2092,18 +1865,18 @@
               </div>
             </show>
           </section>
-          <section style="background:var(--butter);border-radius:26px;flex:none;overflow:hidden">
+          <section>
             <button type="button" @click="eq.bar.tap" class="shelf-head" :aria-expanded="{{ eq.bar.on }}">
-              <span style="width:52px;height:52px;border-radius:26px;background:var(--tint-plus);color:var(--butter-ink);display:flex;align-items:center;justify-content:center;flex:none">
-                <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
+              <span class="setting-icon">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M1.5 12h21M5.5 6v12M8.5 8.500v7M18.5 6v12M15.5 8.500v7"></path>
                 </svg>
               </span>
               <span style="flex:1;min-width:0">
-                <span style="display:block;font-size:20px;font-weight:800;line-height:1.2">Barbell</span>
-                <span style="display:block;font-size:15px;color:var(--butter-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bar.s }}</span>
+                <span class="setting-name" style="display:block">Barbell</span>
+                <span style="display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ eq.bar.s }}</span>
               </span>
-              <span :style="color:var(--butter-ink);transform:{{ eq.bar.r }};transition:transform .2s">
+              <span :style="color:var(--ink2);opacity:.7;transform:{{ eq.bar.r }};transition:transform .2s">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                   <path d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -2111,22 +1884,22 @@
             </button>
             <show when="eq.bar.on">
               <div style="padding:2px 16px 18px;display:flex;flex-direction:column;gap:12px">
-                <div style="font-size:15px;font-weight:700;color:var(--butter-ink);margin-bottom:-4px">Bar</div>
+                <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-bottom:-4px">Bar</div>
                 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
                   <each of="barC" as="o">
-                    <button type="button" @click="o.pick" :style="height:62px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
-                      <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
-                      <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                    <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:14px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                      <span style="font-size:17px;line-height:1.1">{{ o.t }}</span>
+                      <span style="font-size:13px;font-weight:600;line-height:1.1">{{ o.q }}</span>
                     </button>
                   </each>
                 </div>
                 <show when="hasBar">
-                  <div style="font-size:15px;font-weight:700;color:var(--butter-ink);margin-bottom:-4px">Plates, in pairs</div>
+                  <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-bottom:-4px">Plates, in pairs</div>
                   <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
                     <each of="plC" as="o">
-                      <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:18px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
-                        <span style="font-size:20px;line-height:1.1">{{ o.t }}</span>
-                        <span style="font-size:13px;font-weight:700;line-height:1.1">{{ o.q }}</span>
+                      <button type="button" @click="o.pick" :style="height:54px;padding:0;border:0;border-radius:14px;background:{{ o.b }};color:{{ o.c }};font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" :aria-pressed="{{ o.on }}">
+                        <span style="font-size:17px;line-height:1.1">{{ o.t }}</span>
+                        <span style="font-size:13px;font-weight:600;line-height:1.1">{{ o.q }}</span>
                       </button>
                     </each>
                   </div>
@@ -2139,33 +1912,25 @@
           <div class="settle">
             <div class="row">
               <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">Bench</span></span>
-                <button type="button" @click="flipBench" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Bench">
-                  <span :style="display:flex;justify-content:{{ benchSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ benchBg }}">
-                    <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                  </span>
-                </button>
+                <span class="row-middle"><span style="font-size:17px;font-weight:600">Bench</span></span>
+                <button type="button" @click="flipBench" class="switch" role="switch" aria-label="Bench" :aria-checked="{{ benchOn }}"><span :style="justify-content:{{ benchSide }};background:{{ benchBg }}"><i></i></span></button>
               </span>
             </div>
             <div class="row">
               <span class="row-text">
-                <span class="row-middle"><span style="font-size:17px;font-weight:700">Pull-up bar</span></span>
-                <button type="button" @click="flipPbar" style="width:56px;height:44px;border:0;background:none;padding:6px 0;cursor:pointer;flex:none" role="switch" aria-label="Pull-up bar">
-                  <span :style="display:flex;justify-content:{{ pbarSide }};width:56px;height:32px;box-sizing:border-box;padding:3px;border-radius:16px;background:{{ pbarBg }}">
-                    <span style="width:26px;height:26px;border-radius:13px;background:#ffffff"></span>
-                  </span>
-                </button>
+                <span class="row-middle"><span style="font-size:17px;font-weight:600">Pull-up bar</span></span>
+                <button type="button" @click="flipPbar" class="switch" role="switch" aria-label="Pull-up bar" :aria-checked="{{ pbarOn }}"><span :style="justify-content:{{ pbarSide }};background:{{ pbarBg }}"><i></i></span></button>
               </span>
             </div>
           </div>
         </div>
-        <button type="button" @click="useMine" class="button-main" >Show what I can do with these</button>
+        <button type="button" @click="useMine" class="button-main" >Show moves for this equipment</button>
       </div>
     </show>
 
     <!-- themes -->
     <show when="is_themes">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;">
+      <div data-scroll class="screen-list">
         <div class="title-bar">
           <button type="button" @click="back" class="round-button" aria-label="Back">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -2191,7 +1956,7 @@
                     </svg>
                   </show>
                 </span>
-                <span style="font-size:15px;font-weight:700;line-height:1.2">{{ t.name }}</span>
+                <span style="font-size:15px;font-weight:600;line-height:1.2">{{ t.name }}</span>
               </button>
             </each>
           </div>
@@ -2213,7 +1978,7 @@
                     </svg>
                   </show>
                 </span>
-                <span style="font-size:15px;font-weight:700;line-height:1.2">{{ t.name }}</span>
+                <span style="font-size:15px;font-weight:600;line-height:1.2">{{ t.name }}</span>
               </button>
             </each>
           </div>
@@ -2226,7 +1991,7 @@
       <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
         <button type="button" @click="qmX" aria-label="Close" class="dim"></button>
         <div role="dialog" aria-label="Log a workout" style="position:relative;margin:0 auto calc(90px + env(safe-area-inset-bottom));width:350px;max-width:calc(100% - 32px);max-height:calc(100% - 106px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px;border-radius:28px;background:var(--card);box-shadow:0 2px 6px rgba(42,31,77,.08),0 14px 36px rgba(42,31,77,.16)">
-          <button type="button" @click="go.build" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer" >
+          <button type="button" @click="go.build" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer" >
             <span style="flex:1">My workout</span>
             <span style="width:46px;height:46px;border-radius:23px;background:var(--fill);display:flex;align-items:center;justify-content:center">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -2235,7 +2000,7 @@
             </span>
           </button>
           <div style="height:1px;margin:0 8px 0 12px;background:var(--hair)"></div>
-          <button type="button" @click="go.health" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer" >
+          <button type="button" @click="go.health" style="display:flex;align-items:center;width:100%;min-height:62px;padding:0 6px 0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer" >
             <span style="flex:1">Apple Health</span>
             <span style="width:46px;height:46px;border-radius:23px;background:var(--fill);display:flex;align-items:center;justify-content:center">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -2245,13 +2010,13 @@
           </button>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">
             <each of="kinds" as="k">
-              <button type="button" @click="k.pick" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:88px;padding:0;border:0;border-radius:20px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" ><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ k.d }}"></path></svg>{{ k.t }}</button>
+              <button type="button" @click="k.pick" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:88px;padding:0;border:0;border-radius:20px;background:var(--fill);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" ><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ k.d }}"></path></svg>{{ k.t }}</button>
             </each>
           </div>
           <button type="button" @click="startToday" style="display:flex;align-items:center;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 10px 10px 18px;border:0;border-radius:24px;background:var(--brand);color:var(--on-brand);font-family:inherit;text-align:left;cursor:pointer" >
             <span style="flex:1">
-              <span style="display:block;font-size:18px;font-weight:800;line-height:1.25">Start workout</span>
-              <span style="display:block;font-size:14px;font-weight:600;opacity:.88">{{ todayN }}, {{ tmT }}</span>
+              <span style="display:block;font-size:18px;font-weight:700;line-height:1.25">Start workout</span>
+              <span style="display:block;font-size:14px;font-weight:500;opacity:.88">{{ todayN }}, {{ tmT }}</span>
             </span>
             <span style="width:52px;height:52px;border-radius:26px;background:var(--on-brand);color:var(--brand);display:flex;align-items:center;justify-content:center">
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
@@ -2274,19 +2039,19 @@
                 <path d="M15 5l-7 7 7 7"></path>
               </svg>
             </button>
-            <span style="display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ kd.d }}"></path></svg>{{ kd.t }}</span>
+            <span style="display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ kd.d }}"></path></svg>{{ kd.t }}</span>
             <button type="button" @click="qmX" class="round-button" aria-label="Close">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <path d="M6 6l12 12M18 6L6 18"></path>
               </svg>
             </button>
           </div>
-          <div aria-live="polite" style="text-align:center;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1;padding:26px 0 22px">{{ lmT }}</div>
+          <div aria-live="polite" style="text-align:center;font-size:52px;font-weight:700;letter-spacing:-.04em;line-height:1;padding:26px 0 22px">{{ lmT }}</div>
           <div style="position:relative;height:58px">
             <div style="position:absolute;left:14px;right:14px;top:8px;height:22px">
               <each of="lticks" as="k">
                 <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ k.l }}</span>
+                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">{{ k.l }}</span>
               </each>
               <span :style="position:absolute;left:{{ lmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--card)"></span>
             </div>
@@ -2316,7 +2081,7 @@
               </show>
             </button>
             <div style="text-align:center">
-              <div style="font-size:20px;font-weight:800;line-height:1.2">Rest</div>
+              <div style="font-size:20px;font-weight:700;line-height:1.2">Rest</div>
               <div style="font-size:15px;color:var(--ink2)">{{ rsN }}</div>
             </div>
             <button type="button" @click="rsX" class="round-button" aria-label="Close">
@@ -2330,18 +2095,18 @@
               <circle cx="104" cy="104" r="94" fill="none" stroke="var(--butter)" stroke-width="16"></circle>
               <circle cx="104" cy="104" r="94" fill="none" stroke="var(--butter-ink)" stroke-width="16" stroke-linecap="round" :stroke-dasharray="{{ rsDash }}"></circle>
             </svg>
-            <div role="timer" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{ rsT }}</div>
+            <div role="timer" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{ rsT }}</div>
           </div>
           <show when="rsSet">
             <div style="position:relative;height:84px">
               <div style="position:absolute;left:14px;right:14px;top:34px;height:22px">
-                <span :style="position:absolute;left:clamp(46px,{{ rsRec }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:700;line-height:1;color:var(--ink2)">Recommended</span>
+                <span :style="position:absolute;left:clamp(46px,{{ rsRec }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:600;line-height:1;color:var(--ink2)">Recommended</span>
                 <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" :style="position:absolute;left:{{ rsRec }};top:-17px;margin-left:-6px;display:block">
                   <path d="M1 1h10L6 7Z" fill="var(--ink2)" stroke="var(--ink2)" stroke-width="1.5" stroke-linejoin="round"></path>
                 </svg>
                 <each of="rticks" as="k">
                   <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:700;color:var(--ink2)">{{ k.l }}</span>
+                  <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;color:var(--ink2)">{{ k.l }}</span>
                 </each>
                 <span :style="position:absolute;left:{{ rsX2 }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--card)"></span>
               </div>
@@ -2365,22 +2130,34 @@
         <button type="button" @click="swX" aria-label="Close" class="dim"></button>
         <div role="dialog" aria-label="Swap this move" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:calc(100% - 50px);box-sizing:border-box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15">{{ swT }}</h1>
+            <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15">{{ swT }}</h1>
             <button type="button" @click="swX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px"><each of="swWhy" as="o"><button type="button" @click="o.pick" :style="min-height:44px;padding:0 14px;border:0;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
-          <p style="margin:0;color:var(--ink2)">{{ swS }}</p>
-          <div class="list" style="flex:0 1 auto;overflow-y:auto">
+          <show when="swSome"><div class="list" style="flex:0 1 auto;overflow-y:auto">
             <div class="settle">
               <each of="swRows" as="m">
                 <button type="button" @click="m.pick" class="row-button">
                   <span class="row-lead"><span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="50" height="50" viewBox="46 0 264 264" style="display:block"><each of="m.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span></span>
-                  <span class="row-text"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:700;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.s }}</span></span></span>
+                  <span class="row-text"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.s }}</span></span></span>
                 </button>
               </each>
             </div>
-          </div>
+          </div></show>
           <show when="swNone"><p style="margin:0">Nothing else fits your equipment.</p></show>
+        </div>
+      </div>
+    </show>
+
+    <!-- the weight or band of one set -->
+    <show when="wtOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="wtX" aria-label="Close" class="dim"></button>
+        <div role="dialog" :aria-label="{{ wtT }}" class="sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div><h1 class="sheet-title">{{ wtT }}</h1><span class="sub">{{ wtN }}</span></div>
+            <button type="button" @click="wtX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+          </div>
+          <div class="weights"><each of="wtRows" as="o"><button type="button" @click="o.pick" :style="background:{{ o.b }};color:{{ o.c }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
         </div>
       </div>
     </show>
@@ -2391,7 +2168,7 @@
         <button type="button" @click="pkX" aria-label="Close" class="dim"></button>
         <div role="dialog" aria-label="Pick a workout" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:min(620px, calc(100% - 50px));box-sizing:border-box">
           <div style="display:flex;align-items:center;justify-content:space-between">
-            <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ pkT }}</h1>
+            <h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">{{ pkT }}</h1>
             <button type="button" @click="pkX" class="round-button" aria-label="Close">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <path d="M6 6l12 12M18 6L6 18"></path>
@@ -2404,7 +2181,7 @@
                 <each of="pkRows" as="m">
                   <button type="button" @click="m.pick" class="row-button" >
                     <span class="row-text-small">
-                      <span class="row-middle"><span style="font-size:17px;font-weight:700">{{ m.t }}</span></span>
+                      <span class="row-middle"><span style="font-size:17px;font-weight:600">{{ m.t }}</span></span>
                       <span style="font-size:15px;color:var(--ink2);flex:none">{{ m.s }}</span>
                       <show when="m.on">
                         <span style="color:var(--brand-ink)">
@@ -2425,21 +2202,11 @@
 
     <!-- choose the quick add menu -->
     <show when="is_qa">
-      <div data-scroll style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:20px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px;">
-        <div style="display:flex;align-items:flex-end;justify-content:space-between;flex:none">
-          <div class="title-bar">
-            <button type="button" @click="back" class="round-button" aria-label="Back">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                <path d="M15 5l-7 7 7 7"></path>
-              </svg>
-            </button>
-            <h1 class="h1">Quick add menu</h1>
-          </div>
-          <span style="font-size:15px;font-weight:600;color:var(--ink2);flex:none">{{ qaN }}</span>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none">
+      <div data-scroll class="screen-list">
+        <div class="title-bar"><button type="button" @click="back" class="round-button" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 class="h1">Quick add menu</h1><span class="setting-value">{{ qaN }}</span></div>
+        <div class="list">
           <each of="qaL" as="k">
-            <button type="button" @click="k.pick" :style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100px;padding:0;border:0;border-radius:22px;background:{{ k.b }};color:{{ k.c }};opacity:{{ k.op }};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer" :aria-pressed="{{ k.on }}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic"><path :d="{{ k.d }}"></path></svg>{{ k.t }}</button>
+            <button type="button" @click="k.pick" class="setting" :style="opacity:{{ k.op }}" :aria-pressed="{{ k.on }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic setting-icon"><path :d="{{ k.d }}"></path></svg><span class="setting-text"><span class="setting-name">{{ k.t }}</span><show when="k.on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand-line)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></show></span></button>
           </each>
         </div>
       </div>
@@ -2451,7 +2218,7 @@
         <button type="button" @click="dayX" aria-label="Close" class="dim"></button>
         <div role="dialog" :aria-label="{{ dayT }}" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:min(620px, calc(100% - 50px));box-sizing:border-box">
           <div style="display:flex;align-items:center;justify-content:space-between">
-            <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.1;">{{ dayT }}</h1>
+            <h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">{{ dayT }}</h1>
             <button type="button" @click="dayX" class="round-button" aria-label="Close">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
                 <path d="M6 6l12 12M18 6L6 18"></path>
@@ -2464,12 +2231,12 @@
                 <each of="dayRows" as="m">
                   <div style="display:flex;align-items:center;gap:8px;padding:12px 8px 12px 16px;border-bottom:1px solid var(--hair)">
                     <div style="flex:1;min-width:0">
-                      <span style="display:block;font-size:17px;font-weight:700;line-height:1.25;">{{ m.t }}</span>
+                      <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">{{ m.t }}</span>
                       <span class="sub">{{ m.s }}</span>
                       <each of="m.moves" as="x">
-                        <div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:14px">
-                          <span>{{ x.n }}</span>
-                          <span style="color:var(--ink2);text-align:right">{{ x.d }}</span>
+                        <div style="margin-top:10px;font-size:15px;line-height:1.35">
+                          <span style="display:block;font-weight:600">{{ x.n }}</span>
+                          <span style="display:block;color:var(--ink2)">{{ x.d }}</span>
                         </div>
                       </each>
                     </div>
@@ -2492,7 +2259,7 @@
       <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
         <button type="button" @click="askX" aria-label="Close" class="dim"></button>
         <div role="alertdialog" :aria-label="{{ askT }}" style="position:relative;background:var(--card);border-radius:28px 28px 0 0;padding:24px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:10px">
-          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15">{{ askT }}</h2>
+          <h2 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15">{{ askT }}</h2>
           <show when="askS"><p style="margin:0 0 4px;font-size:16px;line-height:1.4;color:var(--ink2)">{{ askS }}</p></show>
           <each of="askB" as="x">
             <show when="x.main"><button type="button" @click="x.go" class="button-main" >{{ x.t }}</button></show>
@@ -2505,7 +2272,7 @@
     <!-- short message -->
     <show when="toast">
       <div role="status" style="position:absolute;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none">
-        <span style="padding:12px 20px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:700;text-align:center">{{ toast }}</span>
+        <span style="padding:12px 20px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:600;text-align:center">{{ toast }}</span>
       </div>
     </show>
   </template>

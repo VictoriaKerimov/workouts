@@ -10,7 +10,7 @@ import { DAYS, FULL_DAYS, MONTHS, addDays, clockText, dayKey, longDate, minutesT
 import { MUSCLES, bodyMap, moveColor, muscleTags, musclesOf } from './muscles.js';
 import { TYPE_COLORS, badgeGroups, loadBetween, loadOf, moveHistory, movesDone, programPart, tally, typeOf, weekStreak } from './history.js';
 import * as T from './training.js';
-import { easierOne, stepUp } from './harder.js';
+import { easierOne } from './harder.js';
 
 const BRAND = 'var(--brand)', ON_BRAND = 'var(--on-brand)', INK = 'var(--ink)', INK2 = 'var(--ink2)';
 const tint = (c) => `var(--${c})`, dark = (c) => `var(--${c}-ink)`;
@@ -28,7 +28,7 @@ const segments = (list, value, pick) => list.map((t) => {
 });
 const LEVEL_COLORS = { Easy: 'mint', Medium: 'butter', Hard: 'pink' };
 const level = (lv) => ({ lv, l2: lv === 'Easy' ? 0.25 : 1, l3: lv === 'Hard' ? 1 : 0.25, lc: dark(LEVEL_COLORS[lv]) });
-const toggle = (o, name, on) => { o[`${name}Side`] = on ? 'flex-end' : 'flex-start'; o[`${name}Bg`] = on ? 'var(--brand-line)' : 'var(--knob)'; };
+const toggle = (o, name, on) => { o[`${name}On`] = on; o[`${name}Side`] = on ? 'flex-end' : 'flex-start'; o[`${name}Bg`] = on ? 'var(--brand-line)' : 'var(--knob)'; };
 const place = (n, low, high) => `${((n - low) / (high - low) * 100).toFixed(2)}%`;
 const minuteTicks = (now, color) => Array.from({ length: 24 }, (_, i) => {
   const n = 5 + i * 5, big = n % 30 === 0 || n === 5;
@@ -52,11 +52,12 @@ function ruler(key, [low, high], set) {
 const FULL_BODY = [{ t: 'Full body', b: 'var(--lilac)', c: 'var(--lilac-ink)' }];
 const still = {};
 const picture = (move) => (still[move.name] ||= frame(move));
+const muscleText = (tags) => tags.map((x, i) => i ? x.t.toLowerCase() : x.t).join(', ');
 /* "3 sets, 10 reps", with the reps someone went up to when 10 were too easy. */
 const setsText = (S, name, sets) => { const { reps, slow } = S.harder[name] || {}; return `${plural(sets, 'set')}, ${reps ? `${reps} ${T.dose(name).unit}` : T.moveNamed(name).dose}${slow ? ', slow' : ''}`; };
 const moveRow = (S, name, sets, act) => {
   const m = T.moveNamed(name);
-  return { n: name, d: setsText(S, name, sets), fig: picture(m), bg: tint(moveColor(m)), tags: muscleTags(musclesOf(m)), open: () => act.go('detail', { move: name }) };
+  return { n: name, d: setsText(S, name, sets), fig: picture(m), bg: tint(moveColor(m)), mus: muscleText(muscleTags(musclesOf(m))), info: `${m.level} · ${T.shortGear(m.gear)}`, open: () => act.go('detail', { move: name }) };
 };
 const medal = (b) => ({
   t: b.title, d: b.text, p: b.progress, pc: b.part, sh: b.shape, g: b.icon, num: b.number, hasG: !!b.icon, hasN: !b.icon, fs: b.number.length > 2 ? 19 : 25, locked: !b.earned,
@@ -70,7 +71,6 @@ function programCard(S, p, act) {
 }
 const programOver = (S, today) => { const p = S.program && T.programNamed(S, S.program.name); return !!p && T.weekNumber(S, today) > T.lastWeek(p); };
 
-const OUT_WHY = { dislike: 'Don’t like it', hard: 'Can’t get it right' };
 /* The card on Plan about the program that is on. */
 function myProgram(o, S, act, today) {
   const p = S.program && T.programNamed(S, S.program.name);
@@ -148,8 +148,10 @@ const SCREENS = {
     o.qBack = () => i ? act.ask(i - 1) : act.back();
   },
   me(o, S, U, act) {
-    o.me = questions(S, U, act).map((q) => ({ t: q.title, sub: q.sub, opts: q.key === 'gear' ? [] : q.options, isLen: !!q.length, len: q.length, isAsk: !!q.typed, ask: q.typed, isGear: q.key === 'gear', gearT: T.gearText(T.ownGear(S, 'Home').slice(1)) || 'No equipment' }));
-    const outs = Object.keys(S.out); o.hasOut = outs.length > 0; o.outs = outs.map((n) => ({ n, why: OUT_WHY[S.out[n].why], back: () => act.bringBack(n) }));
+    const gearT = T.gearText(T.ownGear(S, 'Home').slice(1)) || 'None', list = (key, none) => S[key].length ? S[key].map((x, i) => i ? x.toLowerCase() : x).join(', ') : none;
+    const now = { goal: ['Goal', S.goal], where: ['Place', S.where], gear: ['Equipment', gearT], days: ['Days a week', String(S.days)], length: ['Workout length'], intensity: ['Intensity'], difficulty: ['Difficulty'], light: ['Light days'], focus: ['Focus', list('focus', 'All equally')], types: ['Training', list('types', 'A mix')], care: ['Go easy on', list('care', 'Nothing')], ask: ['Requests', S.ask.trim() || 'None'] };
+    o.me = questions(S, U, act).map((q) => { const on = U.answer === q.key, [t, v] = now[q.key]; return { t, v: v || q.length.t, on, turn: turned(on), tap: () => q.key === 'gear' ? act.go('gear') : act.show({ answer: on ? '' : q.key }), sub: q.sub, opts: q.options, hasOpts: !!q.options, isLen: !!q.length, len: q.length, isAsk: !!q.typed, ask: q.typed }; });
+    const outs = Object.keys(S.out); o.hasOut = outs.length > 0; o.outs = outs.map((n) => ({ n, why: `Now ${S.out[n].to.toLowerCase()}`, back: () => act.bringBack(n) }));
     o.meBtn = !S.custom ? 'Make my custom plan' : isStale(S) ? 'Update my plan' : 'See my plan'; o.meGo = () => isStale(S) ? act.customPlan() : act.seeCustom();
   },
 
@@ -205,7 +207,7 @@ const SCREENS = {
       found = find(T.listedWorkouts(S));
       o.wlist = found.map((w) => {
         const first = T.moveNamed(w.moves[0]);
-        return { n: w.name, sub: `${w.type}, ${w.minutes} min`, gt: T.shortGear(w.gear), fig: picture(first), bg: tint(moveColor(first)), tags: T.isFullBody(w) ? FULL_BODY : muscleTags(T.workoutMuscles(w).slice(0, 3)), ...level(w.level), open: () => act.go('wdetail', { workout: w.name }) };
+        return { n: w.name, sub: `${w.type}, ${w.minutes} min`, gt: T.shortGear(w.gear), fig: picture(first), bg: tint(moveColor(first)), mus: muscleText(T.isFullBody(w) ? FULL_BODY : muscleTags(T.workoutMuscles(w).slice(0, 3))), info: `${w.minutes} min · ${w.level} · ${T.shortGear(w.gear)}`, ...level(w.level), open: () => act.go('wdetail', { workout: w.name }) };
       });
     } else {
       found = find(T.allPrograms(S));
@@ -248,12 +250,18 @@ const SCREENS = {
     moveView(o, S, U, act, m);
     const full = (i) => act.setsOf(i).every((x) => x.done), count = run.items.filter((_, i) => full(i)).length;
     o.runN = run.name; o.pos = `${count} of ${run.items.length} done`; o.runP = `${count / run.items.length * 100}%`; o.leave = act.leaveRun;
-    if (item.part) o.easyB = false;
     o.howTo = () => act.go('detail', { move: m.name });
     o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act), head: part !== (before || '') ? part || 'Workout' : '', on, shut: !on, done, todo: !done, open: () => act.toMove(i) }; });
     const { step } = T.dose(m.name);
-    o.sets = sets.map((x, i) => ({ t: `Set ${i + 1}`, r: String(x.reps), d: x.done, row: x.done ? 'color-mix(in srgb, var(--mint) 45%, transparent)' : 'transparent', bg: x.done ? BRAND : 'transparent', fg: x.done ? ON_BRAND : 'var(--brand-line)',
-      less: () => act.changeSet(i, { reps: Math.max(step, x.reps - step) }), more: () => act.changeSet(i, { reps: x.reps + step }), tick: () => act.tickSet(i) }));
+    const { hold } = U, now = hold && hold.steps[hold.step], timed = T.isTimed(m.name), weighed = sets.some((x) => x.weight != null);
+    o.setHead = { w: weighed ? (m.gear[0] === 'Band' ? 'Band' : 'Weight') : '', r: timed ? 'Seconds' : o.cur.u === 'reps' ? 'Reps' : 'Reps each side' };
+    o.sets = sets.map((x, i) => {
+      const on = !!hold && hold.i === i;
+      return { t: String(i + 1), l: `Set ${i + 1}`, r: on ? clockText(act.holdLeft()) : String(x.reps), d: x.done, row: on ? tint('butter') : x.done ? 'color-mix(in srgb, var(--mint) 45%, transparent)' : 'transparent', bg: x.done ? BRAND : 'transparent', fg: x.done ? ON_BRAND : 'transparent',
+        hasW: weighed, noW: !weighed, w: weightName(S, x.weight), pickW: () => act.show({ weighing: i }),
+        on, off: !on, label: on ? now.label : '', canTime: timed && !x.done && !on, time: () => act.startHold(i), stop: act.stopHold,
+        less: () => act.changeSet(i, { reps: Math.max(step, x.reps - step) }), more: () => act.changeSet(i, { reps: x.reps + step }), tick: () => act.tickSet(i) };
+    });
     const before = S.sessions.filter((s) => s.kind === 'Workout' && s.moves.some((x) => x.name === m.name)).pop();
     o.hasLast = !!before && !item.part;
     if (o.hasLast) o.lastT = setsLine(S, before.moves.find((x) => x.name === m.name).sets);
@@ -341,11 +349,12 @@ const SCREENS = {
   },
 
   settings(o, S, U, act) {
-    const t = THEMES.find((x) => x.id === S.theme);
-    o.th = { c0: t.swatch[0], c1: t.swatch[1], c2: t.swatch[2] };
+    o.setTheme = THEMES.find((x) => x.id === S.theme).name; o.setGear = S.where === 'At the gym' ? 'Gym' : T.gearText(T.ownGear(S, 'Home').slice(1)) || 'None'; o.setPlan = `${plural(S.days, 'day')}, ${minutesText(T.lengthOf(S))}`;
+    o.qaN = `${S.quickAdd.length} of 9`;
+    toggle(o, 'sound', S.chime); o.flipSound = () => act.save({ chime: !S.chime });
     toggle(o, 'auto', S.autoplay); o.flipAuto = () => act.save({ autoplay: !S.autoplay });
     o.linkT = act.linkStatus();
-    o.canSave = act.canSaveFiles; o.backup = act.backup; o.restore = act.restore; o.backupT = S.lastBackup ? `Last one ${shortDate(S.lastBackup)}` : 'None yet';
+    o.canSave = act.canSaveFiles; o.backup = act.backup; o.restore = act.restore; o.backupT = S.lastBackup ? shortDate(S.lastBackup) : 'None yet';
   },
   link(o, S, U, act) {
     o.linkOn = act.linked(); o.linkOff = !o.linkOn; o.linkT = act.linkStatus();
@@ -371,7 +380,7 @@ const SCREENS = {
       return { t, d: a.icon, on, b: on ? BRAND : 'var(--fill)', c: on ? ON_BRAND : INK, op: !on && full ? '.4' : '1', pick: () => { if (on ? S.quickAdd.length > 1 : !full) act.save({ quickAdd: on ? S.quickAdd.filter((x) => x !== t) : S.quickAdd.concat(t) }); } };
     });
   },
-  gear(o, S, U, act) { gear(o, S, U, act); },
+  gear(o, S, U, act) { gear(o, S, U, act, () => [BRAND, ON_BRAND, 'var(--fill)']); },
 };
 
 /* Every workout of the custom plan, four weeks at a time. Before it starts, the dates are the ones it would get today. */
@@ -440,22 +449,21 @@ function moveView(o, S, U, act, m) {
   o.hasAlt = !!other; o.altT = other ? `Show me ${other.name.toLowerCase()}` : ''; o.altGo = () => act.useInstead(m.name, other.name);
   o.hasPick = choices.length > 0; o.noPick = !choices.length && T.usesWeight(m.name) && m.gear[0] !== 'Machine';
   o.pickList = choices.map((x) => ({ t: x.text, on: x.on, b: x.on ? BRAND : 'var(--fill)', c: x.on ? ON_BRAND : INK, pick: () => act.pickWeight(m.name, x.weight) }));
-  const all = T.weightsFor(S, m.name), at = all.indexOf(T.weightNow(S, m.name)), step = (n) => () => { if (all[at + n] !== undefined) act.pickWeight(m.name, all[at + n]); };
-  o.wName = m.gear[0] === 'Band' ? 'Band' : 'Weight'; o.wT = !all.length ? '' : typeof all[at] === 'number' ? T.weightText(S, all[at]) : all[at]; o.wLess = step(-1); o.wMore = step(1); o.wLessO = at > 0 ? '1' : '.35'; o.wMoreO = at < all.length - 1 ? '1' : '.35';
-  const gone = S.out[m.name]; o.isOut = !!gone; o.outT = gone ? 'You left this one out' : ''; o.outBack = () => act.bringBack(m.name); o.swapB = !gone && m.type !== 'Stretch'; o.swapGo = () => act.show({ swap: m.name, why: U.screen === 'play' ? 'today' : 'dislike' });
-  const up = S.harder[m.name] || {}, from = easierOne(S, m.name), next = stepUp(S, m.name), most = !Object.keys(next).length && m.type !== 'Stretch';
-  o.easyB = !gone && !sore.length && !up.to && !most && m.type !== 'Stretch'; o.easyGo = () => act.tooEasy(m.name);
-  o.easyT = up.to ? `${up.to} from now on` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit} from now on` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight} from now on` : most && all.length ? 'Your heaviest one. Time for more weight' : '';
+  const gone = S.out[m.name]; o.isOut = !!gone; o.outT = gone ? 'You left this one out' : ''; o.outBack = () => act.bringBack(m.name); o.swapB = !gone && m.type !== 'Stretch'; o.swapGo = () => act.show({ swap: m.name });
+  const up = S.harder[m.name] || {}, from = easierOne(S, m.name);
+  o.easyT = up.to ? `${up.to} from now on` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit} from now on` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight} from now on` : '';
   o.easyBack = up.was || up.to ? 'Undo' : from ? `Back to ${from.toLowerCase()}` : ''; o.easyUndo = () => act.notEasy(up.was || up.to ? m.name : from);
   o.mmap = bodyMap(m.main.length ? tally([[m.name, 2]]) : { [m.stretches[0]]: 1 }, 2);
   o.showM = U.muscles; o.showD = !U.muscles; o.musT = U.muscles ? 'Show the move' : 'Show muscles'; o.flipM = () => act.show({ muscles: !U.muscles });
   o.tipsOn = U.tips; o.tipR = turned(U.tips); o.flipTips = () => act.show({ tips: !U.tips });
   o.playing = act.playing(); o.paused = !o.playing; o.flipPlay = act.flipDemo;
 }
-/* "10, 10, 8 reps, 15 lb" */
+const weightName = (S, w) => w == null ? '' : typeof w === 'number' ? T.weightText(S, w) : w;
+/* "10, 10, 8, 15 lb", or "10 with 8 lb, 8 with 10 lb" when the weight changed between sets. */
 function setsLine(S, sets) {
-  const w = sets[sets.length - 1].weight;
-  return sets.map((x) => x.reps).join(', ') + (w == null || w === 0 ? '' : `, ${typeof w === 'number' ? T.weightText(S, w) : `${w.toLowerCase()} band`}`);
+  const text = (w) => typeof w === 'string' ? `${w.toLowerCase()} band` : weightName(S, w), has = (w) => w != null && w !== 0, groups = [];
+  sets.forEach((x) => { const last = groups[groups.length - 1]; if (last && last.w === x.weight) last.reps.push(x.reps); else groups.push({ w: x.weight, reps: [x.reps] }); });
+  return groups.length === 1 ? groups[0].reps.join(', ') + (has(groups[0].w) ? `, ${text(groups[0].w)}` : '') : groups.map((g) => g.reps.join(', ') + (has(g.w) ? ` with ${text(g.w)}` : '')).join('; ');
 }
 
 /* ---------- Parts of Data ---------- */
@@ -489,11 +497,11 @@ function chart(o, S, U, act) {
 }
 
 /* ---------- My equipment ---------- */
-function gear(o, S, U, act) {
+function gear(o, S, U, act, paint = (c) => [dark(c), tint(c), 'var(--tint-plus)']) {
   const kg = S.unit === 'kg', short = (lb) => T.weightText(S, lb).split(' ')[0], near = T.sameWeight, byWeight = (a, b) => a - b;
   const typed = (text) => { const n = parseFloat(String(text).replace(',', '.')); return n > 0 && n < 500 ? (kg ? n / 0.45359237 : n) : 0; };
   const shelf = (usual, own) => usual.map((x) => kg ? x / 0.45359237 : x).filter((x) => !own.some((y) => near(x, y))).concat(own).sort(byWeight);
-  const look = (c, on) => ({ on, b: on ? dark(c) : 'var(--tint-plus)', c: on ? tint(c) : INK });
+  const look = (c, on) => { const [b, ink, off] = paint(c); return { on, b: on ? b : off, c: on ? ink : INK }; };
   o.units = segments(['lb', 'kg'], S.unit, (t) => act.save({ unit: t }));
 
   /* Dumbbells: tap once for a pair, again for just one, again to take it off. */
@@ -505,15 +513,15 @@ function gear(o, S, U, act) {
   o.nDb = U.newDumbbell; o.tDb = (e) => act.show({ newDumbbell: e.target.value }); o.addDb = () => { const lb = typed(U.newDumbbell); if (lb) { act.save({ dumbbells: addDumbbell(lb) }); act.show({ newDumbbell: '' }); } };
 
   const K = S.kettlebells, addKettlebell = (lb) => K.filter((x) => !near(x, lb)).concat(lb).sort(byWeight);
-  o.kbC = shelf(kg ? [4, 6, 8, 10, 12, 16, 20, 24] : [5, 10, 15, 20, 25, 30, 35, 45], K).map((lb) => { const own = K.some((x) => near(x, lb)); return { t: short(lb), q: '', ...look('mint', own), pick: () => act.save({ kettlebells: own ? K.filter((x) => !near(x, lb)) : addKettlebell(lb) }) }; });
+  o.kbC = shelf(kg ? [4, 6, 8, 10, 12, 16, 20, 24] : [5, 10, 15, 20, 25, 30, 35, 45], K).map((lb) => { const own = K.some((x) => near(x, lb)); return { t: short(lb), q: '', ...look('sky', own), pick: () => act.save({ kettlebells: own ? K.filter((x) => !near(x, lb)) : addKettlebell(lb) }) }; });
   o.nKb = U.newKettlebell; o.tKb = (e) => act.show({ newKettlebell: e.target.value }); o.addKb = () => { const lb = typed(U.newKettlebell); if (lb) { act.save({ kettlebells: addKettlebell(lb) }); act.show({ newKettlebell: '' }); } };
 
   const strengths = ['Extra light', 'Light', 'Medium', 'Heavy', 'Extra heavy'];
-  o.bdC = strengths.map((t, i) => { const own = S.bands.includes(t); return { t, w: String(1.5 + i * 1.7), ...look('pink', own), pick: () => act.save({ bands: strengths.filter((x) => x === t ? !own : S.bands.includes(x)) }) }; });
+  o.bdC = strengths.map((t, i) => { const own = S.bands.includes(t); return { t, w: String(1.5 + i * 1.7), ...look('sky', own), pick: () => act.save({ bands: strengths.filter((x) => x === t ? !own : S.bands.includes(x)) }) }; });
 
   const bars = kg ? [0, 10, 15, 20].map((x) => x / 0.45359237) : [0, 15, 35, 45], plates = kg ? [1.25, 2.5, 5, 10, 15, 20].map((x) => x / 0.45359237) : [2.5, 5, 10, 25, 35, 45];
-  o.barC = bars.map((lb) => ({ t: lb ? short(lb) : 'None', q: '', ...look('butter', near(S.bar, lb)), pick: () => act.save({ bar: lb, plates: lb ? S.plates : [] }) })); o.hasBar = S.bar > 0;
-  o.plC = plates.map((lb) => { const own = S.plates.some((x) => near(x, lb)); return { t: kg ? String(Math.round(lb * 0.45359237 * 100) / 100) : short(lb), q: '', ...look('butter', own), pick: () => act.save({ plates: own ? S.plates.filter((x) => !near(x, lb)) : S.plates.concat(lb).sort(byWeight) }) }; });
+  o.barC = bars.map((lb) => ({ t: lb ? short(lb) : 'None', q: '', ...look('sky', near(S.bar, lb)), pick: () => act.save({ bar: lb, plates: lb ? S.plates : [] }) })); o.hasBar = S.bar > 0;
+  o.plC = plates.map((lb) => { const own = S.plates.some((x) => near(x, lb)); return { t: kg ? String(Math.round(lb * 0.45359237 * 100) / 100) : short(lb), q: '', ...look('sky', own), pick: () => act.save({ plates: own ? S.plates.filter((x) => !near(x, lb)) : S.plates.concat(lb).sort(byWeight) }) }; });
 
   const list = (weights) => weights.length ? `${weights.map(short).join(', ')} ${S.unit}` : 'None';
   const sums = { db: list(D.map((x) => x[0])), kb: list(K), bd: S.bands.length ? T.gearText(S.bands) : 'None', bar: S.bar ? `${T.weightText(S, S.bar)} bar` : 'None' };
@@ -551,10 +559,17 @@ function overlays(o, S, U, act, today) {
 
   o.swOn = !!U.swap; o.swX = () => act.show({ swap: '' });
   if (o.swOn) {
-    const playing = U.screen === 'play', words = { today: 'Just today', dislike: OUT_WHY.dislike, hard: OUT_WHY.hard }, taken = playing ? S.run.items.map((x) => x.name) : [], list = T.alternatives(S, U.swap, taken, U.why === 'hard');
-    o.swT = `Swap ${U.swap.toLowerCase()}`; o.swWhy = chips(Object.keys(words).filter((k) => playing || k !== 'today'), (k) => k === U.why, (k) => act.show({ why: k })).map((x) => ({ ...x, t: words[x.t] }));
-    o.swS = U.why === 'today' ? 'Pick another one for this workout.' : `Pick what you get instead from now on.${U.why === 'hard' ? ' These are simpler to do.' : ''}`;
-    o.swRows = list.map((n) => { const m = T.moveNamed(n); return { n, s: `${m.dose}, ${T.gearText(m.gear).toLowerCase()}`, fig: picture(m), bg: tint(moveColor(m)), pick: () => act.swapMove(U.swap, n, U.why) }; }); o.swNone = !list.length;
+    const list = T.alternatives(S, U.swap, U.screen === 'play' ? S.run.items.map((x) => x.name) : []);
+    o.swT = `Swap ${U.swap.toLowerCase()}`;
+    o.swRows = list.map((n) => { const m = T.moveNamed(n); return { n, s: `${m.dose}, ${T.gearText(m.gear).toLowerCase()}`, fig: picture(m), bg: tint(moveColor(m)), pick: () => act.swapMove(U.swap, n) }; }); o.swSome = list.length > 0; o.swNone = !list.length;
+  }
+
+  /* The weight or band of one set */
+  o.wtOn = U.weighing >= 0 && U.screen === 'play' && !act.warming(); o.wtX = () => act.show({ weighing: -1 });
+  if (o.wtOn) {
+    const { name } = S.run.items[S.run.at], now = act.setsOf(S.run.at)[U.weighing].weight;
+    o.wtT = `Set ${U.weighing + 1}`; o.wtN = name;
+    o.wtRows = T.weightsFor(S, name).map((w) => ({ t: weightName(S, w), on: w === now, b: w === now ? BRAND : 'var(--fill)', c: w === now ? ON_BRAND : INK, pick: () => act.setWeight(U.weighing, w) }));
   }
 
   o.pkOn = !!U.picking; o.pkX = () => act.show({ picking: null });

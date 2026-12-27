@@ -253,3 +253,23 @@ test('program progress starts at nothing, grows with workouts, and the custom pl
   S.custom = makePlan(S); S.program = { ...S.program, name: S.custom.program.name };
   assert.equal(programPart(S), 0);
 });
+
+test('a rest picked during a workout goes for every lift, unless a move has its own', () => {
+  const S = person({ rest: 75, rests: { 'Push-up': 40 } });
+  assert.deepEqual([T.restFor(S, 'Push-up'), T.restFor(S, 'Band row')], [40, 75]);
+  assert.equal(T.restFor(S, 'Cobra stretch'), T.restAdvice('Cobra stretch'));
+  assert.equal(tidy({ ready: true }).rest, 0);
+});
+test('timers ding once at 5, 2, 1 and 0 seconds', () => {
+  let rung = 30;
+  const heard = [];
+  for (let left = 30; left >= 0; left -= 1) for (let again = 0; again < 2; again++) { const now = T.dingDue(left, rung); if (now !== null) { rung = now; heard.push(left); } }
+  assert.deepEqual(heard, [5, 2, 1, 0]);
+  /* Back from a locked phone: only the last one. */
+  assert.equal(T.dingDue(0, 30), 0);
+});
+test('a timed set gets ready first and does both sides', () => {
+  assert.deepEqual(T.timerSteps('Plank', 25).map((x) => x.seconds), [5, 25]);
+  assert.deepEqual(T.timerSteps('Side plank', 20).map((x) => x.label), ['Get ready', 'Hold', 'Switch sides', 'Hold']);
+  assert.equal(T.timerSteps('High knees', 30)[1].label, 'Go');
+});

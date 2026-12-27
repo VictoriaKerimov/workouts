@@ -35,7 +35,9 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 - **Less time or another place** on a day keeps its main moves and cuts from the end.*
 - **Older plans**: `js/upgrade.js` makes a plan from before December 27, 2026 again, once, with these rules. Names, days and logged workouts stay.*
 
-## "Too easy" on a move
+## Moves made harder
+
+The "Too easy" button on a move is gone since December 26, 2026. What people made harder with it still counts and can be undone on the move's page. Rating a workout "Too easy" goes up in weight, as above.
 
 `js/harder.js` makes one move harder everywhere, for good, with one tap. `tests/harder.test.js` checks it.
 
@@ -44,4 +46,8 @@ Rules for the workouts and programs in `js/data.js`, from research read in Decem
 
 ## Swapping a move
 
-"Swap" offers moves for the same muscle that someone has the equipment for. "Just today" changes only that workout. "Don't like it" and "Can't get it right" replace the move everywhere, for good, until it is brought back in My plan or on the move's page.* "Can't get it right" only offers moves that are simpler to do.
+"Swap" offers moves for the same muscle that someone has the equipment for. The new move takes the old one's place everywhere, until the old one is brought back in My plan or on its page.*
+
+## Rest during a workout
+
+A rest someone picks goes for the other moves of that workout, and for every lift in later ones. A rest picked for one move in My workout stays with that move.*

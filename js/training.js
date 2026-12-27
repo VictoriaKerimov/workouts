@@ -111,7 +111,9 @@ export function restAdvice(name, intensity = 3, length = 0) {
   if (m.type === 'Core') return scaled(45, 30);
   return m.gear[0] === 'Barbell' ? 180 : scaled({ Easy: 60, Medium: 90, Hard: 120 }[m.level], 60);
 }
-export const restFor = (S, name) => S.rests[name] || restAdvice(name, S.intensity, S.run ? S.run.minutes : lengthOf(S));
+/* A rest picked for one move counts first, then the one last picked during a workout, which goes for every lift. */
+export const isLift = (name) => ['Strength', 'Calisthenics'].includes(BY_NAME[name].type);
+export const restFor = (S, name) => S.rests[name] || (isLift(name) && S.rest) || restAdvice(name, S.intensity, S.run ? S.run.minutes : lengthOf(S));
 /* The same answers for a workout of another length, because longer ones have longer rests. */
 export const timed = (S, minutes) => ({ ...S, length: minutes, run: null });
 /* "8 each side" is { count: 8, unit: 'each side', step: 1 }. */
@@ -124,6 +126,14 @@ export function setMinutes(S, name) {
   const work = (unit.startsWith('seconds') ? count : count * ((S.harder[name] || {}).slow ? 6 : 4)) * (unit.endsWith('each side') ? 2 : 1);
   return (work + restFor(S, name)) / 60;
 }
+export const isTimed = (name) => dose(name).unit.startsWith('seconds');
+/* What the timer of a timed set goes through: getting ready, then the work, once for each side. */
+export function timerSteps(name, seconds) {
+  const work = { label: isLift(name) || BY_NAME[name].type === 'Core' ? 'Hold' : 'Go', seconds };
+  return [{ label: 'Get ready', seconds: 5 }, work, ...(dose(name).unit.endsWith('each side') ? [{ label: 'Switch sides', seconds: 5 }, work] : [])];
+}
+/* Seconds left at which a timer dings: 5, 2, 1 and 0. Gives the one that is due now, or null. `rung` is the last one that sounded. */
+export const dingDue = (left, rung) => { const due = [5, 2, 1, 0].filter((n) => left <= n && n < rung); return due.length ? due[due.length - 1] : null; };
 /* Getting to the next move, picking the weight and finding your place takes time as well. */
 export const settingUp = (name) => ['Strength', 'Calisthenics'].includes(BY_NAME[name].type) ? 1 : 0.5;
 export const totalMinutes = (S, items) => items.reduce((sum, x) => sum + setMinutes(S, x.name) * x.sets + settingUp(x.name), 0);
