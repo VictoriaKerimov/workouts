@@ -248,27 +248,29 @@ const SCREENS = {
     }
     const run = S.run, item = run.items[run.at], m = T.moveNamed(item.name), sets = act.setsOf(run.at), left = act.restLeft();
     moveView(o, S, U, act, m);
-    const full = (i) => act.setsOf(i).every((x) => x.done), count = run.items.filter((_, i) => full(i)).length;
-    o.runN = run.name; o.pos = `${count} of ${run.items.length} done`; o.runP = `${count / run.items.length * 100}%`; o.leave = act.leaveRun;
+    const full = (i) => act.setsOf(i).every((x) => x.done), count = run.items.filter((_, i) => full(i)).length, every = run.items.flatMap((_, i) => act.setsOf(i));
+    o.runN = run.name; o.pos = `${count} of ${run.items.length} done`; o.runP = `${every.filter((x) => x.done).length / every.length * 100}%`; o.leave = act.leaveRun;
     o.howTo = () => act.go('detail', { move: m.name });
-    o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act), head: part !== (before || '') ? part || 'Workout' : '', on, shut: !on, done, todo: !done, open: () => act.toMove(i) }; });
+    o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act), head: part !== (before || '') ? part || 'Workout' : '', edge: on ? 'var(--fill)' : 'transparent', done, open: () => act.toMove(i) }; });
     const { step } = T.dose(m.name);
     const { hold } = U, now = hold && hold.steps[hold.step], timed = T.isTimed(m.name), weighed = sets.some((x) => x.weight != null);
-    o.setHead = { w: weighed ? (m.gear[0] === 'Band' ? 'Band' : 'Weight') : '', r: timed ? 'Seconds' : o.cur.u === 'reps' ? 'Reps' : 'Reps each side' };
-    o.sets = sets.map((x, i) => {
-      const on = !!hold && hold.i === i;
-      return { t: String(i + 1), l: `Set ${i + 1}`, r: on ? clockText(act.holdLeft()) : String(x.reps), d: x.done, row: on ? tint('butter') : x.done ? 'color-mix(in srgb, var(--mint) 45%, transparent)' : 'transparent', bg: x.done ? BRAND : 'transparent', fg: x.done ? ON_BRAND : 'transparent',
-        hasW: weighed, noW: !weighed, w: weightName(S, x.weight), pickW: () => act.show({ weighing: i }),
-        on, off: !on, label: on ? now.label : '', canTime: timed && !x.done && !on, time: () => act.startHold(i), stop: act.stopHold,
-        less: () => act.changeSet(i, { reps: Math.max(step, x.reps - step) }), more: () => act.changeSet(i, { reps: x.reps + step }), tick: () => act.tickSet(i) };
-    });
+    /* One set is open: the one someone tapped, or the first that isn't done. */
+    const first = sets.findIndex((x) => !x.done), k = hold ? hold.i : sets[U.setAt] ? U.setAt : first < 0 ? sets.length - 1 : first, set = sets[k];
+    o.setT = `Set ${k + 1} of ${sets.length}`;
+    o.setDots = sets.map((x, i) => ({ t: String(i + 1), l: `Set ${i + 1}${x.done ? ', done' : ''}`, on: i === k, d: x.done, todo: !x.done, b: x.done ? 'var(--mint)' : 'var(--fill)', c: x.done ? 'var(--mint-ink)' : INK, ring: i === k ? '0 0 0 2px var(--brand-line)' : 'none', pick: () => act.show({ setAt: i, hold: null }) }));
+    o.hasW = weighed && set.weight != null; o.wLabel = m.gear[0] === 'Band' ? 'Band' : 'Weight'; o.wText = weightName(S, set.weight); o.wPick = () => act.show({ weighing: k });
+    o.rLabel = timed ? 'Seconds' : 'Reps'; o.rSide = o.cur.u.endsWith('each side') ? 'Each side' : ''; o.rText = String(set.reps); o.rLess = () => act.changeSet(k, { reps: Math.max(step, set.reps - step) }); o.rMore = () => act.changeSet(k, { reps: set.reps + step });
+    o.timing = !!hold; o.notTiming = !hold; o.clock = hold ? clockText(act.holdLeft()) : ''; o.clockT = hold ? now.label : '';
+    o.markT = set.done ? 'Mark as not done' : timed ? 'Mark as done' : ''; o.mark = () => act.tickSet(k);
     const before = S.sessions.filter((s) => s.kind === 'Workout' && s.moves.some((x) => x.name === m.name)).pop();
     o.hasLast = !!before && !item.part;
     if (o.hasLast) o.lastT = setsLine(S, before.moves.find((x) => x.name === m.name).sets);
     o.restT = clockText(left || T.restFor(S, m.name)); o.restB = left ? dark('butter') : tint('butter'); o.restC = left ? tint('butter') : dark('butter'); o.restOpen = () => act.show({ restOf: m.name });
     /* The next move that isn't finished. Moves can be done in any order. */
-    const next = act.nextMove();
-    o.nextT = next < 0 ? 'Finish' : 'Next move'; o.nextTap = () => next < 0 ? act.finishRun() : act.toMove(next);
+    const next = act.nextMove(), onward = () => next < 0 ? act.finishRun() : act.toMove(next);
+    o.hasNext = next >= 0; o.nextN = o.hasNext ? run.items[next].name : ''; o.nextTap = onward;
+    [o.mainT, o.main] = hold ? ['Stop timer', act.stopHold] : first < 0 ? [next < 0 ? 'Finish' : 'Next move', onward] : set.done ? [`Go to set ${first + 1}`, () => act.show({ setAt: -1 })] : timed ? ['Start timer', () => act.startHold(k)] : ['Set done', () => act.tickSet(k)];
+    o.listOpen = () => act.show({ listOn: true }); o.listX = () => act.show({ listOn: false }); o.listOn = U.listOn; o.finish = act.finishRun;
   },
 
   done(o, S, U, act) {

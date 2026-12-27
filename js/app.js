@@ -26,7 +26,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, adjust: false, extra: false, swap: '', weighing: -1, hold: null, answer: '',
+  more: false, adjust: false, extra: false, swap: '', weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -47,8 +47,6 @@ function render() {
   });
 }
 const scroller = () => root.querySelector('[data-scroll]');
-/* Brings the open move of a workout into view. */
-const showOpen = () => queueMicrotask(() => { const el = root.querySelector('[data-open]'), box = scroller(); if (el && box) box.scrollTo({ top: el.offsetTop - box.offsetTop - 8, behavior: calm.matches ? 'auto' : 'smooth' }); });
 const scrollTo = (y) => queueMicrotask(() => { const el = scroller(); if (el) el.scrollTop = y; });
 
 /* The looping demo only moves the lines of the drawing, not the whole screen. */
@@ -111,7 +109,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', weighing: -1, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', weighing: -1, listOn: false, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -122,7 +120,7 @@ const act = {
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', swap: '', weighing: -1, picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -322,7 +320,18 @@ const act = {
     const { run } = S, at = run ? run.items.findIndex((x) => x.name === name) : -1;
     Object.assign(S, leaveOut(S, name, to, ''));
     U.before = null; U.swap = '';
-    if (at >= 0 && !run.items.some((x) => x.name === to) && !(run.log[at] || []).some((s) => s.done)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; if (at === run.at) U.hold = null; }
+    if (at >= 0 && !run.items.some((x) => x.name === to)) {
+      const sets = act.setsOf(at), done = sets.filter((x) => x.done), left = sets.length - done.length, item = run.items[at];
+      if (!done.length) { run.items[at] = { ...item, name: to }; delete run.log[at]; }
+      else if (left) {
+        /* Finished sets stay with the old move. The new one takes the sets that are left. */
+        run.items.splice(at, 1, { ...item, sets: done.length }, { ...item, name: to, sets: left });
+        run.log = Object.fromEntries(Object.entries(run.log).map(([i, x]) => [+i > at ? +i + 1 : i, x]));
+        run.log[at] = done;
+        if (run.at >= at) run.at++;
+      }
+      if (run.items[run.at].name === to) Object.assign(U, { hold: null, setAt: -1 });
+    }
     if (U.screen === 'detail') U.move = to;
     demoStart = Date.now();
     keep();
@@ -358,25 +367,24 @@ const act = {
   /* The next move with sets left, coming back round to ones that were skipped. -1 when all are done. */
   nextMove() {
     const { items, at } = S.run, order = items.map((_, i) => (at + 1 + i) % items.length).filter((i) => i !== at);
-    const left = order.find((i) => i > at && !act.setsOf(i).every((x) => x.done));
-    return left !== undefined ? left : act.setsOf(at).every((x) => x.done) ? order.find((i) => !act.setsOf(i).every((x) => x.done)) ?? -1 : -1;
+    return order.find((i) => !act.setsOf(i).every((x) => x.done)) ?? -1;
   },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
-    U.hold = null;
+    U.hold = null; U.setAt = -1;
     act.changeSet(i, { done });
     const next = act.nextMove(), full = act.setsOf(run.at).every((x) => x.done);
     if (done && !(full && next < 0)) act.startRest(T.restFor(S, name));
     /* The last set of a move opens the next one. */
-    if (done && full && next >= 0) { run.at = next; demoStart = Date.now(); keep(); showOpen(); }
+    if (done && full && next >= 0) { run.at = next; demoStart = Date.now(); keep(); scrollTo(0); }
   },
   toMove(i) {
     S.run.at = i;
-    U.hold = null; U.restOf = '';
+    Object.assign(U, { hold: null, restOf: '', setAt: -1, listOn: false });
     demoStart = Date.now();
     U.demo = null; U.tips = false;
     keep();
-    showOpen();
+    scrollTo(0);
   },
   leaveRun() {
     const sets = Object.values(S.run.log).flat().some((x) => x.done), any = sets || act.warmSpent() > 0, drop = { text: any ? 'Leave without saving' : 'Leave', run() { act.skipRest(); keep({ run: null }); U.trail = []; act.go('home'); U.trail = []; } };
@@ -399,7 +407,7 @@ const act = {
     const { run } = S;
     const moves = run.items.map((x, i) => ({ name: x.name, part: x.part, sets: (run.log[i] || []).filter((s) => s.done).map(({ reps, weight }) => weight == null ? { reps } : { reps, weight }) })).filter((m) => m.sets.length);
     if (!moves.length) {
-      ask('No sets ticked yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true })); }); act.finishRun(); } }, { text: 'Go back' });
+      ask('No sets done yet', '', { text: 'Mark all sets done', run() { run.items.forEach((x, i) => { run.log[i] = act.setsOf(i).map((s) => ({ ...s, done: true })); }); act.finishRun(); } }, { text: 'Go back' });
       return;
     }
     const spent = Math.max(1, Math.round((Date.now() - new Date(run.startedAt)) / 60000)), date = dayKey(new Date(run.startedAt));
@@ -580,7 +588,7 @@ setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', weighing: -1, picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 
