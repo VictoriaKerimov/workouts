@@ -365,7 +365,7 @@ const SCREENS = {
   settings(o, S, U, act) {
     o.setTheme = THEMES.find((x) => x.id === S.theme).name; o.setGear = S.where === 'At the gym' ? 'Gym' : T.gearText(T.ownGear(S, 'Home').slice(1)) || 'None'; o.setPlan = `${plural(S.days, 'day')}, ${minutesText(T.lengthOf(S))}`;
     o.qaN = `${S.quickAdd.length} of 9`;
-    toggle(o, 'sound', S.chime); o.flipSound = () => act.save({ chime: !S.chime });
+    toggle(o, 'sound', S.chime); o.flipSound = act.flipChime;
     toggle(o, 'auto', S.autoplay); o.flipAuto = () => act.save({ autoplay: !S.autoplay });
     o.linkT = act.linkStatus();
     o.canSave = act.canSaveFiles; o.backup = act.backup; o.restore = act.restore; o.backupT = S.lastBackup ? shortDate(S.lastBackup) : 'None yet';
@@ -568,7 +568,7 @@ function overlays(o, S, U, act, today) {
     o.rsV = String(seconds); o.rsSetV = (e) => act.setRest(U.restOf, +e.target.value); o.rsX2 = place(seconds, 15, 240); o.rsRec = place(T.restAdvice(U.restOf, S.intensity, S.run ? S.run.minutes : T.lengthOf(S)), 15, 240);
     o.rticks = Array.from({ length: 16 }, (_, i) => { const n = 15 + i * 15, big = n % 60 === 0 || n === 15; return { x: place(n, 15, 240), h: big ? '20px' : '11px', c: n <= seconds ? 'var(--brand-line)' : 'color-mix(in srgb, var(--ink2) 35%, transparent)', l: big ? clockText(n) : '' }; });
     o.rsGoT = U.screen === 'play' ? 'Start rest' : 'Done'; o.rsGo = () => U.screen === 'play' ? act.startRest(seconds) : act.show({ restOf: '' }); o.rsMore = act.restMore; o.rsSkip = act.skipRest;
-    o.chOn = S.chime; o.chOff = !S.chime; o.chFlip = () => act.save({ chime: !S.chime });
+    o.chOn = S.chime; o.chOff = !S.chime; o.chFlip = act.flipChime;
   }
 
   o.swOn = !!U.swap; o.swX = () => act.show({ swap: '' });

@@ -452,6 +452,8 @@ const act = {
 
   /* Rest: kept as the time it ends, so it stays right when the phone was locked. */
   restLeft: () => U.rest ? Math.max(0, Math.ceil((U.rest.end - Date.now()) / 1000)) : 0,
+  /* Turning the sound on plays it once. */
+  flipChime() { act.save({ chime: !S.chime }); if (S.chime) { Sound.ready(); Sound.ding(true); } },
   startRest(seconds) { Sound.ready(); U.hold = null; act.keepRest({ end: Date.now() + seconds * 1000, total: seconds, rung: seconds }); },
   restMore() { act.keepRest({ end: U.rest.end + 15000, total: U.rest.total + 15, rung: act.restLeft() + 15 }); act.setRest(U.restOf, Math.min(240, T.restFor(S, U.restOf) + 15)); },
   skipRest() { act.keepRest(null); U.restOf = ''; },
@@ -608,7 +610,9 @@ async function stayAwake() {
   try { if (!awake || awake.released) awake = await navigator.wakeLock.request('screen'); } catch { awake = null; }
 }
 setInterval(() => { if (awake && !awake.released && U.screen !== 'play') awake.release(); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); stayAwake(); } tracker.sync(); });
+/* Every tap during a workout keeps the timer sound ready. */
+document.addEventListener('click', () => { if (S.run) Sound.ready(); }, true);
+document.addEventListener('visibilitychange', () => { Sound.shown(!document.hidden); if (!document.hidden) { render(); stayAwake(); } tracker.sync(); });
 window.addEventListener('online', tracker.sync);
 setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
