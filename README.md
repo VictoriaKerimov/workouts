@@ -31,6 +31,7 @@ Plain HTML, CSS and JavaScript with no build step, so it runs straight from GitH
 | `js/training.js` | The coach: moves, weights, rest, programs, the plan |
 | `js/history.js` | Muscles, streaks, records, badges |
 | `js/data.js` | The library of moves, workouts and programs |
+| `js/poses.js`, `js/figure.js` | The poses of every drawn demo, and how they are drawn |
 | `js/custom.js` | The custom plan: makes it from the setup answers and changes it after each workout |
 | `js/wishes.js` | Reads what someone typed under "Anything else?" |
 | `js/harder.js` | Harder and swapped moves |
