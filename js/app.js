@@ -412,9 +412,10 @@ const act = {
   /* Only the cardio was done. */
   saveWarm() {
     const { run } = S, { kind, text } = WARM_UPS[run.warm.kind], minutes = act.warmSpent();
+    const ended = new Date(+new Date(run.startedAt) + minutes * 60000).toISOString();   // like any logged activity, saved with its end
     act.skipRest();
     S.run = null;
-    const won = addSessions([{ date: dayKey(new Date(run.startedAt)), at: run.startedAt, kind, name: text[0].toUpperCase() + text.slice(1), minutes }]);
+    const won = addSessions([{ date: dayKey(new Date(run.startedAt)), at: ended, kind, name: text[0].toUpperCase() + text.slice(1), minutes }]);
     keep();
     U.trail = [];
     act.go('home');

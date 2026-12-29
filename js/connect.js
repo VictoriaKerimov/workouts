@@ -8,10 +8,18 @@ import { plannedFor, warmUpMinutes, workoutItems, workoutNamed } from './trainin
 const URL = 'https://yum-sync.vkerimov.workers.dev', KEY = 'workouts.sync', ME = 'workouts', TRACKER = 'plate';
 const DAYS_BACK = 60, DAYS_AHEAD = 14, SEND_WAIT = 1500, CHECK_EVERY = 120000;
 
+/* When a workout ended, in milliseconds: one done move by move is saved with its start, one logged afterwards with the time
+   it was logged. Pasted ones have no time (they are saved as noon). The Calorie Tracker compares this with its Apple Health number. */
+function endOf({ kind, date, at, minutes }) {
+  const time = +new Date(at);
+  if (!time || time === +new Date(`${date}T12:00:00`)) return {};
+  return { end: kind === 'Workout' ? time + minutes * 60000 : time };
+}
+
 /* What the Calorie Tracker gets. `from` tells it which days this covers, so a workout deleted here goes away there too. */
 export function workoutsDoc(sessions, today, plan = []) {
   const from = addDays(today, -DAYS_BACK);
-  return { v: 1, from, plan, done: sessions.filter((s) => s.date >= from).map((s) => ({ id: s.id, date: s.date, kind: s.kind, type: typeOf(s), name: s.name, minutes: s.minutes, ...(s.warm ? { warm: s.warm } : {}), ...(s.kcal ? { kcal: s.kcal } : {}) })) };
+  return { v: 1, from, plan, done: sessions.filter((s) => s.date >= from).map((s) => ({ id: s.id, date: s.date, kind: s.kind, type: typeOf(s), name: s.name, minutes: s.minutes, ...endOf(s), ...(s.warm ? { warm: s.warm } : {}), ...(s.kcal ? { kcal: s.kcal } : {}) })) };
 }
 
 /* The planned workouts from today on, without the days that already have one done. Two weeks, so the Calorie Tracker
