@@ -144,32 +144,11 @@
               <svg role="img" aria-label="Back of the body, redder where the work goes" width="78" height="150" viewBox="724 60 724 1400" style="display:block;flex:none"><each of="hmap.b" as="q"><path :d="{{ q.d }}" fill="#e5383b" :fill-opacity="{{ q.o }}" stroke="#8f8b9c" :stroke-width="{{ q.w }}" stroke-linejoin="round" style="transition:fill-opacity .9s"></path></each></svg>
             </div>
             <button type="button" @click="startToday" class="button-main" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 5.500v13l10.5-6.500z"></path></svg>{{ startT }}</button>
-            <button type="button" @click="flipAdjust" style="min-height:44px;border:0;background:none;color:var(--sky-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;margin:-4px 0 0" :aria-expanded="{{ adjust }}">{{ adjustT }}</button>
-            <show when="adjust">
-          <div style="--fill:var(--tint-plus);--seg-on:var(--sky-ink)">
-            <div style="display:flex;padding:3px;border-radius:15px;background:var(--fill)">
-              <each of="places" as="o">
-                <button type="button" @click="o.pick" :style="flex:1;height:44px;padding:0 4px;border:0;border-radius:12px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button>
-              </each>
+            <div class="home-picks">
+              <div class="home-row"><each of="places" as="o"><button type="button" @click="o.pick" :style="background:{{ o.b }};color:{{ o.c2 }}" :aria-pressed="{{ o.on }}">{{ o.t }}</button></each></div>
+              <div class="home-row"><each of="times" as="o"><button type="button" @click="o.pick" :style="background:{{ o.b }};color:{{ o.c }}" :aria-label="{{ o.l }}" :aria-pressed="{{ o.on }}">{{ o.t }}<small>min</small></button></each></div>
+              <show when="dayEdit"><button type="button" @click="dayEditGo" class="text-button" style="color:var(--sky-ink)">{{ dayEditT }}</button></show>
             </div>
-          </div>
-          <div style="position:relative;height:84px">
-            <div style="position:absolute;left:14px;right:14px;top:34px;height:22px">
-              <span :style="position:absolute;left:clamp(46px,{{ recX }},calc(100% - 46px));top:-34px;width:120px;margin-left:-60px;text-align:center;font-size:13px;font-weight:600;line-height:1;color:var(--sky-ink)">Recommended</span>
-              <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" :style="position:absolute;left:{{ recX }};top:-17px;margin-left:-6px;display:block">
-                <path d="M1 1h10L6 7Z" fill="var(--sky-ink)" stroke="var(--sky-ink)" stroke-width="1.5" stroke-linejoin="round"></path>
-              </svg>
-              <each of="ticks" as="k">
-                <span :style="position:absolute;left:{{ k.x }};top:0;width:2px;margin-left:-1px;height:{{ k.h }};border-radius:1px;background:{{ k.c }}"></span>
-                <span :style="position:absolute;left:{{ k.x }};top:26px;width:40px;margin-left:-20px;text-align:center;font-size:13px;font-weight:600;color:var(--sky-ink)">{{ k.l }}</span>
-              </each>
-              <span :style="position:absolute;left:{{ tmX }};top:-6px;width:6px;margin-left:-3px;height:32px;border-radius:3px;background:var(--brand-line);box-shadow:0 0 0 3px var(--sky)"></span>
-            </div>
-            <input class="rl" type="range" min="5" max="120" step="5" :value="{{ tm }}" @input="setTm" aria-label="How long do you have, in minutes" style="position:absolute;left:0;top:26px;width:100%;height:48px;margin:0;opacity:0;cursor:pointer">
-          </div>
-          <show when="warmAside"><div style="text-align:center;font-size:15px;color:var(--sky-ink)">{{ workT }}</div></show>
-          <show when="dayEdit"><button type="button" @click="dayEditGo" class="button-soft">{{ dayEditT }}</button></show>
-            </show>
           </show>
         </section>
         <show when="training">
@@ -526,7 +505,7 @@
 
     <!-- filters -->
     <show when="sheet">
-      <div style="position:absolute;inset:0;background:rgba(12,6,28,.55);display:flex;flex-direction:column;justify-content:flex-end">
+      <div style="position:absolute;inset:0;background:rgba(12,6,28,.55);display:flex;flex-direction:column;justify-content:flex-end;z-index:3">
         <div style="background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:18px;max-height:calc(100% - 50px);box-sizing:border-box">
           <div style="display:flex;align-items:center;justify-content:space-between;flex:none">
             <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.1;">Filters</h1>
@@ -2101,7 +2080,7 @@
         <button type="button" @click="swX" aria-label="Close" class="dim"></button>
         <div role="dialog" aria-label="Swap this move" class="sheet" style="height:calc(100% - 50px)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="sheet-title">{{ swT }}</h1><button type="button" @click="swX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-          <div class="find"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><input id="swap-find" type="search" autocomplete="off" aria-label="Search every move" placeholder="Move or muscle" :value="{{ swS }}" @input="swType"></div>
+          <div style="display:flex;gap:8px;flex:none"><div class="find"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><input id="swap-find" type="search" autocomplete="off" aria-label="Search every move" placeholder="Move or muscle" :value="{{ swS }}" @input="swType"></div><button type="button" @click="swF" class="filter-button" :style="background:{{ swB }};color:{{ swC }}" :aria-label="{{ swL }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M4 7h16M7 12h10M10 17h4"></path></svg></button></div>
           <div class="run-list">
             <each of="swGroups" as="g">
               <show when="g.t"><h2 class="run-part">{{ g.t }}</h2></show>

@@ -482,7 +482,7 @@ button.setting { cursor: pointer; }
 .swap-row { position: relative; }
 .swap-row .row-text, .swap-row .run-row { padding-right: 56px; }
 .row-swap { position: absolute; right: 4px; top: 50%; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: 0; background: none; color: var(--ink2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.find { position: relative; flex: none; color: var(--ink2); }
+.find { position: relative; flex: 1; min-width: 0; color: var(--ink2); }
 .find svg { position: absolute; left: 14px; top: 13px; }
 .find input { width: 100%; height: 48px; box-sizing: border-box; padding: 0 12px 0 44px; border: 0; border-radius: 14px; background: var(--fill); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 500; }
 /* The week of the custom plan, where two days can trade places */
@@ -496,3 +496,9 @@ button.setting { cursor: pointer; }
 .row-tool { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; color: var(--ink2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .row-text.edit-row { gap: 2px; padding-right: 6px; }
 @media (max-width: 359px) { .row-text.edit-row { flex-wrap: wrap; } .edit-row .row-middle { flex-basis: 100%; } }
+.filter-button { width: 48px; height: 48px; flex: none; padding: 0; border: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+/* Place and time on Home */
+.home-picks { display: flex; flex-direction: column; gap: 6px; }
+.home-row { display: flex; gap: 6px; }
+.home-row button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 13px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.home-row small { display: block; font-size: 11px; font-weight: 600; }

@@ -280,3 +280,8 @@ test('the warm-up adds its own time, and none when it is off', () => {
   assert.equal(T.warmUpMinutes({ ...S, warm: false }, items, 30), 0);
   assert.equal(T.warmUpMinutes({ ...S, warmKind: 'Any', warmMinutes: 30 }, items, 30), 30);
 });
+test('the times on Home always hold the planned length and the one picked', async () => {
+  const { timeChoices } = await import('../js/screens.js');
+  assert.deepEqual(timeChoices(60, 60), [15, 30, 45, 60, 90, 120]);
+  for (let a = 5; a <= 120; a += 5) for (let b = 5; b <= 120; b += 5) { const list = timeChoices(a, b); assert.ok(list.includes(a) && list.includes(b) && list.length === 6 && new Set(list).size === 6, `${a} ${b}`); }
+});

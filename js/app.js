@@ -27,7 +27,7 @@ const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, timing: null, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, adjust: false, extra: false, swap: '', among: [], find: '', trading: null, editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
+  more: false, extra: false, swap: '', among: [], find: '', swapFilters: NO_FILTERS, trading: null, editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -110,7 +110,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, among: U.among, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', trading: null, editing: null, weighing: -1, listOn: false, adjust: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', trading: null, editing: null, weighing: -1, listOn: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -349,7 +349,7 @@ const act = {
     keep();
   },
   /* Any other move can take a move's place. `among` is what else is in the workout. */
-  openSwap(name, among = []) { act.show({ swap: name, among, find: '' }); },
+  openSwap(name, among = []) { act.show({ swap: name, among, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
   /* While a workout is being made or edited, a swap is only for that workout. */
   swapDraft(name, to) { act.show({ swap: '', draft: { ...U.draft, moves: U.draft.moves.map((n) => n === name ? to : n) } }); },
   /* Another move takes this one's place, now and in every workout. */
@@ -372,7 +372,6 @@ const act = {
     if (U.screen === 'detail') U.move = to;
     demoStart = Date.now();
     keep();
-    toast(`${to} from now on`);
   },
   notEasy(name) { act.changeMove(name, takeBack(S, name)); },
   changeMove(name, more) {

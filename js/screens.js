@@ -49,6 +49,15 @@ function ruler(key, [low, high], set) {
     /* A tap on the ruler moves the nearest handle there. */
     tap: (e) => { if (e.target !== e.currentTarget) return; const box = e.currentTarget.getBoundingClientRect(), part = Math.min(1, Math.max(0, (e.clientX - box.left - 22) / (box.width - 44))), n = min + Math.round(part * (max - min) / step) * step; set(near(n) ? [n, high] : [low, n]); } };
 }
+/* What a filter button does: turns one choice on or off. */
+const flipIn = (F, set) => (key) => (t) => set({ ...F, onlyMine: key === 'gear' ? false : F.onlyMine, [key]: F[key].includes(t) ? F[key].filter((x) => x !== t) : F[key].concat(t) });
+function moveFilters(o, F, flip) {
+  const row = (key, list) => chips(list, (t) => F[key].includes(t), flip(key));
+  o.fMu = row('muscles', ['Full body', ...Object.values(MUSCLES)]); o.fLv = row('level', T.LEVELS); o.fSt = row('type', ['Calisthenics', 'Strength', 'Cardio', 'Pilates', 'Core', 'Stretch']);
+  o.fG = row('gear', ['No gear', 'Gym', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Bench', 'Pull-up bar', 'Machine']);
+}
+/* Its label, colour and text colour. */
+const filterButton = (n) => [n ? `Filter (${n})` : 'Filter', n ? BRAND : 'var(--soft)', n ? ON_BRAND : 'var(--brand-ink)'];
 const FULL_BODY = [{ t: 'Full body', b: 'var(--lilac)', c: 'var(--lilac-ink)' }];
 const still = {};
 const picture = (move) => (still[move.name] ||= frame(move));
@@ -103,6 +112,16 @@ const warmText = (S) => `${minutesText(S.warmMinutes)} ${WARM_UPS[S.warmKind].te
 
 /* How long a workout takes with the warm-up. */
 const wholeTime = (S, items, minutes) => minutesText(minutes + T.warmUpMinutes(S, items, minutes));
+/* The lengths to choose from on Home. The planned one, and the one picked now, take the place of the nearest. */
+export function timeChoices(...minutes) {
+  const list = [15, 30, 45, 60, 90, 120], own = [];
+  minutes.forEach((n) => {
+    if (list.includes(n)) { own.push(n); return; }
+    const near = list.filter((x) => !own.includes(x)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n))[0];
+    list[list.indexOf(near)] = n; own.push(n);
+  });
+  return list.sort((a, b) => a - b);
+}
 /* "every Tuesday and Sunday" */
 const everyDay = (on) => `every ${on.map((d) => FULL_DAYS[d]).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
 const customOn = (S) => !!S.custom && !!S.program && S.program.name === S.custom.program.name;
@@ -169,21 +188,18 @@ const SCREENS = {
     o.resting = over && !U.extra && !S.run; o.training = !o.resting; o.extra = () => act.show({ extra: true });
     o.restN = plan.done ? 'Done today' : 'Rest day'; o.restS = nextUp(S, today);
     o.startT = S.run ? 'Continue workout' : 'Start workout'; if (S.run) o.startToday = () => act.go('play');
-    o.adjust = U.adjust; o.adjustT = U.adjust ? 'Done' : 'Change time or place'; o.flipAdjust = () => act.show({ adjust: !U.adjust });
     o.dateT = longDate(today);
     o.todayL = plan.label; o.todayN = plan.name;
     o.todayF = plan.name.length <= 10 ? '38px' : plan.name.length <= 16 ? '31px' : '26px';
     o.homeSum = `${plural(names.length, 'move')}, ${plan.items.every((x) => x.sets === sets) ? `${plural(sets, 'set')} each` : plural(plan.items.reduce((n, x) => n + x.sets, 0), 'set')}`;
     const warm = T.warmUpMinutes(S, plan.items, plan.minutes);
     if (warm && !T.cardioFirst(S)) o.warmT = `${warm} min of easy moves`;
-    o.warmAside = warm > 0; o.workT = `${minutesText(plan.minutes)} without the warm-up`;
     o.dayEdit = customOn(S) && !plan.done; o.dayEditT = `Change ${FULL_DAYS[weekday(today)]}s`; o.dayEditGo = () => act.editDays([weekday(today)], plan.minutes);
     o.homeRows = plan.items.map((x) => moveRow(S, x.name, x.sets, act, names));
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
-    o.tm = String(plan.minutes); o.tmT = minutesText(plan.minutes + warm); o.tmX = place(plan.minutes, 5, 120);
-    o.setTm = (e) => act.save({ minutes: { date: today, n: +e.target.value } });
-    o.ticks = minuteTicks(plan.minutes, 'var(--sky-ink)'); o.recX = place(plan.best, 5, 120);
-    o.places = segments(['Home', 'Gym'], S.place, (t) => act.save({ place: t }));
+    o.tmT = minutesText(plan.minutes + warm);
+    o.times = timeChoices(plan.best, plan.minutes).map((n) => { const on = n === plan.minutes; return { t: String(n), l: minutesText(n), on, b: on ? 'var(--sky-ink)' : 'var(--tint-plus)', c: on ? 'var(--sky)' : 'var(--sky-ink)', pick: () => act.save({ minutes: { date: today, n } }) }; });
+    o.places = ['Home', 'Gym'].map((t) => { const on = t === S.place; return { t, on, b: on ? 'var(--sky-ink)' : 'var(--tint-plus)', c2: on ? 'var(--sky)' : 'var(--sky-ink)', pick: () => act.save({ place: t }) }; });
     const monday = mondayOf(today), days = DAYS.map((_, i) => addDays(monday, i)), trained = days.filter((d) => S.sessions.some((s) => s.date === d));
     const planned = days.filter((d) => T.plannedFor(S, d));
     o.weekDone = planned.length >= trained.length && planned.length ? `${trained.length} of ${planned.length} done` : trained.length ? `${plural(trained.length, 'day')} done` : '';
@@ -205,7 +221,7 @@ const SCREENS = {
     const F = U.filters, tab = U.tab, find = (list) => list.filter((x) => T.matches(S, x, F, U.words));
     const on = (key) => (t) => F[key].includes(t);
     const slide = (key) => (range) => act.show({ filters: { ...F, [key]: range } });
-    const flip = (key) => (t) => act.show({ filters: { ...F, onlyMine: key === 'gear' ? false : F.onlyMine, [key]: on(key)(t) ? F[key].filter((x) => x !== t) : F[key].concat(t) } });
+    const flip = flipIn(F, (filters) => act.show({ filters }));
     o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t }));
     o.tabMoves = tab === 'Moves'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
     o.ph = o.tabMoves ? 'Move or muscle' : `Search ${tab.toLowerCase()}`; o.s = U.words; o.typeS = (e) => act.show({ words: e.target.value });
@@ -226,19 +242,16 @@ const SCREENS = {
     }
     o.offerPlan = o.tabProgs && !S.custom; o.toMe = () => act.go('me');
     o.count = plural(found.length, tab.toLowerCase().slice(0, -1)); o.show = `Show ${o.count}`; o.none = !found.length;
-    o.fMu = chips(['Full body', ...Object.values(MUSCLES)], on('muscles'), flip('muscles')); o.fLv = chips(T.LEVELS, on('level'), flip('level'));
+    moveFilters(o, F, flip);
     if (o.tabProgs) {
       const word = { None: 'No gear' };
       o.fG = chips(['All', 'Gym', 'Some equipment', 'None'], (t) => t === 'All' ? !F.gear.length : on('gear')(word[t] || t), (t) => t === 'All' ? act.show({ filters: { ...F, gear: [], onlyMine: false } }) : flip('gear')(word[t] || t));
       o.fGo = chips(T.GOALS, on('goal'), flip('goal')); o.fSty = chips(T.STYLES, on('style'), flip('style'));
-    } else {
-      o.fG = chips(['No gear', 'Gym', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Bench', 'Pull-up bar', 'Machine'], on('gear'), flip('gear'));
-      o.fSt = chips(['Calisthenics', 'Strength', 'Cardio', 'Pilates', 'Core', 'Stretch'], on('type'), flip('type'));
     }
     o.rulers = (o.tabProgs ? ['weeks', 'days', 'length'] : o.tabWorks ? ['length'] : []).map((key) => ruler(key, F[key], slide(key)));
     o.active = (o.tabProgs ? ['level', 'style', 'weeks', 'days', 'length', 'muscles', 'gear', 'goal'] : o.tabWorks ? ['level', 'length', 'muscles', 'gear', 'type'] : ['level', 'muscles', 'gear', 'type']).flatMap((key) => !T.SLIDERS[key] ? F[key].map((t) => ({ t, cut: () => flip(key)(t) }))
       : T.wholeRange(key, F[key]) ? [] : [{ t: rangeText(key, F[key]), cut: () => slide(key)([T.SLIDERS[key].min, T.SLIDERS[key].max]) }]);
-    o.hasF = o.active.length > 0; o.fLabel = o.hasF ? `Filter (${o.active.length})` : 'Filter'; o.fB = o.hasF ? BRAND : 'var(--soft)'; o.fC = o.hasF ? ON_BRAND : 'var(--brand-ink)';
+    o.hasF = o.active.length > 0; [o.fLabel, o.fB, o.fC] = filterButton(o.active.length);
     o.sheet = U.filtersOpen; o.openF = () => act.show({ filtersOpen: true }); o.closeF = () => act.show({ filtersOpen: false }); o.clearF = act.clearFilters;
   },
 
@@ -467,7 +480,7 @@ function moveView(o, S, U, act, m) {
   o.pickList = choices.map((x) => ({ t: x.text, on: x.on, b: x.on ? BRAND : 'var(--fill)', c: x.on ? ON_BRAND : INK, pick: () => act.pickWeight(m.name, x.weight) }));
   o.swapGo = () => act.openSwap(m.name, U.screen === 'play' ? S.run.items.map((x) => x.name) : U.among);
   const up = S.harder[m.name] || {}, from = easierOne(S, m.name);
-  o.easyT = up.to ? `${up.to} from now on` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit} from now on` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight} from now on` : '';
+  o.easyT = up.to ? `Now ${up.to.toLowerCase()}` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit}` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight}` : '';
   o.easyBack = up.was || up.to ? 'Undo' : from ? `Back to ${from.toLowerCase()}` : ''; o.easyUndo = () => act.notEasy(up.was || up.to ? m.name : from);
   o.mmap = bodyMap(m.main.length ? tally([[m.name, 2]]) : { [m.stretches[0]]: 1 }, 2);
   o.showM = U.muscles; o.showD = !U.muscles; o.musT = U.muscles ? 'Show the move' : 'Show muscles'; o.flipM = () => act.show({ muscles: !U.muscles });
@@ -575,10 +588,16 @@ function overlays(o, S, U, act, today) {
 
   o.swOn = !!U.swap; o.swX = () => act.show({ swap: '' });
   if (o.swOn) {
-    const best = T.alternatives(S, U.swap, U.among), find = U.find.trim(), open = MOVES.filter((m) => m.name !== U.swap && T.matches(S, m, T.NO_FILTERS, find)), names = (list) => list.map((m) => m.name);
+    const F = U.swapFilters, filters = ['level', 'muscles', 'gear', 'type'].reduce((n, key) => n + F[key].length, 0);
+    const find = U.find.trim(), open = MOVES.filter((m) => m.name !== U.swap && T.matches(S, m, F, find)), best = T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
     const row = (n) => { const m = T.moveNamed(n), here = U.among.includes(n); return { n, s: here ? 'Already in this workout' : `${muscleText(muscleTags(musclesOf(m)))} · ${T.gearText(m.gear)}`, o: here ? '.5' : '1', fig: picture(m), bg: tint(moveColor(m)), pick: () => here ? act.say('Already in this workout') : U.screen === 'build' ? act.swapDraft(U.swap, n) : act.swapMove(U.swap, n) }; };
     o.swS = U.find; o.swType = (e) => act.show({ find: e.target.value });
     o.swGroups = (find ? [['', names(open)]] : [['Suggested', best], ['All moves', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(row) })); o.swNone = !o.swGroups.length;
+    [o.swL, o.swB, o.swC] = filterButton(filters); o.swF = () => act.show({ filtersOpen: true });
+    if (U.filtersOpen) {
+      moveFilters(o, F, flipIn(F, (swapFilters) => act.show({ swapFilters })));
+      Object.assign(o, { sheet: true, tabProgs: false, notProgs: true, rulers: [], show: `Show ${plural(open.length, 'move')}`, closeF: () => act.show({ filtersOpen: false }), clearF: () => act.show({ swapFilters: T.NO_FILTERS }) });
+    }
     o.swT = `Swap ${U.swap.toLowerCase()}`;
   }
 
