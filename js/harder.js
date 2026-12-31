@@ -23,9 +23,10 @@ function leadsTo(S, from, name) {
   return false;
 }
 const put = (w, from, to) => w.moves.includes(from) && !w.moves.includes(to) ? { ...w, moves: w.moves.map((n) => n === from ? to : n) } : w;
-const inPlans = (S, from, to) => ({
+/* A move picked by hand goes in whatever part of the body the day is for. */
+const inPlans = (S, from, to, picked = false) => ({
   myWorkouts: S.myWorkouts.map((w) => { const next = put(w, from, to); return next === w ? w : { ...next, ...T.combined(next.moves.map(T.moveNamed)) }; }),
-  custom: S.custom && { ...S.custom, workouts: S.custom.workouts.map((w) => { const next = !w.area || belongs(T.moveNamed(to), w.area) ? put(w, from, to) : w; return next === w ? w : { ...next, ...T.combined(next.moves.map(T.moveNamed)) }; }) },
+  custom: S.custom && { ...S.custom, workouts: S.custom.workouts.map((w) => { const next = picked || !w.area || belongs(T.moveNamed(to), w.area) ? put(w, from, to) : w; return next === w ? w : { ...next, ...T.combined(next.moves.map(T.moveNamed)) }; }) },
 });
 /* What to save when a move is too easy. */
 export function makeHarder(S, name, taken, area) {
@@ -58,11 +59,11 @@ export function keepHarder(S, name, next) {
   return reps ? { ...next, reps: Math.max(reps, next.reps) } : next;
 }
 
-/* Swaps a move for good, everywhere. `why` is 'dislike' or 'hard'. It never comes up by itself again until someone brings it back. */
+/* Swaps a move for good, everywhere, for any other move. It never comes up by itself again until someone swaps back to it or puts it in a workout. */
 export function leaveOut(S, name, to, why) {
-  const swapped = inPlans(S, name, to), out = { ...S.out, [name]: { why, to } };
+  const swapped = inPlans(S, name, to, true), out = { ...Object.fromEntries(Object.entries(S.out).map(([n, x]) => [n, x.to === name ? { ...x, to } : x])), [name]: { why, to } };
   delete out[to];
-  /* A workout that already has the new move, or is for another part of the body, gets a different one, or goes without. */
+  /* A workout that already has the new move gets a different one, or goes without. */
   const clear = (w) => {
     const at = w.moves.indexOf(name);
     if (at < 0) return w;

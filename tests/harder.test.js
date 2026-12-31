@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makePlan } from '../js/custom.js';
+import { dayFor, makePlan } from '../js/custom.js';
 import { MOVES, WORKOUTS } from '../js/data.js';
 import { bringBack, easierOne, keepHarder, leaveOut, makeHarder, stepUp, takeBack } from '../js/harder.js';
 import { fresh, tidy } from '../js/store.js';
@@ -96,3 +96,43 @@ test('a heavier weight stays, with the usual reps', () => {
   assert.deepEqual([S.weights['Dumbbell curl'], S.targets['Dumbbell curl']], [8, 14]);
 });
 test('older saves load without it', () => { assert.deepEqual(tidy({ ready: true }).harder, {}); });
+test('any move can be swapped for any other, and stays wherever the old one was', () => {
+  const base = person({ days: 4, length: 45 }), names = MOVES.map((m) => m.name);
+  base.custom = makePlan(base);
+  const w = base.custom.workouts[0], name = w.moves[1];
+  names.filter((n) => !w.moves.includes(n)).forEach((to) => {
+    const S = { ...base, ...leaveOut(base, name, to, '') }, now = S.custom.workouts[0];
+    assert.equal(now.moves[1], to);
+    assert.deepEqual(now.sets, w.sets);
+    assert.ok(T.fitMoves(S, now.moves, 'Home').includes(to), to);
+    assert.ok(T.buildWorkout(S, now.name, now.minutes).some((x) => x.name === to), to);
+    WORKOUTS.filter((x) => x.moves.includes(name) && !x.moves.includes(to)).slice(0, 2).forEach((x) => assert.ok(T.workoutItems(S, x).some((y) => y.name === to), `${to} in ${x.name}`));
+  });
+});
+test('a sore spot or missing gear does not undo a swap someone made', () => {
+  const S = person({ care: ['Knees'] }), w = { name: 'Mine', moves: ['Bird dog', 'Plank'], mine: true, minutes: 20 };
+  Object.assign(S, leaveOut(S, 'Bird dog', 'Leg press', ''));
+  assert.deepEqual(T.fitMoves(S, w.moves, 'Home'), ['Leg press', 'Plank']);
+});
+test('swapping on, and swapping back', () => {
+  const S = person(), swap = (a, b) => Object.assign(S, leaveOut(S, a, b, ''));
+  swap('Bird dog', 'Plank'); swap('Plank', 'Dead bug');
+  assert.deepEqual(T.fitMoves(S, ['Bird dog'], 'Home'), ['Dead bug']);
+  assert.equal(T.nowFor(S, 'Bird dog'), 'Dead bug');
+  swap('Dead bug', 'Bird dog');
+  assert.deepEqual(T.fitMoves(S, ['Bird dog', 'Push-up'], 'Home'), ['Bird dog', 'Push-up']);
+  assert.equal(T.nowFor(S, 'Plank'), 'Bird dog');
+});
+test('warm-up moves and stretches can be swapped too', () => {
+  const S = person({ warm: true, warmKind: 'Easy moves', cool: true }), first = T.withWarmUp(S, [{ name: 'Push-up', sets: 3 }]), a = first[0].name, z = first.at(-1).name;
+  Object.assign(S, leaveOut(S, a, 'March in place', '')); Object.assign(S, leaveOut(S, z, 'Superman', ''));
+  const now = T.withWarmUp(S, [{ name: 'Push-up', sets: 3 }]).map((x) => x.name);
+  assert.deepEqual([now[0], now.at(-1), now.length], ['March in place', 'Superman', first.length]);
+});
+test('a workout made for today shows the swap', () => {
+  const S = person({ days: 4, length: 45 }); S.custom = makePlan(S);
+  const day = dayFor(S, null, 45), name = day[0].name;
+  Object.assign(S, leaveOut(S, name, 'Teaser', ''));
+  const now = dayFor(S, null, 45).map((x) => x.name);
+  assert.ok(now.includes('Teaser') && !now.includes(name)); assert.equal(new Set(now).size, now.length);
+});

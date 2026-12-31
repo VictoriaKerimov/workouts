@@ -55,12 +55,18 @@ export const shortGear = (gear) => gear.includes('Machine') || gear.includes('Ba
 /* ---------- Sore spots and swaps ---------- */
 /* Sore spots come from their question and from what was typed under "Anything else?". */
 export const soreSpots = (S, move) => move.care.filter((c) => S.care.includes(c) || readWishes(S.ask).care.includes(c));
+/* A move someone picked themselves in a swap. It counts more than what the app would rather give. */
+export const isPicked = (S, name) => !S.out[name] && Object.values(S.out).some((x) => x.to === name);
+/* What someone swapped a move for, or the move itself. */
+export const nowFor = (S, name) => { let at = name; for (let n = 0; S.out[at] && BY_NAME[S.out[at].to] && n < 20; n++) at = S.out[at].to; return at; };
+/* Is there gear for it? A move picked by hand that needs gear someone has nowhere is still what they want. */
+const canUse = (S, move, gear) => hasGear(move, gear) || (isPicked(S, move.name) && !['Home', 'Gym'].some((place) => (place === 'Home' || S.where !== 'At home') && hasGear(move, ownGear(S, place))));
 /* Moves the app should not bring up by itself. */
-export const isUnwanted = (S, move) => soreSpots(S, move).length > 0 || !!S.out[move.name] || readWishes(S.ask).avoid.some((x) => x.moves.includes(move.name));
+export const isUnwanted = (S, move) => !isPicked(S, move.name) && (soreSpots(S, move).length > 0 || !!S.out[move.name] || readWishes(S.ask).avoid.some((x) => x.moves.includes(move.name)));
 /* A move for the same muscle that is no harder, needs only what is there and is kind to sore spots. Weights are swapped for weights if possible. */
 export function swapFor(S, move, not = [], gear = ownGear(S)) {
-  const to = S.out[move.name] && BY_NAME[S.out[move.name].to];
-  if (to && !not.includes(to.name) && !isUnwanted(S, to) && hasGear(to, gear)) return to;
+  const to = BY_NAME[nowFor(S, move.name)];
+  if (to !== move && !not.includes(to.name) && canUse(S, to, gear)) return to;
   const fits = MOVES.filter((x) => x.name !== move.name && !not.includes(x.name) && !isUnwanted(S, x)
     && x.main.some((m) => move.main.includes(m)) && LEVELS.indexOf(x.level) <= LEVELS.indexOf(move.level) && hasGear(x, gear));
   const simple = fits.filter((x) => x.skill <= move.skill), list = simple.length ? simple : fits;
@@ -74,7 +80,7 @@ export function alternatives(S, name, not = [], easier = false) {
   return MOVES.filter((m) => m.name !== name && !not.includes(m.name) && works(m) && (!easier || m.skill < move.skill || (move.skill === 1 && m.skill === 1)) && canSwapIn(S, m)).sort((a, b) => score(b) - score(a)).slice(0, 6).map((m) => m.name);
 }
 /* May the app put this move in by itself, with what there is here? */
-export const canSwapIn = (S, move) => hasGear(move, ownGear(S)) && !isUnwanted(S, move) && (!usesWeight(move.name) || weightsFor(S, move.name).length > 0);
+export const canSwapIn = (S, move) => canUse(S, move, ownGear(S)) && !isUnwanted(S, move) && (isPicked(S, move.name) || !usesWeight(move.name) || weightsFor(S, move.name).length > 0);
 /* A library workout's moves, with the harder ones someone moved up to (harder.js). The custom plan and own workouts are changed themselves. */
 export function movesNow(S, workout) {
   if (workout.mine || workout.custom) return workout.moves;
@@ -93,7 +99,7 @@ export function fitMoves(S, names, place) {
     const move = BY_NAME[name];
     if (!move || out.includes(name)) return;
     const gear = place ? ownGear(S, place) : ownGear(S).concat(move.gear);
-    if (!soreSpots(S, move).length && !S.out[name] && hasGear(move, gear)) { out.push(name); return; }
+    if (!S.out[name] && (isPicked(S, name) || !soreSpots(S, move).length) && canUse(S, move, gear)) { out.push(name); return; }
     const other = swapFor(S, move, out.concat(names), gear);
     if (other) out.push(other.name);
   });
@@ -197,7 +203,7 @@ export const cardioFirst = (S) => S.warm && !!WARM_UPS[S.warmKind];
 /* Five easy minutes around a workout: two moves to warm up and two stretches after. */
 export function withWarmUp(S, items) {
   const names = items.map((x) => x.name);
-  const pick = (from) => from.filter((n) => !names.includes(n) && !isUnwanted(S, BY_NAME[n])).slice(0, 2);
+  const pick = (from) => [...new Set(from.map((n) => nowFor(S, n)))].filter((n) => !names.includes(n) && !isUnwanted(S, BY_NAME[n])).slice(0, 2);
   const before = !S.warm || cardioFirst(S) ? [] : pick(['High knees', 'Bird dog', 'Glute bridge', 'Dead bug', 'Wall push-up']);
   const after = !S.cool ? [] : pick(['Child’s pose', 'Cobra stretch', 'Seated forward fold']);
   return [...before.map((name) => ({ name, sets: 1, part: 'Warm-up' })), ...items, ...after.map((name) => ({ name, sets: 1, part: 'Cool-down' }))];
@@ -364,6 +370,7 @@ export function programMinutes(S, program) {
   const all = program.workouts.map((w) => workoutNamed(S, w).minutes);
   return [Math.min(...all), Math.max(...all)];
 }
+export const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], style: [], weeks: [1, 10], days: [2, 6], length: [10, 120], onlyMine: false };
 /* Does one library item match the search words and every filter that is on? */
 export function matches(S, item, filters, words) {
   const any = (values, wanted) => !wanted.length || values.some((v) => wanted.includes(v));

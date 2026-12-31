@@ -1,5 +1,5 @@
 // The custom plan: made from the setup answers, then changed a little after each workout. docs/training-rules.md has the reasons.
-// S.custom is { made, program, workouts, skip, reached, log, asked, ask, notes }. `ask` is what was typed under "Anything else?" and `notes` what came of it. `days` holds weekdays changed by hand. `skip` holds moves to leave out, `reached` moves that were
+// S.custom is { made, program, workouts, skip, reached, log, asked, ask, notes }. `ask` is what was typed under "Anything else?" and `notes` what came of it. `days` holds weekdays changed by hand, and `from` the ones that traded places. `skip` holds moves to leave out, `reached` moves that were
 // grown into or picked by hand, so making the plan again never starts from zero.
 import { MOVES, OLD_PROGRAMS, PROGRAMS, WORKOUTS } from './data.js';
 import { addDays, mondayOf } from './dates.js';
@@ -170,10 +170,16 @@ export function makeDay(answers, key, minutes, used = {}, memory = { skip: [], r
 }
 /* The moves for today when someone has more or less time than planned, trains somewhere else, or has nothing planned. */
 export function dayFor(answers, workout, minutes) {
-  const S = withWishes(answers), { skip = [], reached = [] } = S.custom || {}, can = (m) => T.canSwapIn(S, m), area = workout ? workout.area : 'full';
+  const S = withWishes(answers), { skip = [], reached = [] } = S.custom || {}, all = { ...S, out: {} }, can = (m) => T.canSwapIn(S.out[m.name] ? all : S, m), area = workout ? workout.area : 'full';
   const start = !workout ? [] : workout.moves.map((name, i) => ({ name, sets: workout.sets[i] || 3 })).filter((x) => T.moveNamed(x.name) && can(T.moveNamed(x.name)));
-  const day = makeDay(S, area, minutes, {}, { skip, reached }, can, start.slice(0, T.mostMoves(minutes)).map((x) => minutes < workout.minutes ? { ...x, sets: Math.min(3, x.sets) } : x));
-  return day.moves.map((name, i) => ({ name, sets: day.sets[i] }));
+  const day = makeDay(S, area, minutes, {}, { skip: skip.filter((n) => !S.out[n]), reached }, can, start.slice(0, T.mostMoves(minutes)).map((x) => minutes < workout.minutes ? { ...x, sets: Math.min(3, x.sets) } : x));
+  /* A move that was swapped shows up as what it was swapped for. */
+  const items = [];
+  day.moves.forEach((name, i) => {
+    const now = T.nowFor(S, name), not = day.moves.concat(items.map((x) => x.name)), other = now === name || !not.includes(now) ? now : T.alternatives(S, name, not)[0];
+    if (other) items.push({ name: other, sets: day.sets[i] });
+  });
+  return items;
 }
 export const areaName = (key) => AREAS[key][0];
 const ON = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
@@ -287,12 +293,25 @@ export function makePlan(answers) {
   const changed = Object.entries(old && old.days || {}).filter((x) => x[1].was === areaOn(base, +x[0]) && !typed(x)), same = {};
   changed.forEach(([day, { area, minutes }]) => { const key = `${area} ${minutes}`; same[key] = { area, minutes, on: [...(same[key] ? same[key].on : []), +day] }; });
   const plan = Object.values(same).reduce((now, x) => fitDay(S, now, x.on, x.area, x.minutes), base), made = { workouts: plan.workouts, program: plan.program, ...memory };
-  return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program: plan.program, workouts: plan.workouts, days: plan.days, ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
+  /* Days that were traded stay that way while the week has the same kinds of days, unless something new was typed about days. */
+  const stay = old && old.from && !(asked && (aboutLight || off.length)) && WEEK.every((d) => baseArea(old, d) === areaOn(base, slotOf(old, d))), { program: inOrder, from } = stay ? reorder(plan, old.from) : plan;
+  return withTotals({ made: answersOf(answers), clean: true, ask: S.ask, notes: notesFor(S, made, days), intensity: S.intensity, difficulty: S.difficulty, program: inOrder, workouts: plan.workouts, days: plan.days, ...(from ? { from } : {}), ...memory, log: old ? old.log : [], asked: old ? old.asked : '' });
 }
 /* ---------- Changing single days ---------- */
 const workoutOn = (custom, day) => custom.workouts.find((w) => w.name === custom.program.workouts[custom.program.on.indexOf(day)]);
 /* What a weekday is for: an area, or 'rest'. */
 export const areaOn = (custom, day) => { const w = workoutOn(custom, day); return w ? w.area : 'rest'; };
+/* Workouts that traded days: `from` says which day of the plan as it was made a weekday has now. `days` goes by those days too. */
+const slotOf = (custom, day) => (custom.from || {})[day] ?? day;
+const baseArea = (custom, day) => { const x = (custom.days || {})[slotOf(custom, day)]; return x ? x.was : areaOn(custom, day); };
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
+/* The plan with its days in another order. `order[day]` is the day whose workout, or rest, it gets. */
+function reorder(custom, order) {
+  const { on, workouts } = custom.program, now = WEEK.filter((d) => on.includes(order[d]));
+  return { ...custom, from: Object.fromEntries(WEEK.map((d) => [d, slotOf(custom, order[d])])), program: { ...custom.program, on: now, workouts: now.map((d) => workouts[on.indexOf(order[d])]) } };
+}
+/* Two weekdays trade places for good. */
+export const tradeDays = (custom, a, b) => reorder(custom, Object.fromEntries(WEEK.map((d) => [d, d === a ? b : d === b ? a : d])));
 /* What a day can be changed to: a rest day, any area, or an easy day. */
 export const DAY_AREAS = ['rest', 'full', 'upper', 'lower', 'push', 'pull', 'quads', 'glutes', 'arms', 'core', 'light'];
 /* The moves of a changed day. A different length keeps the day's own moves, most important first, so a shorter one is just as hard. */
@@ -302,7 +321,7 @@ function movesFor(S, custom, before, area, minutes) {
   return makeDay(S, area, minutes, used, { skip: custom.skip, reached: custom.reached }, undefined, start.slice(0, T.mostMoves(minutes)).map((x) => minutes < before.minutes ? { ...x, sets: Math.min(3, x.sets) } : x));
 }
 function fitDay(S, custom, on, area, minutes) {
-  const was = Object.fromEntries(on.map((d) => [d, custom.days && custom.days[d] ? custom.days[d].was : areaOn(custom, d)]));
+  const was = Object.fromEntries(on.map((d) => [d, baseArea(custom, d)]));
   const week = Object.fromEntries(custom.program.on.map((d, i) => [d, custom.program.workouts[i]])), before = workoutOn(custom, on[0]);
   let { workouts } = custom;
   if (area === 'rest') on.forEach((d) => { delete week[d]; });
@@ -318,7 +337,7 @@ function fitDay(S, custom, on, area, minutes) {
   }
   const days = Object.keys(week).map(Number).sort((a, b) => a - b), names = days.map((d) => week[d]);
   return { ...custom, workouts: workouts.filter((w) => names.includes(w.name)), program: { ...custom.program, days: days.length, on: days, workouts: names },
-    days: { ...custom.days, ...Object.fromEntries(on.map((d) => [d, { was: was[d], area, minutes }])) } };
+    days: { ...custom.days, ...Object.fromEntries(on.map((d) => [slotOf(custom, d), { was: was[d], area, minutes }])) } };
 }
 /* The plan with some weekdays changed for good. */
 export const changeDays = (answers, on, area, minutes) => withTotals(fitDay(withWishes(answers), answers.custom, on, area, minutes));
@@ -334,7 +353,7 @@ export function clearOld(S, today) {
 /* The plan with one workout edited by hand. Moves taken out stay out, and moves put in are kept when the plan is made again. */
 export function editPlan(S, was, name, moves) {
   const { custom } = S, before = custom.workouts.find((w) => w.name === was), gone = before.moves.filter((n) => !moves.includes(n)), added = moves.filter((n) => !before.moves.includes(n));
-  const sets = moves.map((n) => before.sets[before.moves.indexOf(n)] || 3);
+  const sets = moves.map((n, i) => before.sets[before.moves.indexOf(n)] || (moves.length === before.moves.length && before.sets[i]) || 3);
   const minutes = Math.max(5, Math.round(T.totalMinutes(S, moves.map((name, i) => ({ name, sets: sets[i] }))) / 5) * 5);
   return withTotals({ ...custom, workouts: custom.workouts.map((w) => w === before ? { ...w, name, short: name === was ? w.short : name, moves, sets, minutes: gone.length || added.length ? minutes : w.minutes } : w),
     program: { ...custom.program, workouts: custom.program.workouts.map((x) => x === was ? name : x) },

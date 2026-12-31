@@ -194,7 +194,7 @@
                 </span>
               </div>
               <each of="homeRows" as="m">
-                <button type="button" @click="m.open" class="row-button" >
+                <div class="swap-row"><button type="button" @click="m.open" class="row-button" >
                   <span class="row-lead">
                     <span :style="width:60px;height:60px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
                       <svg aria-hidden="true" width="56" height="56" viewBox="56 -22 264 264" style="display:block">
@@ -209,13 +209,8 @@
                       <span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span>
                       <span style="display:block;font-size:14px;color:var(--ink2);margin-top:2px">{{ m.d }}</span>
                     </span>
-                    <span class="chevron">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                        <path d="M9 5l7 7-7 7"></path>
-                      </svg>
-                    </span>
                   </span>
-                </button>
+                </button><button type="button" @click="m.swap" class="row-swap" :aria-label="Swap {{ m.n }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg></button></div>
               </each>
             </div>
           </div>
@@ -309,7 +304,7 @@
                 </span></div>
               </show>
             </div></div>
-            <show when="pdEdit"><button type="button" @click="pdEditGo" class="button-soft">{{ pdEditT }}</button></show>
+            <show when="pdEdit"><div class="two-buttons"><button type="button" @click="pdEditGo" class="button-soft">{{ pdEditT }}</button><button type="button" @click="trade" class="button-soft">Switch days</button></div></show>
           </section>
         </show>
         <show when="hasProg">
@@ -685,10 +680,9 @@
             </div>
           </div>
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:-8px">
-            <show when="swapB"><button type="button" @click="swapGo" class="button-soft" style="width:auto;padding:0 20px">Swap</button></show>
+            <button type="button" @click="swapGo" class="button-soft" style="width:auto;padding:0 20px">Swap</button>
             <show when="easyT"><span style="font-size:15px;font-weight:600">{{ easyT }}</span></show>
             <show when="easyBack"><button type="button" @click="easyUndo" class="text-button">{{ easyBack }}</button></show>
-            <show when="isOut"><span style="font-size:15px;font-weight:600">{{ outT }}</span><button type="button" @click="outBack" class="text-button">Bring it back</button></show>
           </div>
           <show when="sore">
             <section style="background:var(--pink);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex:none">
@@ -810,13 +804,13 @@
           </div>
         </section>
         <div style="padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px">
-          <show when="dayEdit"><button type="button" @click="dayEditGo" class="button-soft">Change workout or time</button></show>
+          <show when="dayEdit"><div class="two-buttons"><button type="button" @click="dayEditGo" class="button-soft">Change workout or time</button><button type="button" @click="trade" class="button-soft">Switch days</button></div></show>
           <section class="section">
             <div class="section-head"><div><h2 class="h2">Moves</h2></div></div>
             <div class="list">
               <div class="settle">
                 <each of="w.rows" as="m">
-                  <button type="button" @click="m.open" class="row-button" >
+                  <div class="swap-row"><button type="button" @click="m.open" class="row-button" >
                     <span class="row-lead">
                       <span :style="width:60px;height:60px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden">
                         <svg aria-hidden="true" width="56" height="56" viewBox="56 -22 264 264" style="display:block">
@@ -832,13 +826,8 @@
                         <span class="sub">{{ m.mus }}</span>
                         <span style="display:block;font-size:14px;color:var(--ink2);margin-top:5px">{{ m.d }}</span>
                       </span>
-                      <span class="chevron">
-                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic">
-                          <path d="M9 5l7 7-7 7"></path>
-                        </svg>
-                      </span>
                     </span>
-                  </button>
+                  </button><button type="button" @click="m.swap" class="row-swap" :aria-label="Swap {{ m.n }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg></button></div>
                 </each>
               </div>
             </div>
@@ -890,7 +879,7 @@
                 <svg role="img" aria-label="Looping demo of the move" width="300" height="210" viewBox="0 -44 390 272" style="display:block"><each of="cur.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg>
           <span :style="color:{{ cur.ink }}">How to</span>
         </button>
-        <div class="run-name"><h1>{{ cur.n }}</h1><show when="swapB"><button type="button" @click="swapGo" class="text-button">Swap</button></show></div>
+        <div class="run-name"><h1>{{ cur.n }}</h1><button type="button" @click="swapGo" class="text-button">Swap</button></div>
         <show when="hasLast"><p class="run-last">Last time: {{ lastT }}</p></show>
         <show when="sore"><div style="margin-top:12px;background:var(--pink);color:var(--pink-ink);border-radius:14px;padding:10px 14px;font-weight:600">{{ soreT }}</div></show>
         <div class="run-sets">
@@ -926,11 +915,11 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="sheet-title">{{ runN }}</h1><span class="sub">{{ pos }}</span></div><button type="button" @click="listX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
           <div class="run-list"><each of="runRows" as="m">
             <show when="m.head"><h2 class="run-part">{{ m.head }}</h2></show>
-            <button type="button" @click="m.open" class="run-row" :style="background:{{ m.edge }}" :aria-label="{{ m.n }}, {{ m.d }}">
+            <div class="swap-row"><button type="button" @click="m.open" class="run-row" :style="background:{{ m.edge }}" :aria-label="{{ m.n }}, {{ m.d }}">
               <span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="50" height="50" viewBox="56 -22 264 264" style="display:block"><each of="m.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span>
               <span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.d }}</span></span>
               <show when="m.done"><span class="run-done"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M5 13l4 4L19 7"></path></svg></span></show>
-            </button>
+            </button><button type="button" @click="m.swap" class="row-swap" :aria-label="Swap {{ m.n }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg></button></div>
           </each></div>
           <button type="button" @click="finish" class="button-soft">Finish workout</button>
         </div>
@@ -1042,12 +1031,13 @@
                       </svg>
                     </span>
                   </span>
-                  <span class="row-text">
+                  <span class="row-text edit-row">
                     <span class="row-middle">
                       <span style="display:block;font-size:17px;font-weight:600;line-height:1.25;">{{ r.n }}</span>
                       <span class="sub">{{ r.d }}</span>
                     </span>
                     <button type="button" @click="r.rest" style="display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:0;border-radius:14px;background:var(--butter);color:var(--butter-ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none" :aria-label="Rest after {{ r.n }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M12 3.500a8.5 8.5 0 1 0 .1 0M12 8v4.300l3 1.9"></path></svg>{{ r.rs }}</button>
+                    <button type="button" @click="r.swap" class="row-tool" :aria-label="Swap {{ r.n }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"></path></svg></button>
                     <button type="button" @click="r.cut" style="width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:22px;line-height:1;font-family:inherit;cursor:pointer;padding:0;flex:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink2)" :aria-label="Remove {{ r.n }}">
                       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic">
                         <path d="M6 6l12 12M18 6L6 18"></path>
@@ -1504,6 +1494,7 @@
                   <show when="d.rest"><button type="button" @click="d.open" class="plan-day" :style="background:transparent;color:var(--ink2);box-shadow:{{ d.ring }}" :aria-label="{{ d.l }}"><b>{{ d.n }}</b></button></show>
                 </each>
               </div>
+              <button type="button" @click="trade" class="button-soft">Switch days</button>
             </section>
             <section class="section">
               <div class="section-head"><div><h2 class="h2">Workouts</h2></div></div>
@@ -1682,14 +1673,6 @@
             </div></show>
           </each>
         </div>
-        <show when="hasOut">
-          <section class="section">
-            <div class="section-head"><div><h2 class="h2">Moves you left out</h2></div></div>
-            <div class="list"><div class="settle"><each of="outs" as="x">
-              <div class="row"><span class="row-text-small"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600">{{ x.n }}</span><span class="sub">{{ x.why }}</span></span><button type="button" @click="x.back" class="text-button" :aria-label="Bring back {{ x.n }}">Bring back</button></span></div>
-            </each></div></div>
-          </section>
-        </show>
       </div>
     </show>
 
@@ -2114,24 +2097,35 @@
 
     <!-- swap a move -->
     <show when="swOn">
-      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;z-index:2">
         <button type="button" @click="swX" aria-label="Close" class="dim"></button>
-        <div role="dialog" aria-label="Swap this move" style="position:relative;background:var(--paper);border-radius:28px 28px 0 0;padding:20px 20px max(26px, calc(12px + env(safe-area-inset-bottom)));display:flex;flex-direction:column;gap:14px;max-height:calc(100% - 50px);box-sizing:border-box">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15">{{ swT }}</h1>
-            <button type="button" @click="swX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-          </div>
-          <show when="swSome"><div class="list" style="flex:0 1 auto;overflow-y:auto">
-            <div class="settle">
-              <each of="swRows" as="m">
-                <button type="button" @click="m.pick" class="row-button">
-                  <span class="row-lead"><span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="50" height="50" viewBox="56 -22 264 264" style="display:block"><each of="m.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span></span>
-                  <span class="row-text"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.s }}</span></span></span>
+        <div role="dialog" aria-label="Swap this move" class="sheet" style="height:calc(100% - 50px)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="sheet-title">{{ swT }}</h1><button type="button" @click="swX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+          <div class="find"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ic"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><input id="swap-find" type="search" autocomplete="off" aria-label="Search every move" placeholder="Move or muscle" :value="{{ swS }}" @input="swType"></div>
+          <div class="run-list">
+            <each of="swGroups" as="g">
+              <show when="g.t"><h2 class="run-part">{{ g.t }}</h2></show>
+              <each of="g.rows" as="m">
+                <button type="button" @click="m.pick" class="run-row" :style="background:none;opacity:{{ m.o }}">
+                  <span :style="width:54px;height:54px;flex:none;border-radius:14px;background:{{ m.bg }};display:flex;align-items:center;justify-content:center;overflow:hidden"><svg aria-hidden="true" width="50" height="50" viewBox="56 -22 264 264" style="display:block"><each of="m.fig" as="q"><polyline :points="{{ q.p }}" fill="none" :stroke="{{ q.c }}" :stroke-width="{{ q.w }}" :stroke-opacity="{{ q.o }}" stroke-linecap="round" stroke-linejoin="round"></polyline></each></svg></span>
+                  <span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ m.n }}</span><span class="sub">{{ m.s }}</span></span>
                 </button>
               </each>
-            </div>
-          </div></show>
-          <show when="swNone"><p style="margin:0">Nothing else fits your equipment.</p></show>
+            </each>
+            <show when="swNone"><p style="margin:8px">Nothing found.</p></show>
+          </div>
+        </div>
+      </div>
+    </show>
+
+    <!-- workouts of the custom plan trading days -->
+    <show when="trOn">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end">
+        <button type="button" @click="trX" aria-label="Close" class="dim"></button>
+        <div role="dialog" aria-label="Switch days" class="sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><h1 class="sheet-title">Switch days</h1><span class="sub" aria-live="polite">{{ trHint }}</span></div><button type="button" @click="trX" class="round-button" aria-label="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+          <div class="trade"><each of="trRows" as="d"><button type="button" @click="d.pick" :style="background:{{ d.b }};color:{{ d.c }};box-shadow:{{ d.ring }}" :aria-pressed="{{ d.on }}"><span>{{ d.t }}</span><b>{{ d.n }}</b><i>{{ d.s }}</i></button></each></div>
+          <button type="button" @click="trX" class="button-main">Done</button>
         </div>
       </div>
     </show>

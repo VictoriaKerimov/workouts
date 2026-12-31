@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_AREAS, areaOn, betterDays, changeDays, clearOld, dayFor, editPlan, grow, isStale, makePlan, usualDays, FOCUS, TYPES } from '../js/custom.js';
+import { DAY_AREAS, areaOn, betterDays, changeDays, clearOld, dayFor, editPlan, grow, isStale, makePlan, tradeDays, usualDays, FOCUS, TYPES } from '../js/custom.js';
 import { fresh, tidy } from '../js/store.js';
 import { MUSCLES } from '../js/muscles.js';
 import * as T from '../js/training.js';
@@ -209,4 +209,23 @@ test('a day can become any kind of workout at any length', () => {
     assert.ok(w.moves.length && w.minutes <= n, `${area} ${n}: ${w.minutes}`);
     if (n === 30 || n === 60) assert.equal(w.minutes, n, `${area} ${n}`);
   }));
+});
+test('two days of the plan can trade places, and stay that way', () => {
+  const S = person({ days: 4 }), kinds = (c) => [0, 1, 2, 3, 4, 5, 6].map((d) => { const i = c.program.on.indexOf(d); return i < 0 ? 'Rest' : c.program.workouts[i]; }), was = kinds(S.custom);
+  const put = (list, a, b) => list.map((x, d) => d === a ? list[b] : d === b ? list[a] : x);
+  for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) assert.deepEqual(kinds(tradeDays(S.custom, a, b)), put(was, a, b));
+  S.custom = tradeDays(S.custom, 0, 3); S.custom = tradeDays(S.custom, 3, 2);
+  const now = put(put(was, 0, 3), 3, 2);
+  assert.deepEqual(kinds(S.custom), now); assert.equal(S.custom.program.days, 4); assert.equal(isStale(S), false);
+  /* Made again from other answers that keep the same kinds of days. */
+  S.intensity = S.intensity === 3 ? 4 : 3; S.custom = makePlan(S);
+  assert.deepEqual(kinds(S.custom), now);
+  /* A day changed by hand moves along, and is still that way after. */
+  S.custom = changeDays(S, [0], 'core', 30); S.custom = tradeDays(S.custom, 0, 6);
+  assert.deepEqual([areaOn(S.custom, 6), areaOn(S.custom, 0)], ['core', 'rest']);
+  S.length = 60; S.custom = makePlan(S);
+  assert.deepEqual([areaOn(S.custom, 6), areaOn(S.custom, 0)], ['core', 'rest']);
+  /* Another number of days is a new week. */
+  S.days = 3; S.custom = makePlan(S);
+  assert.equal(S.custom.from, undefined);
 });
