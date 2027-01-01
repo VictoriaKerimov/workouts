@@ -311,6 +311,18 @@ function reorder(custom, order) {
   const { on, workouts } = custom.program, now = WEEK.filter((d) => on.includes(order[d]));
   return { ...custom, from: Object.fromEntries(WEEK.map((d) => [d, slotOf(custom, order[d])])), program: { ...custom.program, on: now, workouts: now.map((d) => workouts[on.indexOf(order[d])]) } };
 }
+/* On January 1, 2027 an update dropped repeated workouts from the weeks in saved data, so a plan could have more days than workouts.
+   The answers still say what each day was. A program someone made goes round its workouts again. */
+export function mendWeeks(S) {
+  const broken = (p) => !!p.on && p.on.length !== p.workouts.length || p.workouts.some((n) => !n);
+  const myPrograms = S.myPrograms.map((p) => { const names = p.workouts.filter(Boolean); return broken(p) && names.length ? { ...p, workouts: p.on.map((_, i) => p.workouts.length === p.on.length && p.workouts[i] || names[i % names.length]) } : p; });
+  if (!S.custom || !broken(S.custom.program)) return { myPrograms };
+  const { custom } = S, { on, workouts } = custom.program, names = workouts.filter(Boolean), made = makePlan({ ...S, custom: { ...custom, from: undefined } }), plan = custom.from ? reorder(made, custom.from) : made;
+  const same = (w) => w && custom.workouts.filter((x) => x.area === w.area)[plan.workouts.filter((x) => x.area === w.area).indexOf(w)], was = on.map((d) => (same(workoutOn(plan, d)) || {}).name);
+  const again = custom.workouts.find((w) => w.light) || custom.workouts[0], fits = was.every(Boolean) && [...new Set(was)].join('\n') === names.join('\n');
+  const week = workouts.length === on.length ? workouts.map((n, i) => n || was[i] || again.name) : fits ? was : on.map((_, i) => names[i] || again.name);
+  return { myPrograms, custom: { ...custom, program: { ...custom.program, workouts: week } } };
+}
 /* Two weekdays trade places for good. */
 export const tradeDays = (custom, a, b) => reorder(custom, Object.fromEntries(WEEK.map((d) => [d, d === a ? b : d === b ? a : d])));
 /* What a day can be changed to: a rest day, any area, or an easy day. */

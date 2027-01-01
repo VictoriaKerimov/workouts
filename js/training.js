@@ -23,10 +23,18 @@ export const moveNamed = (name) => BY_NAME[name];
 export const allMoves = (S) => S.myMoves.filter((m) => !m.gone).concat(MOVES);
 export const knowMoves = (S) => S.myMoves.forEach((m) => { if (!BY_NAME[m.name] || BY_NAME[m.name].own) BY_NAME[m.name] = m; });
 export const ownMove = ({ name, muscles, gear, timed }) => ({ name, own: true, skill: 2, type: 'Strength', level: 'Medium', gear: [gear], dose: timed ? '30 seconds' : '10 reps', steps: [], tips: [], easier: '', main: muscles, also: [], stretches: [], care: [] });
-export const allWorkouts = (S) => S.myWorkouts.concat(S.custom ? S.custom.workouts : [], WORKOUTS);
+/* Workouts someone made or has in their plan leave out moves that are gone, and aren't there with no moves left. */
+const whole = (w) => { if (w.moves.every((n) => BY_NAME[n])) return w; const on = w.moves.map((n) => !!BY_NAME[n]); return { ...w, moves: w.moves.filter((_, i) => on[i]), ...(w.sets ? { sets: w.sets.filter((_, i) => on[i]) } : {}) }; };
+export const allWorkouts = (S) => S.myWorkouts.concat(S.custom ? S.custom.workouts : []).map(whole).filter((w) => w.moves.length).concat(WORKOUTS);
 /* A workout made only for a split program is `part` of it, so it is left out of lists. */
 export const listedWorkouts = (S) => allWorkouts(S).filter((w) => !w.part);
-export const allPrograms = (S) => (S.custom ? [S.custom.program] : []).concat(S.myPrograms, PROGRAMS);
+/* A day whose workout is gone is a rest day, so one missing workout never stops the whole library. */
+function withoutGaps(S, program) {
+  if (!program.on) return { ...program, on: [] };
+  const there = program.on.map((_, i) => !!workoutNamed(S, program.workouts[i])), keep = (list) => list.filter((_, i) => there[i]);
+  return there.every(Boolean) ? program : { ...program, days: keep(program.on).length, on: keep(program.on), workouts: keep(program.workouts) };
+}
+export const allPrograms = (S) => (S.custom ? [S.custom.program] : []).concat(S.myPrograms).map((p) => withoutGaps(S, p)).filter((p) => p.on.length).concat(PROGRAMS);
 export const workoutNamed = (S, name) => allWorkouts(S).find((w) => w.name === name);
 export const programNamed = (S, name) => allPrograms(S).concat(OLD_PROGRAMS).find((p) => p.name === name);
 

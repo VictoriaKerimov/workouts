@@ -14,11 +14,11 @@ export const fresh = () => ({
   minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], myMoves: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-/* Puts today's move names everywhere in the saved data. Where both names were in use, today's name keeps its own settings. */
+/* Puts today's move names everywhere in the saved data. Where both names were in use, today's name keeps its own settings. Lists that repeat something else, like the workouts of a week, stay as they are. */
 function renameMoves(x) {
   const now = (n) => Object.hasOwn(NEW_MOVE_NAMES, n) ? NEW_MOVE_NAMES[n] : n;
   if (typeof x === 'string') return now(x);
-  if (Array.isArray(x)) { const list = x.map(renameMoves); return list.every((n) => typeof n === 'string') ? [...new Set(list)] : list; }
+  if (Array.isArray(x)) { const list = x.map(renameMoves); return list.some((n, i) => typeof n === 'string' && n !== x[i]) ? [...new Set(list)] : list; }
   if (!isObject(x)) return x;
   const next = {};
   Object.entries(x).forEach(([key, value]) => {

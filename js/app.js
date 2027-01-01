@@ -1,6 +1,6 @@
 // Runs the app: keeps the saved data (S) and what is open now (U), does what taps ask for, and draws the screen again.
 import { connection, planAhead } from './connect.js';
-import { areaOn, changeDays, clearOld, editPlan, grow, isStale, makePlan, tradeDays, usualDays } from './custom.js';
+import { areaOn, changeDays, clearOld, editPlan, grow, isStale, makePlan, tradeDays, usualDays, mendWeeks } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { readWishes } from './wishes.js';
 import { FULL_DAYS, dayKey, longDate, mondayOf, shortDate, weekday } from './dates.js';
@@ -309,6 +309,7 @@ const act = {
     const { moves, sets, was } = U.draft, name = freeName(U.draft.name.trim() || was, T.allWorkouts(S).map((w) => w.name), was), rename = (x) => x === was ? name : x;
     moves.filter((n) => S.out[n]).forEach((n) => Object.assign(S, bringBack(S, n)));
     S.custom = editPlan(S, was, name, moves, sets, act.draftAims());
+    S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: p.workouts.map(rename) }));
     S.changed = swapKeys(S.changed, rename);
     S.liked = S.liked.map(rename);
     keep();
@@ -353,6 +354,7 @@ const act = {
       S.changed = swapKeys(S.changed, drop);
       S.liked = S.liked.filter((x) => x !== w.name);
       S.myPrograms = S.myPrograms.map((p) => withDays(p, swapKeys(Object.fromEntries(p.on.map((d, i) => [d, p.workouts[i]])), drop))).filter(Boolean);
+      U.plan = { ...U.plan, on: swapKeys(U.plan.on, drop) };
       if (S.program && !T.programNamed(S, S.program.name)) S.program = null;
       keep();
       act.go('lib', { tab: 'Workouts' });
@@ -654,7 +656,7 @@ const act = {
       const data = readBackup(await input.files[0].text());
       if (!data) { toast('That isn’t a Yum! Workouts backup'); return; }
       const n = data.sessions.length;
-      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; T.knowMoves(S); Object.assign(S, upgrade(S)); U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
+      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; T.knowMoves(S); Object.assign(S, mendWeeks(S)); Object.assign(S, upgrade(S)); U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
     };
     input.click();
   },
@@ -725,13 +727,14 @@ document.addEventListener('visibilitychange', () => { Sound.shown(!document.hidd
 window.addEventListener('online', tracker.sync);
 setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
-window.addEventListener('storage', () => { S = load(); T.knowMoves(S); if (!S.run && U.screen === 'play') act.go('home'); render(); });
+window.addEventListener('storage', () => { S = load(); T.knowMoves(S); Object.assign(S, mendWeeks(S)); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 
 /* ---------- Start ---------- */
+Object.assign(S, mendWeeks(S));
 if (S.custom && !S.custom.clean) { Object.assign(S, clearOld(S, dayKey())); save(S); }
 const newRules = S.ready && S.rules < 2;
 if (S.rules < 2) { Object.assign(S, upgrade(S)); save(S); }

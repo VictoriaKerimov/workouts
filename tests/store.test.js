@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { backupText, fresh, readBackup, tidy } from '../js/store.js';
-import { editPlan, makePlan } from '../js/custom.js';
+import { editPlan, makePlan, mendWeeks, tradeDays } from '../js/custom.js';
 import * as T from '../js/training.js';
 
 test('a move that became another one is renamed everywhere in the saved data', () => {
@@ -48,4 +48,33 @@ test('single sets can have their own reps and rest', () => {
   const own = { ...S, dumbbells: [[8, 2], [10, 2]] }, did = [{ reps: 12, weight: 8 }, { reps: 8, weight: 8 }];
   assert.equal(T.nextWeight(own, 'Dumbbell curl', did, 'Too easy', aims[n]), 10);
   assert.equal(T.nextWeight(own, 'Dumbbell curl', did, 'Just right', aims[n]), 8);
+});
+
+test('a week that repeats a workout keeps every day when moves are renamed', () => {
+  const S = { ...fresh(), days: 5, length: 60, light: 2, out: { 'Bench dip': { why: '', to: 'Push-up' } } }; S.custom = makePlan(S);
+  assert.deepEqual(tidy(S).custom.program, S.custom.program);
+});
+
+test('a week that lost its repeated workouts gets them back on the same days', () => {
+  for (const days of [3, 4, 5, 6]) for (const light of [0, 1, 2, 3]) for (const trade of [false, true]) {
+    const S = { ...fresh(), days, length: 60, light: Math.min(light, days - 1) }; S.custom = makePlan(S);
+    S.custom.workouts[0].name = S.custom.program.workouts[0] = 'My day';
+    S.custom.program.workouts = S.custom.program.on.map((d) => S.custom.program.workouts[S.custom.program.on.indexOf(d)]);
+    const first = S.custom.workouts[0]; S.custom.program.workouts = S.custom.program.workouts.map((n) => S.custom.workouts.some((w) => w.name === n) ? n : first.name);
+    if (trade) S.custom = tradeDays(S.custom, 1, 6);
+    const good = S.custom.program.workouts, hurt = { ...S, custom: { ...S.custom, program: { ...S.custom.program, workouts: [...new Set(good)] } } };
+    assert.deepEqual({ ...hurt, ...mendWeeks(hurt) }.custom.program.workouts, good, `${days} ${light} ${trade}`);
+  }
+  const mine = { name: 'P', weeks: 4, on: [0, 2, 4], days: 3, workouts: ['Mine'], gear: ['No gear'], level: 'Easy' };
+  assert.deepEqual(mendWeeks({ ...fresh(), myPrograms: [mine] }).myPrograms[0].workouts, ['Mine', 'Mine', 'Mine']);
+});
+
+test('a missing workout or move never stops the list of programs', () => {
+  const S = { ...fresh(), days: 4, length: 60, light: 2 }; S.custom = makePlan(S); S.custom.program.workouts[1] = 'Gone';
+  const mine = (name, moves) => ({ name, type: 'My workout', minutes: 20, moves, sets: moves.map(() => 3), gear: ['No gear'], level: 'Easy', about: '' });
+  S.myWorkouts = [mine('A', ['Plank', 'Gone']), mine('B', ['Gone'])];
+  S.myPrograms = [{ name: 'P', weeks: 4, on: [0, 2, 4], days: 3, workouts: ['A', 'B', 'Gone'], gear: ['No gear'], level: 'Easy', about: '' }, { name: 'Q', weeks: 4, on: [0], days: 1, workouts: ['Gone'], gear: ['No gear'], level: 'Easy', about: '' }];
+  const list = T.allPrograms(S);
+  list.forEach((p) => T.matches(S, p, T.NO_FILTERS, ''));
+  assert.deepEqual([list[0].days, list[1].on, list[1].workouts, T.workoutNamed(S, 'A').moves, list.some((p) => p.name === 'Q')], [3, [0], ['A'], ['Plank'], false]);
 });
