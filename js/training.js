@@ -133,10 +133,10 @@ export function dose(name) {
 }
 /* The usual reps or seconds of a move: what someone picked in the workout editor, else its own. */
 export const countOf = (S, name) => S.reps[name] || dose(name).count;
-export function setMinutes(S, name) {
-  const { unit } = dose(name), count = countOf(S, name);
+export function setMinutes(S, name, { reps, rest } = {}) {
+  const { unit } = dose(name), count = reps || countOf(S, name);
   const work = (unit.startsWith('seconds') ? count : count * ((S.harder[name] || {}).slow ? 6 : 4)) * (unit.endsWith('each side') ? 2 : 1);
-  return (work + restFor(S, name)) / 60;
+  return (work + (rest || restFor(S, name))) / 60;
 }
 export const isTimed = (name) => dose(name).unit.startsWith('seconds');
 /* What the timer of a timed set goes through: getting ready, then the work, once for each side. */
@@ -148,10 +148,13 @@ export function timerSteps(name, seconds) {
 export const dingDue = (left, rung) => { const due = [5, 2, 1, 0].filter((n) => left <= n && n < rung); return due.length ? due[due.length - 1] : null; };
 /* Getting to the next move, picking the weight and finding your place takes time as well. */
 export const settingUp = (name) => ['Strength', 'Calisthenics'].includes(BY_NAME[name].type) ? 1 : 0.5;
-export const totalMinutes = (S, items) => items.reduce((sum, x) => sum + setMinutes(S, x.name) * x.sets + settingUp(x.name), 0);
+export const totalMinutes = (S, items) => items.reduce((sum, x) => sum + Array.from({ length: x.sets }, (_, k) => setMinutes(S, x.name, (x.aims || [])[k])).reduce((a, b) => a + b, 0) + settingUp(x.name), 0);
+/* What someone picked for single sets of a move: `aims` of a workout has [{ reps, rest }] for a move, and either can be left out. */
+export const aimsOf = (workout, name) => ((workout && workout.aims) || {})[name] || [];
+export const withAims = (workout, items) => items.map((x) => { const aims = aimsOf(workout, x.name); return aims.length ? { ...x, aims } : x; });
 /* The length someone gets who never chose one. `level` is a setup answer from older versions. */
 export const lengthOf = (S) => S.length || ({ 'Just starting': 20, 'Now and then': 30, 'Every week': 45, 'Most days': 60 })[S.level] || 30;
-export const guessMinutes = (S, names, sets = []) => Math.max(5, Math.round(totalMinutes(S, names.map((name, i) => ({ name, sets: sets[i] || 3 }))) / 5) * 5);
+export const guessMinutes = (S, names, sets = [], aims = {}) => Math.max(5, Math.round(totalMinutes(S, withAims({ aims }, names.map((name, i) => ({ name, sets: sets[i] || 3 })))) / 5) * 5);
 
 /* ---------- Today's workout ---------- */
 const FULL_BODY = {
@@ -165,7 +168,7 @@ const setsFor = (minutes) => minutes <= 25 ? 2 : minutes <= 60 ? 3 : minutes <= 
 export function workoutItems(answers, workout, names = fitMoves(answers, movesNow(answers, workout))) {
   const S = timed(answers, workout.minutes);
   const list = names.length ? names : ['Dead bug', 'Glute bridge'], once = list.reduce((sum, n) => sum + setMinutes(S, n), 0), setting = list.reduce((sum, n) => sum + settingUp(n), 0);
-  if (workout.sets) return list.map((name, i) => ({ name, sets: (list.length === workout.moves.length ? workout.sets[i] : workout.sets[workout.moves.indexOf(name)]) || 3 }));
+  if (workout.sets) return withAims(workout, list.map((name, i) => ({ name, sets: (list.length === workout.moves.length ? workout.sets[i] : workout.sets[workout.moves.indexOf(name)]) || 3 })));
   return list.map((name) => ({ name, sets: workout.mine ? 3 : Math.max(1, Math.min(workout.minutes >= 90 ? 5 : 4, Math.round((workout.minutes - setting) / once))) }));
 }
 /* The moves for a day in the time there is: the planned workout as it is when it gets its own time. Otherwise its moves first, then full-body moves while there is time left. */
@@ -245,6 +248,7 @@ const FIRST_WEIGHT = {
   'Goblet squat': 20, 'Dumbbell curl': 12, 'Hammer curl': 12, 'Shoulder press': 10, 'Squat to press': 10, 'Bent-over row': 15, 'One-arm row': 20, 'Romanian deadlift': 20, 'Dumbbell bench press': 15, 'Dumbbell floor press': 15, 'Incline dumbbell press': 15,
   'Lateral raise': 5, 'Reverse fly': 5, 'Overhead triceps extension': 10, 'Dumbbell split squat': 10, 'Single-leg Romanian deadlift': 10,
   'Kettlebell deadlift': 30, 'Kettlebell swing': 20, 'Leg press': 90, 'Lat pulldown': 50, 'Cable row': 50, 'Machine chest press': 40, 'Machine shoulder press': 30, 'Machine calf raise': 50, 'Hip abduction machine': 50, 'Leg curl': 40, 'Leg extension': 40, 'Triceps pushdown': 30, 'Pec fly machine': 40, 'Assisted pull-up': 60,
+  'Sumo squat': 25, 'Seated calf raise': 15, 'Farmer’s carry': 25, 'Dumbbell pullover': 15, 'Shrug': 20, 'Upright row': 8, 'Renegade row': 10, 'Front raise': 5, 'Triceps kickback': 5, 'Hip adduction machine': 50, 'Back extension': 10, 'Straight-arm pulldown': 30, 'Cable crunch': 40,
 };
 const firstWeight = (S, name) => (FIRST_WEIGHT[name] || 0) * [0.6, 0.8, 1, 1.25, 1.5][S.intensity - 1];
 const BANDS = ['Extra light', 'Light', 'Medium', 'Heavy', 'Extra heavy'];
@@ -263,7 +267,7 @@ function barbellWeights(S) {
   S.plates.forEach((p) => { totals = totals.concat(totals.map((t) => t + 2 * p)); });
   return [...new Set(totals)].sort((a, b) => a - b).map((t) => S.bar + t);
 }
-const ONE_DUMBBELL = ['Goblet squat', 'One-arm row', 'Overhead triceps extension'];
+const ONE_DUMBBELL = ['Goblet squat', 'One-arm row', 'Overhead triceps extension', 'Sumo squat', 'Dumbbell pullover'];
 /* Every weight there is for a move, lightest first. Bands are words, everything else is in pounds. */
 export function weightsFor(S, name) {
   const kind = BY_NAME[name].gear[0];
@@ -306,6 +310,12 @@ export function nextTime(S, name, sets, feel) {
   const change = { 'Too easy': 2, 'Just right': 1, 'Too hard': -1 }[feel] * step, reps = Math.max(step, least + change);
   if (heavier !== undefined && (feel === 'Too easy' ? least >= count : reps > count + 4 * step)) return { reps: count, weight: heavier };
   return { reps: Math.min(reps, Math.max(Math.ceil(count * 1.5 / step) * step, least)), weight };
+}
+
+/* The same for reps someone picked themselves: those stay, so only the weight goes up. */
+export function nextWeight(S, name, sets, feel, aims) {
+  const { weight } = sets[sets.length - 1], heavier = heavierThan(S, name, weight);
+  return feel === 'Too easy' && heavier !== undefined && sets.every((x, k) => x.reps >= (aims[k] || {}).reps) ? heavier : weight;
 }
 
 /* ---------- Programs and the plan ---------- */

@@ -78,11 +78,13 @@ export function frame(m, f = 0.48, tint = moveColor(m)) {
   if (g('pulldown')) { P([[96, 214], [96, -32], [294, -32], [294, 214]], steel, 6); P([[195, -32], [195, j.w[1]]], steel, 4); P([[j.W[0] - 16, j.W[1] + 5], [j.W[0], j.w[1]], j.w, [j.w[0] + 16, j.w[1] + 5]], steel, 6); }
   if (g('press')) { P([[62, 112], [98, 190], [146, 198]], wood, 15); P([[104, 198], [104, 214]], steel, 8); P([[172, 192], [316, 116]], steel, 6); P([[300, 126], [300, 214]], steel, 8); }
   if (g('seat')) { P([[119, 72], [127, 160]], wood, 14); P([[128, 170], [184, 170]], wood, 14); P([[156, 176], [156, 214]], steel, 8); }
+  if (g('hippad')) { P([[196, 156], [196, 214]], steel, 8); P([[215, 128], [186, 157]], wood, 15); P([[104, 178], [104, 214]], steel, 8); P([[92, 184], [112, 204]], wood, 11); P([[104, 212], [196, 212]], steel, 7); }
   if (g('handle')) P([[j.w[0], j.w[1] - 26], [j.w[0], j.w[1] + 26]], steel, 8);
   if (g('footplate')) P([[245, 160], [245, 214]], steel, 9);
   if (g('cabletop')) { P([[300, 214], [300, -30], [226, -30], j.w], steel, 4); P([[300, 214], [300, -30]], steel, 8); P([[j.w[0] - 9, j.w[1]], [j.w[0] + 9, j.w[1]]], steel, 8); }
   if (g('rope')) { P([[318, 214], [318, -20]], steel, 8); P([[318, 26], j.w], steel, 4); }
   if (g('levers')) both.forEach(([w], i) => { const x = i ? 96 : 294; P([[x, 214], [x, w[1]], w], steel, 6); });
+  const onBack = go(j.s, Math.atan2(j.s[1] - j.h[1], j.s[0] - j.h[0]) * 180 / Math.PI - 92, 12);
   const plate = (q, r) => dot(q, steel, r * 2), hub = (q) => { dot(q, steel, 17); dot(q, 'var(--card)', 7); };
   if (g('barbell')) plate(j.w, 30);
   if (g('barsmall')) plate(j.w, 24);
@@ -112,16 +114,17 @@ export function frame(m, f = 0.48, tint = moveColor(m)) {
   if (g('press')) { const c = go(j.f, -28, 13); P([go(c, 62, 32), go(c, 62, -36)], steel, 11); }
   if (g('pad')) dot(go(j.f, lower(j.k, j.f) - 90, 13), steel, 17);
   if (g('padunder')) dot(go(j.f, lower(j.k, j.f) + 90, 14), steel, 17);
-  if (g('backbar')) plate(go(j.s, 178, 11), 25);
+  if (g('backbar')) plate(onBack, 25);
   if (front) {
     const b = Math.atan2(j.s[1] - j.h[1], j.s[0] - j.h[0]) * 180 / Math.PI, at = (o, along, side) => go(go(o, b, along), b + 90, side);
     P([at(j.s, -4, -13), at(j.s, -4, 13), at(j.h, 2, 8), at(j.h, 2, -8), at(j.s, -4, -13), at(j.h, 2, 0)], mid, 22); P([at(j.s, -8, 0), j.h], mid, 26);
   } else P([j.h, j.s], mid, 29);
   if (seat) legs();
   if (g('thighpad')) P([[172, 146], [218, 146]], steel, 13);
+  if (g('innerpads')) [j.k, j.K].forEach((k, i) => { const x = k[0] + (i ? 14 : -14); P([[x, k[1] - 10], [x, k[1] + 14]], steel, 9); });
   if (g('sidepads')) [j.k, j.K].forEach((k, i) => { const x = k[0] + (i ? -15 : 15); P([[x, k[1] - 10], [x, k[1] + 14]], steel, 11); });
   dot(j.c, near, 31);
-  if (g('backbar')) hub(go(j.s, 178, 11));
+  if (g('backbar')) hub(onBack);
   if (g('band')) P([j.t, j.w], acc, 5);
   if (g('bandfoot')) P([[j.f[0] + 6, j.f[1] + 7], j.w], acc, 5);
   if (g('bandfeet')) both.forEach(([w, foot]) => P([[foot[0], foot[1] + 7], w], acc, 5));

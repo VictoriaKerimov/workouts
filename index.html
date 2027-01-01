@@ -1015,8 +1015,10 @@
                   <span class="row-text"><span class="row-middle"><span style="display:block;font-size:17px;font-weight:600;line-height:1.25">{{ r.n }}</span><span class="sub">{{ r.d }}</span></span><span :style="color:var(--ink2);display:flex;transform:{{ r.r }};transition:transform .2s"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M9 5l7 7-7 7"></path></svg></span></span>
                 </button>
                 <show when="r.on"><div class="drop-open">
-                  <div><each of="r.picks" as="x"><label><span>{{ x.t }}</span><select :value="{{ x.v }}" @change="x.pick"><each of="x.list" as="y"><option :value="{{ y.v }}">{{ y.t }}</option></each></select></label></each></div>
-                  <div><button type="button" @click="r.swap" class="button-soft" :aria-label="Swap {{ r.n }}">Swap</button><button type="button" @click="r.add" class="button-soft" :aria-label="Add a move after {{ r.n }}">Add</button><button type="button" @click="r.cut" class="button-soft" :aria-label="Delete {{ r.n }}">Delete</button></div>
+                  <div class="set-head"><i></i><span>{{ r.h1 }}</span><span>Rest</span><i></i></div>
+                  <each of="r.rows" as="s"><div class="set-row"><b>{{ s.k }}</b><each of="s.picks" as="x"><select :aria-label="{{ x.t }}" :value="{{ x.v }}" @change="x.pick"><each of="x.list" as="y"><option :value="{{ y.v }}">{{ y.t }}</option></each></select></each><show when="r.many"><button type="button" @click="s.cut" class="set-cut" :aria-label="{{ s.cutL }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ic"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></show></div></each>
+                  <show when="r.more"><button type="button" @click="r.addSet" class="text-button">Add a set</button></show>
+                  <div><button type="button" @click="r.swap" class="button-soft" :aria-label="Swap {{ r.n }}">Swap</button><button type="button" @click="r.add" class="button-soft" :aria-label="Add a move after {{ r.n }}">Add below</button><button type="button" @click="r.cut" class="button-soft" :aria-label="Delete {{ r.n }}">Delete</button></div>
                 </div></show></div>
               </each>
               <button type="button" @click="pickMoves" class="row-button" >

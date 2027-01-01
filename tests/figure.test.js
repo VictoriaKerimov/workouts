@@ -28,3 +28,8 @@ test('arms and legs never stretch, and only shorten when they point toward you',
 test('moves run smoothly, with no joint jumping between two moments', () => {
   ALL.forEach((m) => { for (let i = 1; i <= 200; i++) { const a = body(m, (i - 1) / 200), b = body(m, i / 200); Object.keys(a).forEach((k) => assert.ok(far(a[k], b[k]) < 14, `${m.name}: ${k} jumps ${far(a[k], b[k]).toFixed(1)} at ${i / 200}`)); } });
 });
+test('no two moves are the same one with another name', () => {
+  const seen = {};
+  MOVES.forEach((m) => { const key = JSON.stringify([m.gear[0], m.main, DEMOS[m.name]]); assert.ok(!seen[key], `${m.name} and ${seen[key]}`); seen[key] = m.name; });
+  assert.equal(new Set(MOVES.map((m) => m.steps.join())).size, MOVES.length);
+});

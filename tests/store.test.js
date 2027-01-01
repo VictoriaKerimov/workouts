@@ -39,3 +39,13 @@ test('a move someone made works in a workout, and the app never picks it by itse
   S.myMoves = [{ ...own, gone: true }];
   assert.ok(!T.allMoves(S).some((m) => m.name === 'Wall slide') && T.moveNamed('Wall slide'));
 });
+
+test('single sets can have their own reps and rest', () => {
+  const S = { ...fresh(), length: 30, days: 3 }; S.custom = makePlan(S);
+  const w = S.custom.workouts[0], [n] = w.moves, aims = { [n]: [{ reps: 12 }, { reps: 8, rest: 240 }] }, sets = w.moves.map((_, i) => i ? w.sets[i] : 2), next = editPlan(S, w.name, w.name, w.moves, sets, aims).workouts[0];
+  assert.deepEqual(T.workoutItems(S, next)[0], { name: n, sets: 2, aims: aims[n] });
+  assert.ok(T.totalMinutes(S, [{ name: n, sets: 2, aims: aims[n] }]) > T.totalMinutes(S, [{ name: n, sets: 2 }]));
+  const own = { ...S, dumbbells: [[8, 2], [10, 2]] }, did = [{ reps: 12, weight: 8 }, { reps: 8, weight: 8 }];
+  assert.equal(T.nextWeight(own, 'Dumbbell curl', did, 'Too easy', aims[n]), 10);
+  assert.equal(T.nextWeight(own, 'Dumbbell curl', did, 'Just right', aims[n]), 8);
+});

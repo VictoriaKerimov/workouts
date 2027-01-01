@@ -63,11 +63,15 @@ const still = {};
 const picture = (move) => (still[move.name] ||= frame(move));
 const muscleText = (tags) => tags.map((x, i) => i ? x.t.toLowerCase() : x.t).join(', ');
 /* "3 sets, 10 reps", with the reps someone went up to when 10 were too easy. */
-const setsText = (S, name, sets) => `${plural(sets, 'set')}, ${T.repsNow(S, name)} ${T.dose(name).unit}${(S.harder[name] || {}).slow ? ', slow' : ''}`;
+/* "8", or "8 to 12" when sets differ. */
+const span = (list, text = String) => { const low = Math.min(...list), high = Math.max(...list); return low === high ? text(low) : `${text(low)} to ${text(high)}`; };
+const repsOf = (S, name, sets, aims = []) => Array.from({ length: sets }, (_, k) => (aims[k] || {}).reps || T.repsNow(S, name));
+const restsOf = (S, name, sets, aims = []) => Array.from({ length: sets }, (_, k) => (aims[k] || {}).rest || T.restFor(S, name));
+const setsText = (S, name, sets, aims) => `${plural(sets, 'set')}, ${span(repsOf(S, name, sets, aims))} ${T.dose(name).unit}${(S.harder[name] || {}).slow ? ', slow' : ''}`;
 /* `among` is every move of the workout it is in. */
-const moveRow = (S, name, sets, act, among = []) => {
+const moveRow = (S, name, sets, act, among = [], aims = []) => {
   const m = T.moveNamed(name);
-  return { n: name, d: setsText(S, name, sets), fig: picture(m), bg: tint(moveColor(m)), mus: muscleText(muscleTags(musclesOf(m))), info: `${m.level} · ${T.shortGear(m.gear)}`, open: () => act.go('detail', { move: name, among }), swap: () => act.openSwap(name, among) };
+  return { n: name, d: setsText(S, name, sets, aims), fig: picture(m), bg: tint(moveColor(m)), mus: muscleText(muscleTags(musclesOf(m))), info: `${m.level} · ${T.shortGear(m.gear)}`, open: () => act.go('detail', { move: name, among }), swap: () => act.openSwap(name, among) };
 };
 const medal = (b) => ({
   t: b.title, d: b.text, p: b.progress, pc: b.part, sh: b.shape, g: b.icon, num: b.number, hasG: !!b.icon, hasN: !b.icon, fs: b.number.length > 2 ? 19 : 25, locked: !b.earned,
@@ -98,7 +102,7 @@ export function todayPlan(S, today) {
   const minutes = S.minutes && S.minutes.date === today ? S.minutes.n : best;
   /* The custom plan's rules also fill an extra workout, and a custom day that has more or less time or another place than planned. */
   const asPlanned = !!w && minutes === w.minutes && T.fitMoves(S, w.moves, S.place).length === w.moves.length;
-  return { name: name || 'Full body', planned: !!name, done, label: name ? 'Today’s workout' : 'Extra workout', best, minutes, items: !w || (w.custom && !asPlanned) ? dayFor(S, w, minutes) : T.buildWorkout(S, name, minutes) };
+  return { name: name || 'Full body', planned: !!name, done, label: name ? 'Today’s workout' : 'Extra workout', best, minutes, items: T.withAims(w, !w || (w.custom && !asPlanned) ? dayFor(S, w, minutes) : T.buildWorkout(S, name, minutes)) };
 }
 /* "Push tomorrow", for the next day with a workout. */
 function nextUp(S, today) {
@@ -194,7 +198,7 @@ const SCREENS = {
     const warm = T.warmUpMinutes(S, plan.items, plan.minutes);
     if (warm && !T.cardioFirst(S)) o.warmT = `${warm} min of easy moves`;
     o.dayEdit = customOn(S) && !plan.done; o.dayEditT = `Change ${FULL_DAYS[weekday(today)]}s`; o.dayEditGo = () => act.editDays([weekday(today)], plan.minutes);
-    o.homeRows = plan.items.map((x) => moveRow(S, x.name, x.sets, act, names));
+    o.homeRows = plan.items.map((x) => moveRow(S, x.name, x.sets, act, names, x.aims));
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
     o.tmT = minutesText(plan.minutes + warm);
     o.times = timeChoices(plan.best, plan.minutes).map((n) => { const on = n === plan.minutes; return { t: String(n), l: minutesText(n), on, b: on ? 'var(--sky-ink)' : 'var(--tint-plus)', c: on ? 'var(--sky)' : 'var(--sky-ink)', pick: () => act.save({ minutes: { date: today, n } }) }; });
@@ -275,7 +279,7 @@ const SCREENS = {
     o.runN = run.name; o.pos = `${count} of ${run.items.length} done`; o.runP = `${every.filter((x) => x.done).length / every.length * 100}%`; o.leave = act.leaveRun;
     o.howTo = () => act.go('detail', { move: m.name, among: run.items.map((x) => x.name) });
     const inRun = run.items.map((x) => x.name);
-    o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act, inRun), head: part !== (before || '') ? part || 'Workout' : '', edge: on ? 'var(--fill)' : 'transparent', done, open: () => act.toMove(i) }; });
+    o.runRows = run.items.map((x, i) => { const on = i === run.at, done = full(i), before = i ? run.items[i - 1].part : undefined, part = x.part || ''; return { ...moveRow(S, x.name, x.sets, act, inRun, x.aims), head: part !== (before || '') ? part || 'Workout' : '', edge: on ? 'var(--fill)' : 'transparent', done, open: () => act.toMove(i) }; });
     const { step } = T.dose(m.name);
     const { hold } = U, now = hold && hold.steps[hold.step], timed = T.isTimed(m.name), weighed = sets.some((x) => x.weight != null);
     /* One set is open: the one someone tapped, or the first that isn't done. */
@@ -289,7 +293,7 @@ const SCREENS = {
     const before = S.sessions.filter((s) => s.kind === 'Workout' && s.moves.some((x) => x.name === m.name)).pop();
     o.hasLast = !!before && !item.part;
     if (o.hasLast) o.lastT = setsLine(S, before.moves.find((x) => x.name === m.name).sets);
-    o.restT = clockText(left || T.restFor(S, m.name)); o.restB = left ? dark('butter') : tint('butter'); o.restC = left ? tint('butter') : dark('butter'); o.restOpen = () => act.show({ restOf: m.name });
+    o.restT = clockText(left || act.restNow()); o.restB = left ? dark('butter') : tint('butter'); o.restC = left ? tint('butter') : dark('butter'); o.restOpen = () => act.show({ restOf: m.name });
     /* The next move that isn't finished. Moves can be done in any order. */
     const next = act.nextMove(), onward = () => next < 0 ? act.finishRun() : act.toMove(next);
     o.hasNext = next >= 0; o.nextN = o.hasNext ? run.items[next].name : ''; o.nextTap = onward;
@@ -310,7 +314,7 @@ const SCREENS = {
     o.dayEdit = on.length > 0; o.dayEditGo = () => act.editDays(on); o.trade = act.openTrade;
     o.wmap = bodyMap(tally(items.map((x) => [x.name, 2])), 4);
     o.w = { n: w.name, b: w.about, min: warm ? `${minutesText(w.minutes)}, plus ${warm} min warm-up` : minutesText(w.minutes), gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, mine: !!w.mine || !!w.custom, own: !!w.mine,
-      rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act, items.map((y) => y.name)); return { ...row, d: `${row.d}, rest ${clockText(T.restFor(T.timed(S, w.minutes), x.name))}` }; }),
+      rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act, items.map((y) => y.name), x.aims); return { ...row, d: `${row.d}, rest ${span(restsOf(T.timed(S, w.minutes), x.name, x.sets, x.aims), clockText)}` }; }),
       edit: () => act.editWorkout(w), cut: () => act.deleteWorkout(w), plan: () => act.show({ picking: { workout: w.name } }) };
     o.startW = () => act.begin(w.name, items, w.minutes);
   },
@@ -336,16 +340,17 @@ const SCREENS = {
   build(o, S, U, act) {
     const D = U.draft, set = (more) => act.show({ draft: { ...D, ...more } });
     o.bName = D.name; o.bType = (e) => set({ name: e.target.value });
-    const custom = S.custom && S.custom.workouts.find((w) => w.name === D.was), repsOf = (n) => D.reps[n] || T.repsNow(S, n);
+    const custom = S.custom && S.custom.workouts.find((w) => w.name === D.was);
     /* Every move opens to what can be changed about it. */
     const pick = (t, now, list, text, put) => ({ t, v: String(now), pick: (e) => put(+e.target.value), list: [...new Set(list.concat(now))].sort((a, b) => a - b).map((n) => ({ v: String(n), t: text(n) })) });
     const upTo = (n, step) => Array.from({ length: n / step }, (_, i) => (i + 1) * step), long = (n) => n < 60 ? `${n} sec` : clockText(n);
     o.bRows = D.moves.map((n, i) => {
-      const m = T.moveNamed(n), seconds = T.isTimed(n), reps = repsOf(n), rest = T.restFor(S, n), on = U.fitting === n, each = T.dose(n).unit.endsWith('each side') ? ' each side' : '';
-      return { n, on, r: turned(on), d: `${plural(D.sets[i], 'set')} · ${seconds ? long(reps) : `${reps}${each ? '' : ' reps'}`}${each} · ${long(rest)} rest`, bg: tint(moveColor(m)), fig: picture(m), open: () => act.show({ fitting: on ? '' : n }),
-        picks: !on ? [] : [pick('Sets', D.sets[i], upTo(10, 1), String, (x) => set({ sets: D.sets.map((y, k) => k === i ? x : y) })),
-          pick(seconds ? 'Time' : 'Reps', reps, seconds ? upTo(60, 5).concat(75, 90, 105, 120, 150, 180, 240, 300, 600) : upTo(30, 1).concat(35, 40, 50, 60, 80, 100), seconds ? long : String, (x) => set({ reps: { ...D.reps, [n]: x } })),
-          pick('Rest', rest, upTo(240, 15), long, (x) => act.setRest(n, x))],
+      const m = T.moveNamed(n), seconds = T.isTimed(n), on = U.fitting === n, aims = D.aims[n], reps = repsOf(S, n, D.sets[i], aims), rests = restsOf(S, n, D.sets[i], aims), each = T.dose(n).unit.endsWith('each side') ? ' each side' : '';
+      return { n, on, r: turned(on), d: `${plural(D.sets[i], 'set')} · ${span(reps, seconds ? long : String)}${each || (seconds ? '' : ' reps')} · ${span(rests, long)} rest`, bg: tint(moveColor(m)), fig: picture(m), open: () => act.show({ fitting: on ? '' : n }),
+        h1: seconds ? 'Time' : 'Reps', many: reps.length > 1, more: reps.length < 10, addSet: () => act.addSet(n),
+        rows: !on ? [] : reps.map((x, k) => ({ k: String(k + 1), cut: () => act.cutSet(n, k), cutL: `Delete set ${k + 1}`,
+          picks: [pick(`${seconds ? 'Time' : 'Reps'}, set ${k + 1}`, x, seconds ? upTo(60, 5).concat(75, 90, 105, 120, 150, 180, 240, 300, 600) : upTo(30, 1).concat(35, 40, 50, 60, 80, 100), seconds ? long : String, (v) => act.aimSet(n, k, { reps: v })),
+            pick(`Rest, set ${k + 1}`, rests[k], upTo(240, 15), long, (v) => act.aimSet(n, k, { rest: v }))] })),
         swap: () => act.openSwap(n, D.moves), add: () => act.openAdd(n), cut: () => act.toggleMove(n) };
     });
     const all = custom ? [...new Set(S.custom.program.workouts)] : []; o.bMany = all.length > 1; o.bWork = chips(all, (n) => n === D.was, act.switchWorkout);
@@ -588,7 +593,7 @@ function overlays(o, S, U, act, today) {
 
   o.rsOn = !!U.restOf;
   if (o.rsOn) {
-    const left = U.screen === 'play' ? act.restLeft() : 0, seconds = T.restFor(S, U.restOf), length = 590.6;
+    const left = U.screen === 'play' ? act.restLeft() : 0, seconds = act.restNow(), length = 590.6;
     o.rsN = U.restOf; o.rsRun = left > 0; o.rsSet = !left; o.rsT = clockText(left || seconds); o.rsX = () => act.show({ restOf: '' });
     o.rsDash = `${(length * Math.min(1, left ? left / U.rest.total : seconds / 240)).toFixed(1)} ${length}`;
     o.rsV = String(seconds); o.rsSetV = (e) => act.setRest(U.restOf, +e.target.value); o.rsX2 = place(seconds, 15, 240); o.rsRec = place(T.restAdvice(U.restOf, S.intensity, S.run ? S.run.minutes : T.lengthOf(S)), 15, 240);

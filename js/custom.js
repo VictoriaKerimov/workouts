@@ -20,18 +20,19 @@ export const LADDERS = [
   ['Overhead triceps extension', 'Band triceps extension', 'Chair dip'], ['Chair dip', 'Close-grip push-up'], ['Calf raise', 'Single-leg calf raise'],
   ['Dead bug', 'Plank', 'Side plank', 'Hollow hold'], ['Bird dog', 'Plank'], ['Superman', 'Swimming'], ['Bicycle crunch', 'Leg raise', 'Double-leg stretch'],
   ['Single-leg stretch', 'Bicycle crunch'], ['Single-leg stretch', 'Roll-up', 'Double-leg stretch', 'Teaser'], ['The hundred', 'Double-leg stretch'], ['March in place', 'High knees'], ['Step back and reach', 'Squat thrust', 'Squat jump'], ['Mountain climber', 'Squat thrust'],
+  ['Crunch', 'Bicycle crunch'], ['Bear plank', 'Plank', 'Plank shoulder tap', 'Renegade row'], ['Flutter kicks', 'Hollow hold'], ['Glute bridge', 'Hamstring walkout'], ['Donkey kick', 'Single-leg glute bridge'], ['Pike push-up', 'Wall handstand'], ['Butt kick', 'Jumping jack', 'Squat jump'],
 ];
 /* Moves that are much the same. A workout gets one of each kind before it gets a second one. */
 const KINDS = [
   ['Wall push-up', 'Kneeling push-up', 'Incline push-up', 'Push-up', 'Decline push-up', 'Band push-up', 'Close-grip push-up'], ['Dumbbell bench press', 'Barbell bench press', 'Machine chest press', 'Dumbbell floor press', 'Band chest press'],
-  ['Bodyweight squat', 'Chair squat', 'Goblet squat', 'Band squat', 'Barbell back squat', 'Wall sit', 'Squat to press'], ['Reverse lunge', 'Split squat', 'Bulgarian split squat', 'Dumbbell split squat', 'Band split squat'],
-  ['Glute bridge', 'Single-leg glute bridge', 'Band glute bridge', 'Hip thrust', 'Single-leg hip thrust', 'Barbell hip thrust', 'Reverse plank'], ['Romanian deadlift', 'Band Romanian deadlift', 'Barbell Romanian deadlift', 'Single-leg deadlift', 'Single-leg Romanian deadlift', 'Kettlebell deadlift', 'Barbell deadlift'], ['Side leg lift', 'Band lateral walk', 'Hip abduction machine'],
-  ['Bent-over row', 'One-arm row', 'Band row', 'Band bent-over row', 'Barbell row', 'Cable row', 'Doorway row', 'One-arm doorway row'], ['Lat pulldown', 'Band pulldown', 'Pull-up', 'Assisted pull-up', 'Dead hang'], ['Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull'],
-  ['Shoulder press', 'Band overhead press', 'Barbell overhead press', 'Machine shoulder press', 'Pike push-up'], ['Lateral raise', 'Band lateral raise'], ['Dumbbell curl', 'Band curl', 'Cable curl', 'Hand-resisted curl'],
-  ['Overhead triceps extension', 'Band triceps extension', 'Triceps pushdown'], ['Chair dip', 'Close-grip push-up'], ['Calf raise', 'Single-leg calf raise', 'Machine calf raise'], ['Bird dog', 'Superman', 'Swimming'], ['March in place', 'High knees', 'Mountain climber', 'Step back and reach', 'Squat thrust', 'Squat jump'],
+  ['Bodyweight squat', 'Chair squat', 'Goblet squat', 'Band squat', 'Barbell back squat', 'Wall sit', 'Squat to press', 'Sumo squat'], ['Reverse lunge', 'Split squat', 'Bulgarian split squat', 'Dumbbell split squat', 'Band split squat', 'Lateral lunge'],
+  ['Glute bridge', 'Single-leg glute bridge', 'Band glute bridge', 'Hip thrust', 'Single-leg hip thrust', 'Barbell hip thrust', 'Reverse plank', 'Hamstring walkout'], ['Romanian deadlift', 'Band Romanian deadlift', 'Barbell Romanian deadlift', 'Single-leg deadlift', 'Single-leg Romanian deadlift', 'Kettlebell deadlift', 'Barbell deadlift', 'Good morning'], ['Side leg lift', 'Band lateral walk', 'Hip abduction machine', 'Clamshell', 'Donkey kick'],
+  ['Bent-over row', 'One-arm row', 'Band row', 'Band bent-over row', 'Barbell row', 'Cable row', 'Doorway row', 'One-arm doorway row'], ['Lat pulldown', 'Band pulldown', 'Pull-up', 'Assisted pull-up', 'Dead hang', 'Straight-arm pulldown', 'Dumbbell pullover'], ['Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull'],
+  ['Shoulder press', 'Band overhead press', 'Barbell overhead press', 'Machine shoulder press', 'Pike push-up', 'Wall handstand'], ['Lateral raise', 'Band lateral raise', 'Front raise', 'Upright row'], ['Shrug', 'Farmer’s carry'], ['Dumbbell curl', 'Band curl', 'Cable curl', 'Hand-resisted curl'],
+  ['Overhead triceps extension', 'Band triceps extension', 'Triceps pushdown', 'Triceps kickback'], ['Chair dip', 'Close-grip push-up'], ['Calf raise', 'Single-leg calf raise', 'Machine calf raise', 'Seated calf raise'], ['Bird dog', 'Superman', 'Swimming', 'Back extension'], ['Crunch', 'Bicycle crunch', 'Roll-up', 'Cable crunch'], ['Leg raise', 'Flutter kicks', 'Hanging knee raise'], ['Plank', 'Plank shoulder tap', 'Bear plank', 'Renegade row'], ['Russian twist', 'Band woodchop'], ['March in place', 'High knees', 'Mountain climber', 'Step back and reach', 'Squat thrust', 'Squat jump', 'Jumping jack', 'Butt kick', 'Shadow boxing'],
 ];
 /* Moves for one joint. They come after the big ones that work several muscles at once. */
-const SMALL = ['Lateral raise', 'Band lateral raise', 'Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull', 'Pec fly machine', 'Hip abduction machine', 'Band lateral walk', 'Side leg lift', 'Leg curl', 'Leg extension'];
+const SMALL = ['Lateral raise', 'Band lateral raise', 'Reverse fly', 'Band pull-apart', 'Face pull', 'Superman pull', 'Pec fly machine', 'Hip abduction machine', 'Band lateral walk', 'Side leg lift', 'Leg curl', 'Leg extension', 'Hip adduction machine', 'Clamshell', 'Donkey kick', 'Front raise', 'Upright row', 'Shrug', 'Farmer’s carry', 'Straight-arm pulldown'];
 const alike = (a, b) => KINDS.some((k) => k.includes(a) && k.includes(b));
 const levelOf = (move) => T.LEVELS.indexOf(move.level);
 const CORE = ['abs', 'obliques', 'lower-back'];
@@ -331,7 +332,7 @@ function fitDay(S, custom, on, area, minutes) {
     /* A workout that is also on another day stays as it is there, so this one gets a letter. */
     let name = keep ? before.name : long, letter = '';
     for (let i = 1; taken.includes(name); i++) { letter = ` ${'ABCDEFGH'[i]}`; name = long + letter; }
-    const day = { name, short: keep && !letter ? before.short : short + letter, color: COLORS[area], ...movesFor(S, custom, before, area, minutes), area, light: area === 'light', custom: true };
+    const day = { name, short: keep && !letter ? before.short : short + letter, color: COLORS[area], ...movesFor(S, custom, before, area, minutes), ...(keep && before.aims ? { aims: before.aims } : {}), area, light: area === 'light', custom: true };
     workouts = keep && !elsewhere ? workouts.map((w) => w === before ? day : w) : workouts.concat(day);
     on.forEach((d) => { week[d] = name; });
   }
@@ -350,12 +351,12 @@ export function clearOld(S, today) {
   const mine = S.program && S.program.name === S.custom.program.name;
   return { custom: { ...S.custom, clean: true }, ...(mine ? { changed: {}, program: { ...S.program, from: S.program.from > today ? S.program.from : today } } : {}) };
 }
-/* The plan with one workout edited by hand. `picked` is the sets of each move; `timed` says that reps changed too. Moves taken out stay out, and moves put in are kept when the plan is made again. */
-export function editPlan(S, was, name, moves, picked = [], timed = false) {
+/* The plan with one workout edited by hand. `picked` is the sets of each move and `aims` the reps and rest of single sets. Moves taken out stay out, and moves put in are kept when the plan is made again. */
+export function editPlan(S, was, name, moves, picked = [], aims = {}) {
   const { custom } = S, before = custom.workouts.find((w) => w.name === was), gone = before.moves.filter((n) => !moves.includes(n)), added = moves.filter((n) => !before.moves.includes(n));
   const sets = moves.map((n, i) => picked[i] || before.sets[before.moves.indexOf(n)] || (moves.length === before.moves.length && before.sets[i]) || 3);
-  const minutes = Math.max(5, Math.round(T.totalMinutes(S, moves.map((name, i) => ({ name, sets: sets[i] }))) / 5) * 5);
-  return withTotals({ ...custom, workouts: custom.workouts.map((w) => w === before ? { ...w, name, short: name === was ? w.short : name, moves, sets, ...(gone.length || added.length ? T.combined(moves.map(T.moveNamed)) : {}), minutes: gone.length || added.length || timed || sets.join() !== before.sets.join() ? minutes : w.minutes } : w),
+  const minutes = Math.max(5, Math.round(T.totalMinutes(S, T.withAims({ aims }, moves.map((name, i) => ({ name, sets: sets[i] })))) / 5) * 5);
+  return withTotals({ ...custom, workouts: custom.workouts.map((w) => w === before ? { ...w, name, short: name === was ? w.short : name, moves, sets, aims, ...(gone.length || added.length ? T.combined(moves.map(T.moveNamed)) : {}), minutes: gone.length || added.length || JSON.stringify(aims) !== JSON.stringify(before.aims || {}) || sets.join() !== before.sets.join() ? minutes : w.minutes } : w),
     program: { ...custom.program, workouts: custom.program.workouts.map((x) => x === was ? name : x) },
     skip: custom.skip.filter((n) => !added.includes(n)).concat(gone), reached: custom.reached.filter((n) => !gone.includes(n)).concat(added) });
 }
@@ -381,7 +382,7 @@ export function grow(S, custom, session) {
   const next = { ...custom, workouts: custom.workouts.map((w) => ({ ...w, moves: w.moves.slice(), sets: w.sets.slice() })), skip: custom.skip.slice(), reached: custom.reached.slice() }, changes = [];
   session.moves.filter((m) => !m.part && workout.moves.includes(m.name)).forEach((m) => {
     if (changes.length === 2) return;
-    const count = T.countOf(S, m.name), least = Math.min(...m.sets.map((x) => x.reps)), { weight } = m.sets[m.sets.length - 1];
+    const picked = T.aimsOf(workout, m.name).map((x) => x.reps).filter(Boolean), count = picked.length ? Math.min(...picked) : T.countOf(S, m.name), least = Math.min(...m.sets.map((x) => x.reps)), { weight } = m.sets[m.sets.length - 1];
     const heavier = T.heavierThan(S, m.name, weight) !== undefined, enough = m.sets.length >= Math.min(2, workout.sets[workout.moves.indexOf(m.name)]);
     const up = session.feel !== 'Too hard' && enough && !heavier && least >= count * (session.feel === 'Too easy' && twice ? 1 : 1.5);
     const down = session.feel === 'Too hard' && (least < count / 2 || (twice && least <= count));

@@ -18,9 +18,9 @@ import { THEMES } from './themes.js';
 const root = document.querySelector('#app');
 const draw = mount(document.querySelector('#screens'), root);
 const { NO_FILTERS } = T;
-/* A workout being edited. `sets` goes with `moves`, and `reps` has only the ones that were changed. */
-const emptyDraft = () => ({ name: '', moves: [], sets: [], reps: {}, was: '' });
-const draftOf = (w) => ({ name: w.name, moves: w.moves.slice(), sets: w.moves.map((_, i) => (w.sets && w.sets[i]) || 3), reps: {}, was: w.name });
+/* A workout being edited. `sets` goes with `moves`, and `aims` has the sets with their own reps or rest. */
+const emptyDraft = () => ({ name: '', moves: [], sets: [], aims: {}, was: '' });
+const draftOf = (w) => ({ name: w.name, moves: w.moves.slice(), sets: w.moves.map((_, i) => (w.sets && w.sets[i]) || 3), aims: w.aims || {}, was: w.name });
 const emptyPlan = () => ({ name: '', weeks: 6, on: {}, was: '' });
 const DEMO_MS = 2800, STILL = 0.48;
 
@@ -234,7 +234,7 @@ const act = {
     if (U.screen !== 'play') { act.go('detail', { move: other }); return; }
     const { run } = S;
     delete run.log[run.at];
-    run.items[run.at] = { ...run.items[run.at], name: other };
+    run.items[run.at] = { ...run.items[run.at], name: other, aims: undefined };
     keep();
   },
 
@@ -291,20 +291,24 @@ const act = {
     }
     act.show({ draft: { ...draft, moves, sets } });
   },
-  /* Reps and seconds belong to the move, so they change wherever it comes up. Says if any did. */
-  keepReps() {
-    const { moves, reps } = U.draft, list = Object.keys(reps).filter((n) => moves.includes(n) && reps[n] !== T.repsNow(S, n));
-    list.forEach((n) => {
-      S.reps = { ...S.reps, [n]: reps[n] };
-      S.targets = Object.fromEntries(Object.entries(S.targets).filter(([x]) => x !== n));
-      if (S.harder[n]) { const { reps: gone, ...rest } = S.harder[n]; S.harder = { ...S.harder, [n]: rest }; }
-    });
-    return list.length > 0;
+  /* One set of a move in the editor. Picking reps for one fixes the others as they are, and rest is only for that set. */
+  aimSet(name, k, more) {
+    const { draft } = U, n = draft.sets[draft.moves.indexOf(name)], now = draft.aims[name] || [];
+    const list = Array.from({ length: n }, (_, i) => ({ ...(more.reps ? { reps: T.repsNow(S, name) } : {}), ...now[i], ...(i === k ? more : {}) }));
+    act.show({ draft: { ...draft, aims: { ...draft.aims, [name]: list } } });
   },
+  /* One set more, the same as the last one, or one less. */
+  addSet(name) { act.setSets(name, 1, (list) => list.concat({ ...list[list.length - 1] })); },
+  cutSet(name, k) { act.setSets(name, -1, (list) => list.filter((_, i) => i !== k)); },
+  setSets(name, by, change) {
+    const { draft } = U, at = draft.moves.indexOf(name), now = draft.aims[name], sets = draft.sets.map((x, i) => i === at ? x + by : x);
+    act.show({ draft: { ...draft, sets, aims: now ? { ...draft.aims, [name]: change(now) } : draft.aims } });
+  },
+  draftAims() { const { moves, aims } = U.draft; return Object.fromEntries(Object.entries(aims).filter(([n]) => moves.includes(n))); },
   savePlanWorkout() {
-    const { moves, sets, was } = U.draft, timed = act.keepReps(), name = freeName(U.draft.name.trim() || was, T.allWorkouts(S).map((w) => w.name), was), rename = (x) => x === was ? name : x;
+    const { moves, sets, was } = U.draft, name = freeName(U.draft.name.trim() || was, T.allWorkouts(S).map((w) => w.name), was), rename = (x) => x === was ? name : x;
     moves.filter((n) => S.out[n]).forEach((n) => Object.assign(S, bringBack(S, n)));
-    S.custom = editPlan(S, was, name, moves, sets, timed);
+    S.custom = editPlan(S, was, name, moves, sets, act.draftAims());
     S.changed = swapKeys(S.changed, rename);
     S.liked = S.liked.map(rename);
     keep();
@@ -319,8 +323,7 @@ const act = {
       return;
     }
     const name = freeName(U.draft.name.trim() || 'My workout', T.allWorkouts(S).map((w) => w.name), was);
-    act.keepReps();
-    const workout = { name, type: 'My workout', minutes: T.guessMinutes(S, moves, sets), color: 'lilac', about: 'Made by you.', moves, sets, ...T.combined(moves.map(T.moveNamed)), mine: true };
+    const aims = act.draftAims(), workout = { name, type: 'My workout', minutes: T.guessMinutes(S, moves, sets, aims), color: 'lilac', about: 'Made by you.', moves, sets, aims, ...T.combined(moves.map(T.moveNamed)), mine: true };
     const rename = (x) => x === was ? name : x;
     /* A move put in by hand is wanted again. */
     moves.filter((n) => S.out[n]).forEach((n) => Object.assign(S, bringBack(S, n)));
@@ -410,8 +413,8 @@ const act = {
     scrollTo(0);
   },
   setsOf(i) {
-    const { name, sets } = S.run.items[i];
-    return (S.run.log[i] || Array.from({ length: sets }, () => ({ reps: T.repsNow(S, name), done: false }))).map((x) => x.weight === undefined ? { ...x, weight: T.weightNow(S, name) } : x);
+    const { name, sets, aims = [] } = S.run.items[i];
+    return (S.run.log[i] || Array.from({ length: sets }, (_, k) => ({ reps: (aims[k] || {}).reps || T.repsNow(S, name), done: false }))).map((x) => x.weight === undefined ? { ...x, weight: T.weightNow(S, name) } : x);
   },
   changeSet(i, more) {
     const { run } = S;
@@ -439,10 +442,10 @@ const act = {
     U.before = null; U.swap = '';
     if (at >= 0 && !run.items.some((x) => x.name === to)) {
       const sets = act.setsOf(at), done = sets.filter((x) => x.done), left = sets.length - done.length, item = run.items[at];
-      if (!done.length) { run.items[at] = { ...item, name: to }; delete run.log[at]; }
+      if (!done.length) { run.items[at] = { ...item, name: to, aims: undefined }; delete run.log[at]; }
       else if (left) {
         /* Finished sets stay with the old move. The new one takes the sets that are left. */
-        run.items.splice(at, 1, { ...item, sets: done.length }, { ...item, name: to, sets: left });
+        run.items.splice(at, 1, { ...item, sets: done.length }, { ...item, name: to, sets: left, aims: undefined });
         run.log = Object.fromEntries(Object.entries(run.log).map(([i, x]) => [+i > at ? +i + 1 : i, x]));
         run.log[at] = done;
         if (run.at >= at) run.at++;
@@ -462,7 +465,7 @@ const act = {
       const at = run.items.findIndex((x) => !x.part && x.name === (from && before.to !== after.to ? from : name));
       if (at >= 0) {
         const log = run.log[at], done = !!log && log.some((s) => s.done);
-        if (from && before.to !== after.to && !done && !run.items.some((x) => x.name === to)) { run.items[at] = { ...run.items[at], name: to }; delete run.log[at]; }
+        if (from && before.to !== after.to && !done && !run.items.some((x) => x.name === to)) { run.items[at] = { ...run.items[at], name: to, aims: undefined }; delete run.log[at]; }
         else if (log && before.to === after.to) run.log[at] = log.map((s) => s.done ? s : { ...s, reps: T.repsNow(S, name), weight: T.weightNow(S, name) });
       }
     }
@@ -484,13 +487,17 @@ const act = {
     const { items, at } = S.run, order = items.map((_, i) => (at + 1 + i) % items.length).filter((i) => i !== at);
     return order.find((i) => !act.setsOf(i).every((x) => x.done)) ?? -1;
   },
+  /* The rest after one set of the move that is on. */
+  restAfter(k) { const { name, aims = [] } = S.run.items[S.run.at]; return (aims[k] || {}).rest || T.restFor(S, name); },
+  /* The set a rest is for: the last one done, or the first. */
+  restNow() { return act.restAfter(Math.max(0, act.setsOf(S.run.at).filter((x) => x.done).length - 1)); },
   tickSet(i) {
     const { run } = S, { name } = run.items[run.at], done = !act.setsOf(run.at)[i].done;
     U.hold = null; U.setAt = -1;
     if (done) run.lastAt = Date.now();
     act.changeSet(i, { done });
     const next = act.nextMove(), full = act.setsOf(run.at).every((x) => x.done);
-    if (done && !(full && next < 0)) act.startRest(T.restFor(S, name));
+    if (done && !(full && next < 0)) act.startRest(act.restAfter(i));
     /* The last set of a move opens the next one. */
     if (done && full && next >= 0) { run.at = next; demoStart = Date.now(); keep(); scrollTo(0); }
   },
@@ -554,13 +561,14 @@ const act = {
   /* Turning the sound on plays it once. */
   flipChime() { act.save({ chime: !S.chime }); if (S.chime) { Sound.ready(); Sound.ding(true); } },
   startRest(seconds) { Sound.ready(); U.hold = null; act.keepRest({ end: Date.now() + seconds * 1000, total: seconds, rung: seconds }); },
-  restMore() { act.keepRest({ end: U.rest.end + 15000, total: U.rest.total + 15, rung: act.restLeft() + 15 }); act.setRest(U.restOf, Math.min(240, T.restFor(S, U.restOf) + 15)); },
+  restMore() { act.keepRest({ end: U.rest.end + 15000, total: U.rest.total + 15, rung: act.restLeft() + 15 }); act.setRest(U.restOf, Math.min(240, act.restNow() + 15)); },
   skipRest() { act.keepRest(null); U.restOf = ''; },
   /* Saved with the workout, so it goes on when the app was closed. */
   keepRest(rest) { U.rest = rest; if (S.run) S.run.rest = rest; keep(); },
   /* A rest picked during a workout goes for every lift from then on, and for the rest of the moves in this workout. */
   setRest(name, seconds) {
     if (U.screen !== 'play') { keep({ rests: { ...S.rests, [name]: seconds } }); return; }
+    S.run.items = S.run.items.map((x) => x.aims ? { ...x, aims: x.aims.map(({ rest, ...more }) => more) } : x);
     const rests = { ...S.rests }, parts = S.run.items.filter((x) => !x.part || x.name === name).map((x) => x.name);
     parts.forEach((n) => { if (T.isLift(n)) delete rests[n]; else rests[n] = seconds; });
     keep({ rests, rest: parts.some(T.isLift) ? seconds : S.rest });
@@ -669,6 +677,8 @@ function growPlan(session) {
 /* Sets what each move aims for next time. */
 function aimNext(session) {
   session.moves.filter((m) => !m.part).forEach((m) => {
+    const aims = T.aimsOf(T.workoutNamed(S, session.name), m.name);
+    if (aims.some((x) => x.reps)) { const weight = T.nextWeight(S, m.name, m.sets, session.feel, aims); if (weight != null) S.weights[m.name] = weight; return; }
     const wanted = T.nextTime(S, m.name, m.sets, session.feel), next = session.feel === 'Too hard' ? wanted : keepHarder(S, m.name, wanted);
     S.targets[m.name] = next.reps;
     if (next.weight != null) S.weights[m.name] = next.weight;
