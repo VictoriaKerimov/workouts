@@ -110,6 +110,8 @@ const swapKeys = (days, change) => Object.fromEntries(Object.entries(days).flatM
 const act = {
   show(more) { Object.assign(U, more); render(); },
   save: keep,
+  /* The list in a sheet, back at its start. */
+  listTop() { queueMicrotask(() => { const el = root.querySelector('.sheet .run-list'); if (el) el.scrollTop = 0; }); },
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, among: U.among, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
@@ -730,6 +732,8 @@ setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 window.addEventListener('storage', () => { S = load(); T.knowMoves(S); Object.assign(S, mendWeeks(S)); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
+  /* Search on the keyboard puts the keyboard away, so the whole list shows. */
+  if (e.key === 'Enter' && e.target.type === 'search') e.target.blur();
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 

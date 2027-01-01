@@ -1,5 +1,6 @@
 // The coach: which moves fit someone's equipment, sore spots and time, how heavy, how long to rest, and what is planned.
 // Everything here is a plain function of the saved data (S), so it can be tested without a browser.
+import { searchFor } from './search.js';
 import { MOVES, OLD_MOVES, WORKOUTS, PROGRAMS, OLD_PROGRAMS } from './data.js';
 import { MUSCLES, moveColor, musclesOf } from './muscles.js';
 import { WARM_UPS } from './activities.js';
@@ -395,17 +396,34 @@ export function programMinutes(S, program) {
   return [Math.min(...all), Math.max(...all)];
 }
 export const NO_FILTERS = { muscles: [], level: [], gear: [], type: [], goal: [], style: [], weeks: [1, 10], days: [2, 6], length: [10, 120], onlyMine: false };
-/* Does one library item match the search words and every filter that is on? */
-export function matches(S, item, filters, words) {
+/* Everyday words for the part of the body some muscles are in. */
+function partsOf(main) {
+  const works = (list) => main.some((m) => list.includes(m)), top = works(PUSH) || works(PULL);
+  return [works(LEGS) && 'legs lower body', top && 'upper body', works(['biceps', 'triceps', 'forearm']) && 'arms', works(CORE) && 'core', works(PUSH) && 'push', works(PULL) && 'pull'].filter(Boolean).join(' ');
+}
+/* What the search looks through besides the name. A workout is a leg workout when legs are among its three main muscles. */
+function textFor(item, muscles) {
+  const main = item.main ? musclesOf(item) : item.moves ? workoutMuscles(item).slice(0, 3) : Object.keys(MUSCLES).filter((m) => muscles.includes(MUSCLES[m]));
+  return [item.type, item.level, ...(item.styles || []), gearText(item.gear), item.gear[0] === 'No gear' ? 'bodyweight' : '', item.about, ...muscles, partsOf(main), ...(item.weeks ? [] : item.moves || []),
+    item.minutes ? `${item.minutes} min ${item.minutes === 60 ? '1 hour' : item.minutes === 120 ? '2 hour' : ''}` : ''].filter(Boolean).join(' ');
+}
+/* How well one library item fits the search words, with every filter that is on: 2 by its name, 1 by the rest, 0 not at all. */
+function fits(S, item, filters, look) {
   const any = (values, wanted) => !wanted.length || values.some((v) => wanted.includes(v));
-  const muscles = item.weeks ? item.workouts.flatMap((w) => workoutMuscles(workoutNamed(S, w)).map((m) => MUSCLES[m]))
+  const muscles = item.weeks ? [...new Set(item.workouts.flatMap((w) => workoutMuscles(workoutNamed(S, w)).map((m) => MUSCLES[m])))]
     : item.moves ? workoutMuscles(item).map((m) => MUSCLES[m]) : muscleNames(item);
   if (item.weeks ? fullBodyShare(S, item) > 0.5 : isFullBody(item)) muscles.push('Full body');
-  const text = [item.name, item.type, ...(item.styles || []), gearText(item.gear), item.about, ...muscles, ...(item.weeks ? [] : item.moves || [])].join(' ').toLowerCase();
   const length = item.weeks ? programMinutes(S, item)[1] : item.minutes;
-  return any([item.level], filters.level) && any(muscles, filters.muscles) && text.includes(words.trim().toLowerCase())
+  return any([item.level], filters.level) && any(muscles, filters.muscles)
     && (filters.onlyMine ? hasGear(item, filters.gear) : any(gearWords(item), filters.gear))
     && (item.weeks ? any(item.goals || [], filters.goal) && any(item.styles || [], filters.style) && inRange('weeks', item.weeks, filters.weeks) && inRange('days', item.days, filters.days) : any([item.type], filters.type))
-    && (!length || inRange('length', length, filters.length));
+    && (!length || inRange('length', length, filters.length)) ? look(item.name, textFor(item, muscles)) : 0;
+}
+export const matches = (S, item, filters, words) => fits(S, item, filters, searchFor(words)) > 0;
+/* A list with the search words and filters, the ones with the words in their name first. Typos only count when nothing else is found. */
+export function search(S, list, filters, words) {
+  const go = (loose) => { const look = searchFor(words, loose), found = list.map((x) => [x, fits(S, x, filters, look)]); return [2, 1].flatMap((n) => found.filter((x) => x[1] === n).map(([x]) => x)); };
+  const found = go(false);
+  return found.length || !words.trim() ? found : go(true);
 }
 export const colorOfMove = (name) => moveColor(BY_NAME[name]);

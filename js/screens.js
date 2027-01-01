@@ -221,11 +221,11 @@ const SCREENS = {
   },
 
   lib(o, S, U, act) {
-    const F = U.filters, tab = U.tab, find = (list) => list.filter((x) => T.matches(S, x, F, U.words));
+    const F = U.filters, tab = U.tab, find = (list) => T.search(S, list, F, U.words);
     const on = (key) => (t) => F[key].includes(t);
     const slide = (key) => (range) => act.show({ filters: { ...F, [key]: range } });
     const flip = flipIn(F, (filters) => act.show({ filters }));
-    o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t }));
+    o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t, words: '' }));
     o.tabMoves = tab === 'Moves'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
     o.ph = o.tabMoves ? 'Move or muscle' : `Search ${tab.toLowerCase()}`; o.s = U.words; o.typeS = (e) => act.show({ words: e.target.value });
     o.ownL = o.tabProgs ? 'Add a program' : 'Add a workout'; o.ownGo = () => o.tabProgs ? act.newProgram() : act.newWorkout();
@@ -607,14 +607,14 @@ function overlays(o, S, U, act, today) {
   o.swOn = !!U.swap || U.adding || forDay; o.swX = () => act.show({ swap: '', adding: false, picking: null }); o.swAdd = U.adding; o.swBtns = [];
   if (o.swOn) {
     const F = U.swapFilters, filters = ['level', 'muscles', 'gear', 'type'].reduce((n, key) => n + F[key].length, 0) + (T.wholeRange('length', F.length) ? 0 : 1);
-    const find = U.find.trim(), open = (forDay ? S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)) : T.allMoves(S)).filter((m) => m.name !== U.swap && T.matches(S, m, F, find)), best = U.adding || forDay ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
+    const find = U.find.trim(), open = T.search(S, (forDay ? S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)) : T.allMoves(S)).filter((m) => m.name !== U.swap), F, find), best = U.adding || forDay ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
     const dayRow = (n) => { const w = T.workoutNamed(S, n), first = T.moveNamed(w.moves[0]); return { n, ok: U.plan.on[day] === n, s: `${w.minutes} min · ${w.level} · ${T.shortGear(w.gear)}`, o: '1', fig: picture(first), bg: tint(moveColor(first)), pick: () => act.setProgramDay(day, n) }; };
     const row = (n) => {
       const m = T.moveNamed(n), ok = U.adding && U.draft.moves.includes(n), here = !U.adding && U.among.includes(n);
       return { n, ok, s: here ? 'Already in this workout' : `${muscleText(muscleTags(musclesOf(m)))} · ${T.gearText(m.gear)}`, o: here ? '.5' : '1', fig: picture(m), bg: tint(moveColor(m)),
         pick: () => U.adding ? act.toggleMove(n) : here ? act.say('Already in this workout') : U.screen === 'build' ? act.swapDraft(U.swap, n) : act.swapMove(U.swap, n) };
     };
-    o.swS = U.find; o.swType = (e) => act.show({ find: e.target.value });
+    o.swS = U.find; o.swType = (e) => { act.show({ find: e.target.value }); act.listTop(); };
     o.swGroups = (find || U.adding || forDay ? [['', names(open)]] : [['Suggested', best], ['All moves', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(forDay ? dayRow : row) })); o.swNone = !o.swGroups.length;
     [o.swL, o.swB, o.swC] = filterButton(filters); o.swF = () => act.show({ filtersOpen: true });
     if (U.filtersOpen) {
