@@ -3,7 +3,7 @@ import { connection, planAhead } from './connect.js';
 import { areaOn, changeDays, clearOld, editPlan, grow, isStale, makePlan, tradeDays, usualDays } from './custom.js';
 import { WARM_UPS } from './activities.js';
 import { readWishes } from './wishes.js';
-import { dayKey, longDate, mondayOf, shortDate, weekday } from './dates.js';
+import { FULL_DAYS, dayKey, longDate, mondayOf, shortDate, weekday } from './dates.js';
 import { frame } from './figure.js';
 import { isPerfectWeek, newBadges } from './history.js';
 import { values, todayPlan } from './screens.js';
@@ -25,11 +25,12 @@ const emptyPlan = () => ({ name: '', weeks: 6, on: {}, was: '' });
 const DEMO_MS = 2800, STILL = 0.48;
 
 let S = load();
+T.knowMoves(S);
 const U = {
   screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, timing: null, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, extra: false, swap: '', adding: false, fitting: '', among: [], find: '', swapFilters: NO_FILTERS, trading: null, editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
+  more: false, extra: false, swap: '', adding: false, after: '', making: null, fitting: '', among: [], find: '', swapFilters: NO_FILTERS, trading: null, editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -112,7 +113,7 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, among: U.among, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adding: false, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
@@ -120,10 +121,11 @@ const act = {
   /* Back to the last screen that still makes sense: never into setup, a finished workout or something deleted. */
   back() {
     let to;
+    if (U.screen === 'build' && U.draft.day !== undefined) U.draft = emptyDraft();
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', swap: '', adding: false, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -238,6 +240,31 @@ const act = {
 
   /* A person's own workouts and programs */
   newWorkout() { act.go('build', U.draft.was ? { draft: emptyDraft() } : {}); },
+  /* Choosing what a day of someone's own program is: a workout, rest, or moves they pick, which become a workout of theirs. */
+  openDay(day) { act.show({ picking: { day }, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
+  ownDay(day) {
+    const w = S.myWorkouts.find((x) => x.name === U.plan.on[day]);
+    act.go('build', { adding: !w, find: '', swapFilters: NO_FILTERS, draft: { ...(w ? draftOf(w) : { ...emptyDraft(), name: `${FULL_DAYS[day]} workout` }), day } });
+  },
+  /* A move that isn't in the library. It goes straight into the workout being edited. */
+  makeMove() { act.show({ making: { name: U.find.trim(), muscles: [], gear: 'No gear', timed: false } }); },
+  saveMove() {
+    const name = U.making.name.trim();
+    if (!name || !U.making.muscles.length) { toast(name ? 'Pick a muscle' : 'Name it first'); return; }
+    if (T.allMoves(S).some((m) => m.name.toLowerCase() === name.toLowerCase())) { toast('There is already one called that'); return; }
+    if (T.moveNamed(name) && !T.moveNamed(name).own) { toast('Pick another name'); return; }
+    keep({ myMoves: [T.ownMove({ ...U.making, name }), ...S.myMoves.filter((m) => m.name !== name)] });
+    T.knowMoves(S);
+    Object.assign(U, { making: null, find: '', swapFilters: NO_FILTERS });
+    if (!U.draft.moves.includes(name)) act.toggleMove(name); else render();
+  },
+  deleteMove(name) {
+    ask(`Delete ${name}?`, 'Workouts that have it keep it.', { text: 'Delete', run() {
+      keep({ myMoves: S.myMoves.map((m) => m.name === name ? { ...m, gone: true } : m) });
+      T.knowMoves(S);
+      act.back();
+    } }, { text: 'Keep it' });
+  },
   editWorkout(w) { act.go('build', { draft: draftOf(w) }); },
   /* The custom plan's workouts in the editor, starting with the one given. */
   editPlanWorkouts(name) {
@@ -256,8 +283,13 @@ const act = {
   },
   /* A move goes into the workout being edited, or out of it. */
   toggleMove(name) {
-    const { draft } = U, at = draft.moves.indexOf(name);
-    act.show({ fitting: '', draft: at < 0 ? { ...draft, moves: draft.moves.concat(name), sets: draft.sets.concat(3) } : { ...draft, moves: draft.moves.filter((_, i) => i !== at), sets: draft.sets.filter((_, i) => i !== at) } });
+    const { draft } = U, at = draft.moves.indexOf(name), moves = draft.moves.slice(), sets = draft.sets.slice();
+    if (at >= 0) { moves.splice(at, 1); sets.splice(at, 1); } else {
+      const to = moves.includes(U.after) ? moves.indexOf(U.after) + 1 : moves.length;
+      moves.splice(to, 0, name); sets.splice(to, 0, 3);
+      if (U.after) U.after = name;
+    }
+    act.show({ draft: { ...draft, moves, sets } });
   },
   /* Reps and seconds belong to the move, so they change wherever it comes up. Says if any did. */
   keepReps() {
@@ -299,7 +331,15 @@ const act = {
       S.liked = S.liked.map(rename);
     }
     const won = earnBadges();
+    U.plan = { ...U.plan, on: { ...swapKeys(U.plan.on, rename), ...(U.draft.day === undefined ? {} : { [U.draft.day]: name }) } };
     keep();
+    if (U.draft.day !== undefined) {
+      U.draft = emptyDraft();
+      while (U.trail.length && U.trail[U.trail.length - 1].screen !== 'myp') U.trail.pop();
+      if (U.trail.length) act.back(); else act.go('myp');
+      badgeToast(won, 'Saved');
+      return;
+    }
     act.go('lib', { tab: 'Workouts', draft: emptyDraft(), words: '', filters: NO_FILTERS });
     badgeToast(won, 'Saved');
   },
@@ -387,7 +427,8 @@ const act = {
     keep();
   },
   /* Any other move can take a move's place. `among` is what else is in the workout. */
-  openAdd() { act.show({ adding: true, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
+  /* New moves go at the end, or under the one they were added from. */
+  openAdd(after = '') { act.show({ adding: true, after, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
   openSwap(name, among = []) { act.show({ swap: name, among, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
   /* While a workout is being made or edited, a swap is only for that workout. */
   swapDraft(name, to) { act.show({ swap: '', draft: { ...U.draft, moves: U.draft.moves.map((n) => n === name ? to : n) } }); },
@@ -605,7 +646,7 @@ const act = {
       const data = readBackup(await input.files[0].text());
       if (!data) { toast('That isn’t a Yum! Workouts backup'); return; }
       const n = data.sessions.length;
-      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; Object.assign(S, upgrade(S)); U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
+      ask('Restore this backup?', `It has ${n} ${n === 1 ? 'workout' : 'workouts'} and replaces everything on this phone.`, { text: 'Restore', run() { S = data; T.knowMoves(S); Object.assign(S, upgrade(S)); U.trail = []; keep({ ready: true }); act.go('home'); toast('Restored'); } }, { text: 'Cancel' });
     };
     input.click();
   },
@@ -674,9 +715,9 @@ document.addEventListener('visibilitychange', () => { Sound.shown(!document.hidd
 window.addEventListener('online', tracker.sync);
 setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
-window.addEventListener('storage', () => { S = load(); if (!S.run && U.screen === 'play') act.go('home'); render(); });
+window.addEventListener('storage', () => { S = load(); T.knowMoves(S); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
 });
 

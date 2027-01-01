@@ -28,3 +28,14 @@ test('sets and reps picked in the editor hold, and change how long the workout i
   assert.equal(T.repsNow(S, first), 20);
   assert.equal(T.nextTime(S, first, [{ reps: 20, weight: null }], 'Just right').reps, 20 + T.dose(first).step);
 });
+
+test('a move someone made works in a workout, and the app never picks it by itself', () => {
+  const own = T.ownMove({ name: 'Wall slide', muscles: ['deltoids'], gear: 'No gear', timed: true }), S = tidy({ ...fresh(), length: 30, days: 3, myMoves: [own, { name: 'Broken' }], myWorkouts: [{ name: 'Mine', moves: ['Wall slide', 'Plank'], sets: [2, 3], gear: ['No gear'], level: 'Medium', mine: true }] });
+  T.knowMoves(S);
+  assert.deepEqual(S.myMoves, [own]);
+  assert.deepEqual(T.workoutItems(S, S.myWorkouts[0]), [{ name: 'Wall slide', sets: 2 }, { name: 'Plank', sets: 3 }]);
+  assert.ok(T.isTimed('Wall slide') && T.matches(S, own, T.NO_FILTERS, 'shoulders') && T.allMoves(S).includes(own));
+  assert.ok(makePlan(S).workouts.every((w) => !w.moves.includes('Wall slide')) && !T.alternatives(S, 'Shoulder press').includes('Wall slide'));
+  S.myMoves = [{ ...own, gone: true }];
+  assert.ok(!T.allMoves(S).some((m) => m.name === 'Wall slide') && T.moveNamed('Wall slide'));
+});

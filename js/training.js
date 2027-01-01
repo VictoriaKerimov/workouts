@@ -19,6 +19,10 @@ const GYM_GEAR = ['Barbell', 'Machine', 'Bench'];
 
 const BY_NAME = Object.fromEntries(MOVES.concat(OLD_MOVES).map((m) => [m.name, m]));
 export const moveNamed = (name) => BY_NAME[name];
+/* Moves someone made themselves. The app never puts them in a plan by itself. A deleted one is `gone` from lists, but stays in the workouts that have it. */
+export const allMoves = (S) => S.myMoves.filter((m) => !m.gone).concat(MOVES);
+export const knowMoves = (S) => S.myMoves.forEach((m) => { if (!BY_NAME[m.name] || BY_NAME[m.name].own) BY_NAME[m.name] = m; });
+export const ownMove = ({ name, muscles, gear, timed }) => ({ name, own: true, skill: 2, type: 'Strength', level: 'Medium', gear: [gear], dose: timed ? '30 seconds' : '10 reps', steps: [], tips: [], easier: '', main: muscles, also: [], stretches: [], care: [] });
 export const allWorkouts = (S) => S.myWorkouts.concat(S.custom ? S.custom.workouts : [], WORKOUTS);
 /* A workout made only for a split program is `part` of it, so it is left out of lists. */
 export const listedWorkouts = (S) => allWorkouts(S).filter((w) => !w.part);

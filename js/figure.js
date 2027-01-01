@@ -1,7 +1,9 @@
 // Draws a move as a figure made of thick lines, moving through its poses in poses.js.
 // Every line is { p: points, c: colour, w: width, o: opacity }.
 import { moveColor } from './muscles.js';
-import { DEMOS } from './poses.js';
+import { DEMOS, NO_DEMO } from './poses.js';
+
+const demoOf = (m) => DEMOS[m.name] || NO_DEMO;
 
 const TORSO = 58, LEG = 50, ARM = 32, NECK = 29, FOOT = 15, SOLE = 208;
 const go = (o, a, l) => [o[0] + Math.cos(a * Math.PI / 180) * l, o[1] + Math.sin(a * Math.PI / 180) * l];
@@ -49,13 +51,13 @@ function joints(p, front) {
 }
 /* The body at one moment: f runs from 0 to 1 over one repeat, and 0.48 is the hardest point of the move. */
 export function body(m, f = 0.48) {
-  const d = DEMOS[m.name], e = f < 0.42 ? (1 - Math.cos(f / 0.42 * Math.PI)) / 2 : f < 0.55 ? 1 : f < 0.95 ? (1 + Math.cos((f - 0.55) / 0.4 * Math.PI)) / 2 : 0;
+  const d = demoOf(m), e = f < 0.42 ? (1 - Math.cos(f / 0.42 * Math.PI)) / 2 : f < 0.55 ? 1 : f < 0.95 ? (1 + Math.cos((f - 0.55) / 0.4 * Math.PI)) / 2 : 0;
   const poses = d.poses.map((p) => whole(p, d.front)), at = e * (poses.length - 1), i = Math.min(Math.floor(at), poses.length - 2);
   return joints(blend(poses[i], poses[i + 1], at - i), d.front);
 }
 /* The drawing at one moment. */
 export function frame(m, f = 0.48, tint = moveColor(m)) {
-  const { front, scene = [] } = DEMOS[m.name], j = body(m, f), out = [];
+  const { front, scene = [] } = demoOf(m), j = body(m, f), out = [];
   const P = (pts, c, w, o) => out.push({ p: pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), c, w, o: o || 1 }), dot = (q, c, w) => P([q, [q[0] + 0.1, q[1]]], c, w);
   const g = (n) => scene.includes(n), all = (n) => scene.filter((x) => x[0] === n).map((x) => x.slice(1));
   const wood = 'color-mix(in srgb, var(--ink2) 45%, var(--card))', wall = 'color-mix(in srgb, var(--ink2) 22%, var(--card))', steel = 'var(--ink2)', acc = 'var(--gear)', near = `var(--${tint}-ink)`, mid = `color-mix(in srgb, var(--${tint}-ink) 62%, var(--${tint}))`;

@@ -227,7 +227,7 @@ const SCREENS = {
     o.ownL = o.tabProgs ? 'Add a program' : 'Add a workout'; o.ownGo = () => o.tabProgs ? act.newProgram() : act.newWorkout();
     let found;
     if (o.tabMoves) {
-      found = find(MOVES);
+      found = find(T.allMoves(S));
       o.list = found.map((m) => ({ ...moveRow(S, m.name, 3, act), gt: T.gearText(m.gear), ...level(m.level) }));
     } else if (o.tabWorks) {
       found = find(T.listedWorkouts(S));
@@ -337,23 +337,25 @@ const SCREENS = {
     const D = U.draft, set = (more) => act.show({ draft: { ...D, ...more } });
     o.bName = D.name; o.bType = (e) => set({ name: e.target.value });
     const custom = S.custom && S.custom.workouts.find((w) => w.name === D.was), repsOf = (n) => D.reps[n] || T.repsNow(S, n);
-    o.bRows = D.moves.map((n, i) => { const m = T.moveNamed(n); return { n, s: plural(D.sets[i], 'set'), r: `${repsOf(n)} ${T.dose(n).unit}`, bg: tint(moveColor(m)), fig: picture(m), rs: `${clockText(T.restFor(S, n))} rest`, fit: () => act.show({ fitting: n }), swap: () => act.openSwap(n, D.moves), cut: () => act.toggleMove(n) }; });
-    const at = D.moves.indexOf(U.fitting); o.ftOn = at >= 0; o.ftX = () => act.show({ fitting: '' });
-    if (o.ftOn) {
-      const n = U.fitting, { step, unit } = T.dose(n), seconds = T.isTimed(n), reps = repsOf(n), rest = T.restFor(S, n), what = seconds ? 'Time' : 'Reps';
-      const row = (t, v, now, by, high, put) => ({ t, v, less: () => put(Math.max(by, now - by)), more: () => put(Math.min(high, now + by)), fewer: `${t}, less`, extra: `${t}, more` });
-      o.ftN = n; o.ftRows = [row('Sets', String(D.sets[at]), D.sets[at], 1, 10, (x) => set({ sets: D.sets.map((y, i) => i === at ? x : y) })),
-        row(unit.endsWith('each side') ? `${what} each side` : what, seconds ? clockText(reps) : String(reps), reps, step, seconds ? 600 : 100, (x) => set({ reps: { ...D.reps, [n]: x } })),
-        row('Rest', clockText(rest), rest, 15, 240, (x) => act.setRest(n, x))];
-    }
+    /* Every move opens to what can be changed about it. */
+    const pick = (t, now, list, text, put) => ({ t, v: String(now), pick: (e) => put(+e.target.value), list: [...new Set(list.concat(now))].sort((a, b) => a - b).map((n) => ({ v: String(n), t: text(n) })) });
+    const upTo = (n, step) => Array.from({ length: n / step }, (_, i) => (i + 1) * step), long = (n) => n < 60 ? `${n} sec` : clockText(n);
+    o.bRows = D.moves.map((n, i) => {
+      const m = T.moveNamed(n), seconds = T.isTimed(n), reps = repsOf(n), rest = T.restFor(S, n), on = U.fitting === n, each = T.dose(n).unit.endsWith('each side') ? ' each side' : '';
+      return { n, on, r: turned(on), d: `${plural(D.sets[i], 'set')} · ${seconds ? long(reps) : `${reps}${each ? '' : ' reps'}`}${each} · ${long(rest)} rest`, bg: tint(moveColor(m)), fig: picture(m), open: () => act.show({ fitting: on ? '' : n }),
+        picks: !on ? [] : [pick('Sets', D.sets[i], upTo(10, 1), String, (x) => set({ sets: D.sets.map((y, k) => k === i ? x : y) })),
+          pick(seconds ? 'Time' : 'Reps', reps, seconds ? upTo(60, 5).concat(75, 90, 105, 120, 150, 180, 240, 300, 600) : upTo(30, 1).concat(35, 40, 50, 60, 80, 100), seconds ? long : String, (x) => set({ reps: { ...D.reps, [n]: x } })),
+          pick('Rest', rest, upTo(240, 15), long, (x) => act.setRest(n, x))],
+        swap: () => act.openSwap(n, D.moves), add: () => act.openAdd(n), cut: () => act.toggleMove(n) };
+    });
     const all = custom ? [...new Set(S.custom.program.workouts)] : []; o.bMany = all.length > 1; o.bWork = chips(all, (n) => n === D.was, act.switchWorkout);
-    o.pickMoves = act.openAdd; o.bSave = act.saveWorkout;
+    o.pickMoves = () => act.openAdd(); o.bSave = act.saveWorkout;
   },
 
   myp(o, S, U, act) {
     const D = U.plan, set = (more) => act.show({ plan: { ...D, ...more } });
     o.mpN = D.name; o.mpType = (e) => set({ name: e.target.value }); o.mpWk = chips([1, 2, 4, 6, 8, 10], (n) => n === D.weeks, (n) => set({ weeks: n }));
-    o.mpDays = DAYS.map((a, i) => ({ a, t: D.on[i] || 'Rest', c: D.on[i] ? INK : INK2, open: () => act.show({ picking: { day: i } }) }));
+    o.mpDays = DAYS.map((a, i) => ({ a, t: D.on[i] || 'Rest', c: D.on[i] ? INK : INK2, open: () => act.openDay(i) }));
     o.mpGo = Object.keys(D.on).length ? D.was ? 'Save my program' : 'Start my program' : 'Pick a workout first'; o.mpSave = act.saveProgram;
   },
 
@@ -482,6 +484,7 @@ function moveView(o, S, U, act, m) {
   const color = moveColor(m), sore = T.soreSpots(S, m), other = sore.length ? T.swapFor(S, m) : null, choices = T.weightChoices(S, m.name);
   o.cur = { n: m.name, tags: muscleTags(musclesOf(m)), bg: tint(color), ink: dark(color), gt: T.gearText(m.gear), ...level(m.level), fig: frame(m, U.f), e: m.easier, u: T.dose(m.name).unit,
     s0: m.steps[0], s1: m.steps[1], s2: m.steps[2], t0: m.tips[0], t1: m.tips[1], t2: m.tips[2], yt: `https://www.youtube.com/results?search_query=${encodeURIComponent(`how to do a ${m.name.toLowerCase()} proper form`)}` };
+  o.hasSteps = m.steps.length > 0; o.ownMove = !!m.own && !m.gone && !S.run; o.cutMove = () => act.deleteMove(m.name);
   o.sore = sore.length > 0; o.soreT = `This one loads your ${sore.join(' and ').toLowerCase()}.${other ? ` Try ${other.name.toLowerCase()} instead.` : ' Skip it for now.'}`;
   o.hasAlt = !!other; o.altT = other ? `Show me ${other.name.toLowerCase()}` : ''; o.altGo = () => act.useInstead(m.name, other.name);
   o.hasPick = choices.length > 0; o.noPick = !choices.length && T.usesWeight(m.name) && m.gear[0] !== 'Machine';
@@ -594,23 +597,39 @@ function overlays(o, S, U, act, today) {
     o.chOn = S.chime; o.chOff = !S.chime; o.chFlip = act.flipChime;
   }
 
-  o.swOn = !!U.swap || U.adding; o.swX = () => act.show({ swap: '', adding: false }); o.swAdd = U.adding;
+  /* One sheet to choose from: a move to swap in, moves to add, or what a day of someone's own program is. */
+  const day = U.picking && !U.picking.workout ? U.picking.day : -1, forDay = day >= 0;
+  o.swOn = !!U.swap || U.adding || forDay; o.swX = () => act.show({ swap: '', adding: false, picking: null }); o.swAdd = U.adding; o.swBtns = [];
   if (o.swOn) {
-    const F = U.swapFilters, filters = ['level', 'muscles', 'gear', 'type'].reduce((n, key) => n + F[key].length, 0);
-    const find = U.find.trim(), open = MOVES.filter((m) => m.name !== U.swap && T.matches(S, m, F, find)), best = U.adding ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
+    const F = U.swapFilters, filters = ['level', 'muscles', 'gear', 'type'].reduce((n, key) => n + F[key].length, 0) + (T.wholeRange('length', F.length) ? 0 : 1);
+    const find = U.find.trim(), open = (forDay ? S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)) : T.allMoves(S)).filter((m) => m.name !== U.swap && T.matches(S, m, F, find)), best = U.adding || forDay ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
+    const dayRow = (n) => { const w = T.workoutNamed(S, n), first = T.moveNamed(w.moves[0]); return { n, ok: U.plan.on[day] === n, s: `${w.minutes} min · ${w.level} · ${T.shortGear(w.gear)}`, o: '1', fig: picture(first), bg: tint(moveColor(first)), pick: () => act.setProgramDay(day, n) }; };
     const row = (n) => {
       const m = T.moveNamed(n), ok = U.adding && U.draft.moves.includes(n), here = !U.adding && U.among.includes(n);
       return { n, ok, s: here ? 'Already in this workout' : `${muscleText(muscleTags(musclesOf(m)))} · ${T.gearText(m.gear)}`, o: here ? '.5' : '1', fig: picture(m), bg: tint(moveColor(m)),
         pick: () => U.adding ? act.toggleMove(n) : here ? act.say('Already in this workout') : U.screen === 'build' ? act.swapDraft(U.swap, n) : act.swapMove(U.swap, n) };
     };
     o.swS = U.find; o.swType = (e) => act.show({ find: e.target.value });
-    o.swGroups = (find || U.adding ? [['', names(open)]] : [['Suggested', best], ['All moves', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(row) })); o.swNone = !o.swGroups.length;
+    o.swGroups = (find || U.adding || forDay ? [['', names(open)]] : [['Suggested', best], ['All moves', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(forDay ? dayRow : row) })); o.swNone = !o.swGroups.length;
     [o.swL, o.swB, o.swC] = filterButton(filters); o.swF = () => act.show({ filtersOpen: true });
     if (U.filtersOpen) {
       moveFilters(o, F, flipIn(F, (swapFilters) => act.show({ swapFilters })));
-      Object.assign(o, { sheet: true, tabProgs: false, notProgs: true, rulers: [], show: `Show ${plural(open.length, 'move')}`, closeF: () => act.show({ filtersOpen: false }), clearF: () => act.show({ swapFilters: T.NO_FILTERS }) });
+      Object.assign(o, { sheet: true, tabProgs: false, notProgs: true, rulers: forDay ? [ruler('length', F.length, (length) => act.show({ swapFilters: { ...F, length } }))] : [], show: `Show ${plural(open.length, forDay ? 'workout' : 'move')}`, closeF: () => act.show({ filtersOpen: false }), clearF: () => act.show({ swapFilters: T.NO_FILTERS }) });
     }
-    o.swT = U.adding ? 'Add moves' : `Swap ${U.swap.toLowerCase()}`; o.swDone = `Done, ${plural(U.draft.moves.length, 'move')}`;
+    o.swP = forDay ? 'Workout or muscle' : 'Move or muscle';
+    if (U.adding) o.swBtns = [{ t: 'Make my own exercise', go: act.makeMove }];
+    if (forDay) o.swBtns = [{ t: 'Rest day', go: () => act.setProgramDay(day, '') }, { t: S.myWorkouts.some((w) => w.name === U.plan.on[day]) ? 'Edit exercises' : 'My own exercises', go: () => act.ownDay(day) }];
+    o.swT = forDay ? FULL_DAYS[day] : U.adding ? 'Add moves' : `Swap ${U.swap.toLowerCase()}`; o.swDone = `Done, ${plural(U.draft.moves.length, 'move')}`;
+  }
+
+  /* A move that isn't in the library */
+  o.mkOn = !!U.making; o.mkX = () => act.show({ making: null });
+  if (o.mkOn) {
+    const M = U.making, set = (more) => act.show({ making: { ...M, ...more } });
+    o.mkN = M.name; o.mkType = (e) => set({ name: e.target.value }); o.mkSave = act.saveMove;
+    o.mkMu = chips(Object.values(MUSCLES), (t) => M.muscles.some((m) => MUSCLES[m] === t), (t) => { const key = Object.keys(MUSCLES).find((m) => MUSCLES[m] === t); set({ muscles: M.muscles.includes(key) ? M.muscles.filter((m) => m !== key) : M.muscles.concat(key) }); });
+    o.mkG = chips(['No gear', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Machine'], (t) => t === M.gear, (gear) => set({ gear }));
+    o.mkC = segments(['Reps', 'Time'], M.timed ? 'Time' : 'Reps', (t) => set({ timed: t === 'Time' }));
   }
 
   /* Workouts of the custom plan trading days */
@@ -641,14 +660,10 @@ function overlays(o, S, U, act, today) {
     o.wtRows = T.weightsFor(S, name).map((w) => ({ t: weightName(S, w), on: w === now, b: w === now ? BRAND : 'var(--fill)', c: w === now ? ON_BRAND : INK, pick: () => act.setWeight(U.weighing, w) }));
   }
 
-  o.pkOn = !!U.picking; o.pkX = () => act.show({ picking: null });
-  if (U.picking && U.picking.workout) {
+  o.pkOn = !!U.picking && !!U.picking.workout; o.pkX = () => act.show({ picking: null });
+  if (o.pkOn) {
     o.pkT = 'Which day?';
     o.pkRows = Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((d, i) => { const now = T.plannedFor(S, d); return { t: i ? `${FULL_DAYS[weekday(d)]}, ${shortDate(d)}` : 'Today', s: now === U.picking.workout ? '' : now || 'Rest', on: now === U.picking.workout, pick: () => act.planDay(d, U.picking.workout) }; });
-  } else if (U.picking) {
-    const { day } = U.picking, now = U.plan.on[day];
-    o.pkT = FULL_DAYS[day];
-    o.pkRows = [{ t: 'Rest', s: '', on: !now, pick: () => act.setProgramDay(day, '') }].concat(S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)).map((w) => ({ t: w.name, s: `${w.minutes} min`, on: now === w.name, pick: () => act.setProgramDay(day, w.name) })));
   }
 
   const rows = U.day ? S.sessions.filter((s) => s.date === U.day) : [];

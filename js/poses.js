@@ -183,3 +183,5 @@ export const DEMOS = {
   'Towel curl': { scene: ['bandfoot'], poses: [{ ...stand, f: [232, 192], F: [195, 206], T: 0, a: [88, 30] }, { ...stand, f: [240, 172], F: [195, 206], T: 0, a: [88, -40] }] },
   'Towel row': { scene: ['mat', 'band'], poses: [{ h: [130, 201], b: -86, f: [226, 202], t: -88, a: [20, 12] }, { h: [130, 201], b: -92, f: [206, 202], t: -88, a: [136, 2] }] },
 };
+/* A move someone made themselves has no demo, so the figure just stands there. */
+export const NO_DEMO = { front: true, poses: [raise[0], raise[0]] };

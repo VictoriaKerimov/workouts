@@ -11,7 +11,7 @@ export const fresh = () => ({
   goal: 'Get stronger', level: 'Now and then', where: 'At home', days: 3, care: [], intensity: 3, difficulty: 2, light: 0, length: 0, focus: [], types: [], ask: '',
   theme: 'lavender', unit: 'lb', dumbbells: [], kettlebells: [], bands: [], bar: 0, plates: [], other: [],
   quickAdd: ['Walk', 'Run', 'Bike', 'Swim', 'Sport', 'Class'], chime: true, warm: true, warmKind: 'Moves', warmMinutes: 30, cool: true, autoplay: true, place: 'Home', rests: {}, rest: 0, weights: {}, targets: {}, reps: {}, harder: {}, out: {},
-  minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
+  minutes: null, program: null, custom: null, changed: {}, liked: [], myWorkouts: [], myPrograms: [], myMoves: [], sessions: [], badges: {}, perfect: [], run: null, lastBackup: '',
 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 /* Puts today's move names everywhere in the saved data. Where both names were in use, today's name keeps its own settings. */
@@ -55,6 +55,7 @@ export function tidy(old) {
   S.liked = S.liked.map(nowNamed);
   S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: (p.workouts || []).map(nowNamed) }));
   if (S.custom && !(isObject(S.custom.program) && ['workouts', 'skip', 'reached', 'log'].every((key) => Array.isArray(S.custom[key])))) S.custom = null;
+  S.myMoves = S.myMoves.filter((m) => isObject(m) && typeof m.name === 'string' && typeof m.dose === 'string' && ['gear', 'main', 'also', 'steps', 'tips', 'stretches', 'care'].every((key) => Array.isArray(m[key])) && m.gear.length && m.main.length);
   S.version = VERSION;
   return S;
 }
