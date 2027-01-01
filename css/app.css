@@ -492,12 +492,12 @@ button.setting { cursor: pointer; }
 .trade b { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; }
 .trade i { font-style: normal; font-size: 14px; white-space: nowrap; }
 .two-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.two-buttons > * { flex: 1 1 140px; width: auto; }
+.two-buttons > * { flex: 1 1 110px; width: auto; }
 .drop { border-bottom: 1px solid var(--hair); }
 .drop .row-text { border-bottom: 0; }
 .drop-open { display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 14px; }
 .drop-open > div { display: flex; gap: 8px; }
-.drop-open .button-soft, .drop-open select { flex: 1 1 0; min-width: 0; }
+.drop-open select { flex: 1 1 0; min-width: 0; }
 .drop-open .set-head { margin-bottom: -6px; font-size: 13px; font-weight: 600; color: var(--ink2); text-align: center; }
 .set-head span { flex: 1; }
 .set-head i, .set-row b { width: 28px; flex: none; }
@@ -506,10 +506,28 @@ button.setting { cursor: pointer; }
 .set-head i:last-child, .set-cut { width: 40px; flex: none; }
 .set-cut { height: 44px; padding: 0; border: 0; background: none; color: var(--ink2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .drop-open select { height: 44px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--fill); color: var(--ink); font-family: inherit; font-size: 17px; font-weight: 700; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; cursor: pointer; }
-.drop-open .button-soft { height: 44px; padding: 0 4px; font-size: 15px; }
 .filter-button { width: 48px; height: 48px; flex: none; padding: 0; border: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-/* Place and time on Home */
-.home-picks { display: flex; flex-direction: column; gap: 6px; }
-.home-row { display: flex; gap: 6px; }
-.home-row button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 13px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+/* Place and time on Home: two rows with the one that is on raised */
+.home-picks { display: flex; flex-direction: column; gap: 8px; }
+.home-row { display: flex; gap: 2px; padding: 3px; border-radius: 15px; background: color-mix(in srgb, var(--sky-ink) 11%, transparent); }
+.home-row button { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--sky-ink); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.1; cursor: pointer; }
+.home-row button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(20,12,45,.16); }
 .home-row small { display: block; font-size: 11px; font-weight: 600; }
+.head-links { display: flex; gap: 18px; margin: -12px 0; }
+/* The workout editor */
+.chip-line { position: relative; display: flex; gap: 8px; flex: none; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.chip-line button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.name-field { flex: none; width: 100%; height: 54px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); color: var(--ink); font-family: inherit; font-size: 20px; font-weight: 700; }
+.add-set { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--brand-ink); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.drop-open .drop-tools { gap: 0; margin: 0 -14px -14px; border-top: 1px solid var(--hair); }
+.drop-tools button { flex: 1; min-width: 0; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink2); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* Bodies next to a title get smaller on very small phones, and the demo grows on tall ones */
+@media (max-width: 350px) { .side-map { width: 54px; height: 104px; } }
+@media (min-height: 800px) { .run-demo { height: 272px; } .run-demo svg { width: 350px; height: 245px; } }
+/* Dragging an exercise to another place in a workout */
+.drop { position: relative; background: var(--card); }
+.drop > .row-button .row-text { padding-right: 52px; }
+.drag { position: absolute; right: 4px; top: 50%; width: 48px; height: 56px; margin-top: -28px; padding: 0; border: 0; background: none; color: var(--ink2); display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+.drop:has(.drop-open) > .drag { top: 36px; }
+.drop.dragged { z-index: 2; border-radius: 14px; border-bottom-color: transparent; box-shadow: 0 0 0 1px var(--hair), 0 10px 26px rgba(20,12,45,.22); }
+.drop.dragged > .drag { cursor: grabbing; }

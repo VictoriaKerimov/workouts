@@ -27,10 +27,10 @@ const DEMO_MS = 2800, STILL = 0.48;
 let S = load();
 T.knowMoves(S);
 const U = {
-  screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Moves', words: '', filters: NO_FILTERS, filtersOpen: false,
+  screen: 'welcome', trail: [], question: 0, ahead: 0, tab: 'Exercises', words: '', filters: NO_FILTERS, filtersOpen: false,
   move: '', workout: '', program: '', week: 0, draft: emptyDraft(), plan: emptyPlan(), f: STILL, demo: null, muscles: false, tips: false,
   quick: '', logMinutes: 30, timing: null, restOf: '', rest: null, picking: null, day: '', planDay: '', planMonth: 0, ask: null, toast: '', paste: '', finished: '', won: null,
-  more: false, extra: false, swap: '', adding: false, after: '', making: null, fitting: '', among: [], find: '', swapFilters: NO_FILTERS, trading: null, editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
+  more: false, extra: false, swap: '', adding: false, after: '', making: null, fitting: '', among: [], find: '', swapFilters: NO_FILTERS, trading: null, dayMenu: '', editing: null, weighing: -1, setAt: -1, listOn: false, hold: null, answer: '',
   before: null, beforeHarder: {}, changes: [], open: [],
   span: '', month: 0, chart: '', shelf: 'db', newDumbbell: '', newKettlebell: '', code: '',
 };
@@ -52,6 +52,9 @@ function render() {
 }
 const scroller = () => root.querySelector('[data-scroll]');
 const scrollTo = (y) => queueMicrotask(() => { const el = scroller(); if (el) el.scrollTop = y; });
+
+/* The button of the workout being edited, when it is off the side of the screen. */
+const showChip = () => queueMicrotask(() => { const el = root.querySelector('.chip-line [aria-pressed="true"]'); if (el) el.parentNode.scrollLeft = el.offsetLeft - (el.parentNode.clientWidth - el.offsetWidth) / 2; });
 
 /* The looping demo only moves the lines of the drawing, not the whole screen. */
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -79,7 +82,7 @@ function keep(more) {
   tracker.saved();
   render();
 }
-const ask = (title, text, ...buttons) => act.show({ ask: { title, text, buttons } });
+const ask = (title, text, ...buttons) => act.show({ toast: '', ask: { title, text, buttons } });
 
 /* ---------- Saving workouts ---------- */
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -115,19 +118,20 @@ const act = {
   go(screen, more = {}) {
     const el = scroller();
     if (screen !== U.screen || more.workout || more.move) U.trail = U.trail.concat({ screen: U.screen, y: el ? el.scrollTop : 0, move: U.move, among: U.among, workout: U.workout, program: U.program, tab: U.tab, planDay: U.planDay, planMonth: U.planMonth }).slice(-12);
-    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
+    Object.assign(U, { filtersOpen: false, quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, dayMenu: '', editing: null, weighing: -1, listOn: false, extra: false, picking: null, day: '', planDay: '', planMonth: 0, demo: null, f: STILL, tips: false, muscles: screen === 'play' && U.muscles }, more, { screen });
     demoStart = Date.now();
     render();
     scrollTo(0);
   },
   /* Back to the last screen that still makes sense: never into setup, a finished workout or something deleted. */
-  back() {
+  back(leave) {
     let to;
+    if (U.screen === 'build' && leave !== true && act.edited()) { ask('Save your changes?', '', { text: 'Save', run: act.saveWorkout }, { text: 'Don’t save', run: () => act.back(true) }); return; }
     if (U.screen === 'build' && U.draft.day !== undefined) U.draft = emptyDraft();
     do { to = U.trail.pop(); } while (to && ((to.screen === 'play' && !S.run) || to.screen === 'done' || (S.ready && ['welcome', 'quiz'].includes(to.screen))
       || (to.screen === 'wdetail' && !T.workoutNamed(S, to.workout)) || (to.screen === 'prog' && !T.programNamed(S, to.program))));
     const { y = 0, ...open } = to || { screen: S.ready ? 'home' : 'welcome' };
-    Object.assign(U, { quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
+    Object.assign(U, { quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, dayMenu: '', editing: null, weighing: -1, listOn: false, picking: null, demo: null, f: STILL, tips: false }, open);
     render();
     scrollTo(y);
   },
@@ -187,14 +191,18 @@ const act = {
     if (old && old.name !== name && week > 1 && week <= T.lastWeek(old)) ask(`Switch to ${name}?`, `This ends ${old.name} in week ${week}. Your past workouts stay.`, { text: 'Switch', run: start }, { text: 'Keep my program' });
     else start();
   },
-  /* Swapping goes through the workouts there is gear for, and comes back round to the planned one. */
-  swapDay(date) {
-    const planned = T.programDay(S, date), now = T.plannedFor(S, date), list = T.doableWorkouts(S).map((w) => w.name);
-    if (planned && !list.includes(planned)) list.unshift(planned);
-    const next = list[(list.indexOf(now) + 1) % list.length], changed = { ...S.changed, [date]: next };
-    if (next === planned) delete changed[date];
+  /* Everything that can change about a day: only this one, or every week. */
+  openDayMenu(date) { act.show({ dayMenu: date }); },
+  /* Another workout on one day, or '' for rest. */
+  setDate(date, name) {
+    const changed = { ...S.changed, [date]: name };
+    if (name === T.programDay(S, date)) delete changed[date];
+    if (date === dayKey()) S.minutes = null;
+    Object.assign(U, { picking: null, dayMenu: '' });
     keep({ changed });
+    toast('Plan updated');
   },
+  pickDate(date) { act.show({ dayMenu: '', picking: { date }, find: '', swapFilters: NO_FILTERS, filtersOpen: false }); },
   /* Changing what a weekday of the custom plan is, and how long. It stays that way until it is changed again. */
   editDays(on, minutes) {
     const area = areaOn(S.custom, on[0]), w = S.custom.workouts.find((x) => x.name === S.custom.program.workouts[S.custom.program.on.indexOf(on[0])]);
@@ -267,7 +275,7 @@ const act = {
       act.back();
     } }, { text: 'Keep it' });
   },
-  editWorkout(w) { act.go('build', { draft: draftOf(w) }); },
+  editWorkout(w) { act.go('build', { draft: draftOf(w) }); showChip(); },
   /* The custom plan's workouts in the editor, starting with the one given. */
   editPlanWorkouts(name) {
     const { workouts, program } = S.custom;
@@ -277,11 +285,49 @@ const act = {
   switchWorkout(name) {
     const { moves, was } = U.draft, w = S.custom.workouts.find((x) => x.name === was);
     if (name === was) return;
-    if (!moves.length) { toast('Add a move first'); return; }
+    if (!moves.length) { toast('Add an exercise first'); return; }
     if (JSON.stringify(U.draft) !== JSON.stringify(draftOf(w))) act.savePlanWorkout();
     const next = S.custom.workouts.find((x) => x.name === name);
     act.show({ draft: draftOf(next) });
     scrollTo(0);
+    showChip();
+  },
+  /* Has the workout in the editor changed since it was opened? */
+  edited(but = {}) {
+    const { day, ...now } = { ...U.draft, ...but }, w = now.was ? T.workoutNamed(S, now.was) : null;
+    return w ? JSON.stringify(now) !== JSON.stringify(draftOf(w)) : day !== undefined && now.moves.length > 0;
+  },
+  /* Some places earlier or later in the workout. */
+  shiftMove(name, by) {
+    const { draft } = U, at = draft.moves.indexOf(name), to = at + by, put = (list) => { const next = list.slice(); next.splice(to, 0, ...next.splice(at, 1)); return next; };
+    if (to >= 0 && to < draft.moves.length) act.show({ draft: { ...draft, moves: put(draft.moves), sets: put(draft.sets) } });
+  },
+  /* Dragging a move by its handle. The rows only slide while the finger is down, and the order changes when it lifts. */
+  dragMove(name, e) {
+    if (e.button) return;
+    e.preventDefault();
+    const handle = e.currentTarget, el = scroller(), at = U.draft.moves.indexOf(name);
+    let y = e.clientY, to = at, rows = null, timer = 0;
+    act.show({ fitting: '' });
+    const place = () => {
+      /* Measured once the open row has closed, from the top of the list so scrolling doesn't matter. */
+      if (!rows) { const top = el.getBoundingClientRect().top - el.scrollTop; rows = [...el.querySelectorAll('.drop')].map((row) => { const box = row.getBoundingClientRect(); return { row, top: box.top - top, h: box.height }; }); rows[at].row.classList.add('dragged'); }
+      const mine = rows[at], middle = y - el.getBoundingClientRect().top + el.scrollTop, first = rows[0].top, last = rows[rows.length - 1], start = Math.min(last.top + last.h - mine.h, Math.max(first, middle - mine.h / 2)), center = start + mine.h / 2;
+      to = rows.filter((x, i) => i !== at && x.top + x.h / 2 + (i > at ? -mine.h / 2 : mine.h / 2) < center).length;
+      rows.forEach((x, i) => { x.row.style.transform = i === at ? `translateY(${start - mine.top}px)` : i > at && i <= to ? `translateY(${-mine.h}px)` : i < at && i >= to ? `translateY(${mine.h}px)` : ''; });
+    };
+    const move = (x) => { y = x.clientY; place(); };
+    const end = (x) => {
+      clearInterval(timer);
+      ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => handle.removeEventListener(type, i ? end : move));
+      if (rows) rows.forEach(({ row }) => { row.style.transform = ''; row.classList.remove('dragged'); });
+      if (x.type === 'pointerup' && to !== at) act.shiftMove(name, to - at);
+    };
+    try { handle.setPointerCapture(e.pointerId); } catch { /* The finger already lifted. */ }
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
+    /* Near the top or bottom of the screen the list scrolls along. */
+    timer = setInterval(() => { const box = el.getBoundingClientRect(), by = y < box.top + 70 ? -8 : y > box.bottom - 70 ? 8 : 0; if (by && rows) { el.scrollTop += by; place(); } }, 16);
+    queueMicrotask(() => queueMicrotask(place));
   },
   /* A move goes into the workout being edited, or out of it. */
   toggleMove(name) {
@@ -293,11 +339,11 @@ const act = {
     }
     act.show({ draft: { ...draft, moves, sets } });
   },
-  /* One set of a move in the editor. Picking reps for one fixes the others as they are, and rest is only for that set. */
+  /* One set of a move in the editor. Picking reps for one fixes the others as they are. What is picked for the first set goes for every set that was the same. */
   aimSet(name, k, more) {
-    const { draft } = U, n = draft.sets[draft.moves.indexOf(name)], now = draft.aims[name] || [];
-    const list = Array.from({ length: n }, (_, i) => ({ ...(more.reps ? { reps: T.repsNow(S, name) } : {}), ...now[i], ...(i === k ? more : {}) }));
-    act.show({ draft: { ...draft, aims: { ...draft.aims, [name]: list } } });
+    const { draft } = U, n = draft.sets[draft.moves.indexOf(name)], now = draft.aims[name] || [], [key] = Object.keys(more);
+    const list = Array.from({ length: n }, (_, i) => ({ ...(more.reps ? { reps: T.repsNow(S, name) } : {}), ...now[i] })), was = list[0][key];
+    act.show({ draft: { ...draft, aims: { ...draft.aims, [name]: list.map((x, i) => i === k || (!k && x[key] === was) ? { ...x, ...more } : x) } } });
   },
   /* One set more, the same as the last one, or one less. */
   addSet(name) { act.setSets(name, 1, (list) => list.concat({ ...list[list.length - 1] })); },
@@ -311,6 +357,7 @@ const act = {
     const { moves, sets, was } = U.draft, name = freeName(U.draft.name.trim() || was, T.allWorkouts(S).map((w) => w.name), was), rename = (x) => x === was ? name : x;
     moves.filter((n) => S.out[n]).forEach((n) => Object.assign(S, bringBack(S, n)));
     S.custom = editPlan(S, was, name, moves, sets, act.draftAims());
+    U.trail = U.trail.map((x) => x.workout === was ? { ...x, workout: name } : x);
     S.myPrograms = S.myPrograms.map((p) => ({ ...p, workouts: p.workouts.map(rename) }));
     S.changed = swapKeys(S.changed, rename);
     S.liked = S.liked.map(rename);
@@ -318,10 +365,11 @@ const act = {
   },
   saveWorkout() {
     const { moves, sets, was } = U.draft;
-    if (!moves.length) { toast('Add a move first'); return; }
+    if (!moves.length) { toast('Add an exercise first'); return; }
     if (S.custom && S.custom.workouts.some((w) => w.name === was)) {
       act.savePlanWorkout();
-      act.go('prog', { program: S.custom.program.name, week: 0, ahead: 0, draft: emptyDraft() });
+      U.draft = emptyDraft();
+      act.back();
       toast('Saved');
       return;
     }
@@ -346,7 +394,8 @@ const act = {
       badgeToast(won, 'Saved');
       return;
     }
-    act.go('lib', { tab: 'Workouts', draft: emptyDraft(), words: '', filters: NO_FILTERS });
+    U.draft = emptyDraft();
+    if (was) { U.trail = U.trail.map((x) => x.workout === was ? { ...x, workout: name } : x); act.back(); } else act.go('wdetail', { workout: name });
     badgeToast(won, 'Saved');
   },
   deleteWorkout(w) {
@@ -731,7 +780,7 @@ setInterval(() => { if (!document.hidden) tracker.sync(); }, tracker.every);
 /* The same data can be open in two windows: take the newest. */
 window.addEventListener('storage', () => { S = load(); T.knowMoves(S); Object.assign(S, mendWeeks(S)); if (!S.run && U.screen === 'play') act.go('home'); render(); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
+  if (e.key === 'Escape') act.show({ quick: '', restOf: '', swap: '', adding: false, making: null, fitting: '', trading: null, dayMenu: '', editing: null, weighing: -1, listOn: false, picking: null, day: '', ask: null, filtersOpen: false });
   /* Search on the keyboard puts the keyboard away, so the whole list shows. */
   if (e.key === 'Enter' && e.target.type === 'search') e.target.blur();
   if (e.key === 'Enter' && ['ndb', 'nkb'].includes(e.target.id)) e.target.nextElementSibling.click();
@@ -750,7 +799,7 @@ if (S.run && Date.now() - new Date(S.run.startedAt) > 6 * 3600000) {
 } else U.screen = S.run ? 'play' : S.ready ? 'home' : 'welcome';
 if (S.run && S.run.rest && S.run.rest.end > Date.now()) U.rest = S.run.rest;
 render();
-if (newRules && S.custom) toast('Your plan now has fewer, harder moves');
+if (newRules && S.custom) toast('Your plan now has fewer, harder exercises');
 document.querySelector('#app').dataset.ready = 'yes';
 tracker.sync();
 if ('serviceWorker' in navigator && window.self === window.top && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

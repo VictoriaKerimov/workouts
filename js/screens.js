@@ -153,14 +153,13 @@ function planMonth(o, S, U, act, today) {
   }));
   o.hasPd = !!picked; o.editPlan = () => act.editPlanWorkouts(T.plannedFor(S, picked || today));
   if (!picked) return;
-  o.pdEdit = customOn(S) && picked >= today; o.trade = act.openTrade; o.pdEditT = `Change ${FULL_DAYS[weekday(picked)]}s`; o.pdEditGo = () => act.editDays([weekday(picked)]);
-  const { done, w } = on(picked), isToday = picked === today, like = !!w && S.liked.includes(w.name);
+  o.pdEditGo = () => customOn(S) || T.plannedFor(S, picked) ? act.openDayMenu(picked) : act.pickDate(picked);
+  const { done, w } = on(picked), isToday = picked === today; o.pdBtns = !done.length && picked >= today; o.pdEditT = w ? 'Change day' : 'Add a workout'; o.pdOwn = !!w && (!!w.mine || !!w.custom);
   o.pdT = isToday ? 'Today' : longDate(picked);
   o.pdDone = done.map((s) => ({ t: s.name, s: minutesText(s.minutes), open: () => act.show({ day: picked }) })); o.pdAny = done.length > 0 || !!w; o.pdNone = !o.pdAny; o.pdRest = picked < today ? 'Nothing logged' : 'Rest';
-  o.pdW = !!w; o.pdGo = isToday; o.pdStart = act.startToday;
+  o.pdW = !!w; o.pdGo = isToday && !!w; o.pdStartT = S.run ? 'Continue workout' : 'Start workout'; o.pdStart = S.run ? () => act.go('play') : act.startToday;
   const plan = isToday && w ? todayPlan(S, today) : null;
-  if (w) o.pd = { t: w.name, s: `${plan ? wholeTime(S, plan.items, plan.minutes) : wholeTime(S, act.itemsOf(w), w.minutes)}, ${w.level.toLowerCase()}`, liked: like, lb: like ? dark('pink') : tint('pink'), lc: like ? tint('pink') : dark('pink'),
-    open: () => act.go('wdetail', { workout: w.name }), swap: () => act.swapDay(picked), like: () => act.save({ liked: like ? S.liked.filter((x) => x !== w.name) : S.liked.concat(w.name) }) };
+  if (w) o.pd = { t: w.name, s: `${plan ? wholeTime(S, plan.items, plan.minutes) : wholeTime(S, act.itemsOf(w), w.minutes)}, ${w.level.toLowerCase()}`, fig: picture(T.moveNamed(w.moves[0])), bg: tint(moveColor(T.moveNamed(w.moves[0]))), open: () => act.go('wdetail', { workout: w.name }), edit: () => act.editWorkout(w) };
 }
 
 /* ---------- One function per screen ---------- */
@@ -194,15 +193,16 @@ const SCREENS = {
     o.dateT = longDate(today);
     o.todayL = plan.label; o.todayN = plan.name;
     o.todayF = plan.name.length <= 10 ? '38px' : plan.name.length <= 16 ? '31px' : '26px';
-    o.homeSum = `${plural(names.length, 'move')}, ${plan.items.every((x) => x.sets === sets) ? `${plural(sets, 'set')} each` : plural(plan.items.reduce((n, x) => n + x.sets, 0), 'set')}`;
+    o.homeSum = `${plural(names.length, 'exercise')}, ${plan.items.every((x) => x.sets === sets) ? `${plural(sets, 'set')} each` : plural(plan.items.reduce((n, x) => n + x.sets, 0), 'set')}`;
     const warm = T.warmUpMinutes(S, plan.items, plan.minutes);
-    if (warm && !T.cardioFirst(S)) o.warmT = `${warm} min of easy moves`;
-    o.dayEdit = customOn(S) && !plan.done; o.dayEditT = `Change ${FULL_DAYS[weekday(today)]}s`; o.dayEditGo = () => act.editDays([weekday(today)], plan.minutes);
+    if (warm && !T.cardioFirst(S)) o.warmT = `${warm} min, easy`;
+    o.dayEdit = !!S.program && !plan.done && !S.run; o.dayEditGo = () => act.openDayMenu(today);
+    const own = plan.planned && T.workoutNamed(S, plan.name); o.homeEdit = !!own && (own.mine || own.custom) && !S.run; o.homeEditGo = () => act.editWorkout(own);
     o.homeRows = plan.items.map((x) => moveRow(S, x.name, x.sets, act, names, x.aims));
     o.hmap = bodyMap(tally(names.map((n) => [n, 2])), 4);
     o.tmT = minutesText(plan.minutes + warm);
-    o.times = timeChoices(plan.best, plan.minutes).map((n) => { const on = n === plan.minutes; return { t: String(n), l: minutesText(n), on, b: on ? 'var(--sky-ink)' : 'var(--tint-plus)', c: on ? 'var(--sky)' : 'var(--sky-ink)', pick: () => act.save({ minutes: { date: today, n } }) }; });
-    o.places = ['Home', 'Gym'].map((t) => { const on = t === S.place; return { t, on, b: on ? 'var(--sky-ink)' : 'var(--tint-plus)', c2: on ? 'var(--sky)' : 'var(--sky-ink)', pick: () => act.save({ place: t }) }; });
+    o.times = timeChoices(plan.best, plan.minutes).map((n) => { const on = n === plan.minutes; return { t: String(n), l: minutesText(n), on, pick: () => act.save({ minutes: { date: today, n } }) }; });
+    o.places = ['Home', 'Gym'].map((t) => { const on = t === S.place; return { t, on, pick: () => act.save({ place: t }) }; });
     const monday = mondayOf(today), days = DAYS.map((_, i) => addDays(monday, i)), trained = days.filter((d) => S.sessions.some((s) => s.date === d));
     const planned = days.filter((d) => T.plannedFor(S, d));
     o.weekDone = planned.length >= trained.length && planned.length ? `${trained.length} of ${planned.length} done` : trained.length ? `${plural(trained.length, 'day')} done` : '';
@@ -225,9 +225,9 @@ const SCREENS = {
     const on = (key) => (t) => F[key].includes(t);
     const slide = (key) => (range) => act.show({ filters: { ...F, [key]: range } });
     const flip = flipIn(F, (filters) => act.show({ filters }));
-    o.libTabs = segments(['Moves', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t, words: '' }));
-    o.tabMoves = tab === 'Moves'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
-    o.ph = o.tabMoves ? 'Move or muscle' : `Search ${tab.toLowerCase()}`; o.s = U.words; o.typeS = (e) => act.show({ words: e.target.value });
+    o.libTabs = segments(['Exercises', 'Workouts', 'Programs'], tab, (t) => act.show({ tab: t, words: '' }));
+    o.tabMoves = tab === 'Exercises'; o.tabWorks = tab === 'Workouts'; o.tabProgs = tab === 'Programs'; o.notProgs = !o.tabProgs; o.hasOwn = !o.tabMoves;
+    o.ph = o.tabMoves ? 'Exercise or muscle' : `Search ${tab.toLowerCase()}`; o.s = U.words; o.typeS = (e) => act.show({ words: e.target.value });
     o.ownL = o.tabProgs ? 'Add a program' : 'Add a workout'; o.ownGo = () => o.tabProgs ? act.newProgram() : act.newWorkout();
     let found;
     if (o.tabMoves) {
@@ -269,7 +269,7 @@ const SCREENS = {
     if (act.warming()) {
       const { warm } = S.run, left = act.warmLeft();
       o.is_play = false; o.is_warming = true; o.leave = act.leaveRun;
-      o.wu = { t: clockText(left), over: warm.from && !left, ready: !warm.from, go: warm.from ? () => act.endWarm() : act.startWarm, goT: warm.from ? 'Start the moves' : 'Start timer', did: () => act.endWarm(warm.minutes), skip: () => act.endWarm(0),
+      o.wu = { t: clockText(left), over: warm.from && !left, ready: !warm.from, go: warm.from ? () => act.endWarm() : act.startWarm, goT: warm.from ? 'Start the exercises' : 'Start timer', did: () => act.endWarm(warm.minutes), skip: () => act.endWarm(0),
         kinds: chips(Object.keys(WARM_UPS), (t) => t === warm.kind, (t) => act.save({ run: { ...S.run, warm: { ...warm, kind: t } } })) };
       return;
     }
@@ -297,7 +297,7 @@ const SCREENS = {
     /* The next move that isn't finished. Moves can be done in any order. */
     const next = act.nextMove(), onward = () => next < 0 ? act.finishRun() : act.toMove(next);
     o.hasNext = next >= 0; o.nextN = o.hasNext ? run.items[next].name : ''; o.nextTap = onward;
-    [o.mainT, o.main] = hold ? ['Stop timer', act.stopHold] : first < 0 ? [next < 0 ? 'Finish' : 'Next move', onward] : set.done ? [`Go to set ${first + 1}`, () => act.show({ setAt: -1 })] : timed ? ['Start timer', () => act.startHold(k)] : ['Set done', () => act.tickSet(k)];
+    [o.mainT, o.main] = hold ? ['Stop timer', act.stopHold] : first < 0 ? [next < 0 ? 'Finish' : 'Next exercise', onward] : set.done ? [`Go to set ${first + 1}`, () => act.show({ setAt: -1 })] : timed ? ['Start timer', () => act.startHold(k)] : ['Set done', () => act.tickSet(k)];
     o.listOpen = () => act.show({ listOn: true }); o.listX = () => act.show({ listOn: false }); o.listOn = U.listOn; o.finish = act.finishRun;
   },
 
@@ -310,12 +310,11 @@ const SCREENS = {
   },
 
   wdetail(o, S, U, act) {
-    const w = T.workoutNamed(S, U.workout), items = act.itemsOf(w), warm = T.warmUpMinutes(S, items, w.minutes), on = w.custom && S.custom ? S.custom.program.on.filter((_, i) => S.custom.program.workouts[i] === w.name) : [];
-    o.dayEdit = on.length > 0; o.dayEditGo = () => act.editDays(on); o.trade = act.openTrade;
+    const w = T.workoutNamed(S, U.workout), items = act.itemsOf(w), warm = T.warmUpMinutes(S, items, w.minutes);
     o.wmap = bodyMap(tally(items.map((x) => [x.name, 2])), 4);
-    o.w = { n: w.name, b: w.about, min: warm ? `${minutesText(w.minutes)}, plus ${warm} min warm-up` : minutesText(w.minutes), gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, mine: !!w.mine || !!w.custom, own: !!w.mine,
+    o.w = { n: w.name, b: w.mine ? '' : w.about, min: warm ? `${minutesText(w.minutes)} + ${minutesText(warm)} warm-up` : minutesText(w.minutes), gt: T.shortGear(w.gear), bg: tint(w.color), ink: dark(w.color), lv: w.level, own: !!w.mine, sideT: w.mine || w.custom ? 'Edit' : 'Add to plan', side: () => w.mine || w.custom ? act.editWorkout(w) : act.show({ picking: { workout: w.name } }),
       rows: items.map((x) => { const row = moveRow(S, x.name, x.sets, act, items.map((y) => y.name), x.aims); return { ...row, d: `${row.d}, rest ${span(restsOf(T.timed(S, w.minutes), x.name, x.sets, x.aims), clockText)}` }; }),
-      edit: () => act.editWorkout(w), cut: () => act.deleteWorkout(w), plan: () => act.show({ picking: { workout: w.name } }) };
+      cut: () => act.deleteWorkout(w), plan: () => act.show({ picking: { workout: w.name } }) };
     o.startW = () => act.begin(w.name, items, w.minutes);
   },
 
@@ -324,7 +323,7 @@ const SCREENS = {
     o.p = { ...programCard(S, p, act), mine: !!p.mine || !!p.custom, edit: () => p.custom ? act.editPlanWorkouts() : act.editProgram(p), cut: () => p.custom ? act.deleteCustom() : act.deleteProgram(p) };
     if (p.ongoing) { o.p.wk = T.programMinutes(S, p)[1]; o.p.wkL = 'minutes'; }
     o.byWeek = !p.ongoing; o.ongoing = !!p.ongoing;
-    o.p.dir = p.custom ? 'row' : 'column'; o.p.big = !p.custom;
+    o.p.big = !p.custom && !p.mine;
     o.p.hasLv = !p.custom || !S.custom.intensity; o.p.hasScale = !o.p.hasLv;
     if (o.p.hasScale) { o.p.int = T.INTENSITY[S.custom.intensity - 1]; o.p.dif = T.DIFFICULTY[S.custom.difficulty - 1]; }
     if (p.custom) { planCalendar(o, S, U, act, today, p, list, mine); o.log = S.custom.log.map((c) => ({ t: `${c.to} replaced ${c.from.toLowerCase()}`, d: shortDate(c.date) })); o.hasLog = o.log.length > 0; o.notes = S.custom.notes || []; o.hasNotes = o.notes.length > 0; }
@@ -346,15 +345,18 @@ const SCREENS = {
     const upTo = (n, step) => Array.from({ length: n / step }, (_, i) => (i + 1) * step), long = (n) => n < 60 ? `${n} sec` : clockText(n);
     o.bRows = D.moves.map((n, i) => {
       const m = T.moveNamed(n), seconds = T.isTimed(n), on = U.fitting === n, aims = D.aims[n], reps = repsOf(S, n, D.sets[i], aims), rests = restsOf(S, n, D.sets[i], aims), each = T.dose(n).unit.endsWith('each side') ? ' each side' : '';
-      return { n, on, r: turned(on), d: `${plural(D.sets[i], 'set')} · ${span(reps, seconds ? long : String)}${each || (seconds ? '' : ' reps')} · ${span(rests, long)} rest`, bg: tint(moveColor(m)), fig: picture(m), open: () => act.show({ fitting: on ? '' : n }),
+      return { n, on, r: turned(on), d: `${plural(D.sets[i], 'set')} · ${span(reps, seconds ? long : String)}${each || (seconds ? '' : ' reps')} · ${span(rests, long)} rest`, bg: tint(moveColor(m)), fig: picture(m), open: () => act.show({ fitting: on ? '' : n }), drag: (e) => act.dragMove(n, e),
         h1: seconds ? 'Time' : 'Reps', many: reps.length > 1, more: reps.length < 10, addSet: () => act.addSet(n),
         rows: !on ? [] : reps.map((x, k) => ({ k: String(k + 1), cut: () => act.cutSet(n, k), cutL: `Delete set ${k + 1}`,
           picks: [pick(`${seconds ? 'Time' : 'Reps'}, set ${k + 1}`, x, seconds ? upTo(60, 5).concat(75, 90, 105, 120, 150, 180, 240, 300, 600) : upTo(30, 1).concat(35, 40, 50, 60, 80, 100), seconds ? long : String, (v) => act.aimSet(n, k, { reps: v })),
             pick(`Rest, set ${k + 1}`, rests[k], upTo(240, 15), long, (v) => act.aimSet(n, k, { rest: v }))] })),
-        swap: () => act.openSwap(n, D.moves), add: () => act.openAdd(n), cut: () => act.toggleMove(n) };
+        tools: !on ? [] : [['Swap', 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4', () => act.openSwap(n, D.moves), `Swap ${n}`], ['Up', 'M12 19V5M6 11l6-6 6 6', () => act.shiftMove(n, -1), `Move ${n} up`, !i], ['Down', 'M12 5v14M6 13l6 6 6-6', () => act.shiftMove(n, 1), `Move ${n} down`, i === D.moves.length - 1],
+          ['Delete', 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13', () => act.toggleMove(n), `Delete ${n}`]].map(([t, d, go, l, off]) => ({ t, d, go, l, o: off ? '.35' : '1' })) };
     });
     const all = custom ? [...new Set(S.custom.program.workouts)] : []; o.bMany = all.length > 1; o.bWork = chips(all, (n) => n === D.was, act.switchWorkout);
     o.pickMoves = () => act.openAdd(); o.bSave = act.saveWorkout;
+    o.bT = D.was ? 'Edit workout' : D.day === undefined ? 'New workout' : FULL_DAYS[D.day]; o.bCan = D.was ? act.edited() : D.moves.length > 0;
+    const was = D.was && T.workoutNamed(S, D.was), same = !!was && !act.edited({ name: was.name }); o.bSum = same ? minutesText(was.minutes) : D.moves.length ? `About ${minutesText(T.guessMinutes(S, D.moves, D.sets, act.draftAims()))}` : '';
   },
 
   myp(o, S, U, act) {
@@ -378,7 +380,7 @@ const SCREENS = {
     o.total = plural(S.sessions.length, 'workout');
     o.map = bodyMap(load, full); o.spans = segments(['This week', '2 weeks', month], span, (t) => act.show({ span: t }));
     o.hasTops = low.length < order.length;
-    o.tops = order.slice(0, 4).filter((x) => load[x]).map((x) => { const n = Math.round(load[x] * 2) / 2; return { n: MUSCLES[x], v: plural(n, 'set'), w: `${Math.min(100, Math.round(load[x] / full * 100))}%` }; });
+    o.tops = order.slice(0, 4).filter((x) => load[x]).map((x) => { const n = Math.round(load[x] * 2) / 2; return { n: MUSCLES[x], v: plural(n, 'set'), w: `${Math.round(load[x] / Math.max(full, load[order[0]]) * 100)}%` }; });
     o.hasLow = low.length > 0; o.lowT = low.slice(0, 3).map((x) => MUSCLES[x].toLowerCase()).join(', ');
     calendar(o, S, U, act, today);
     chart(o, S, U, act);
@@ -407,7 +409,7 @@ const SCREENS = {
     const cardio = !!WARM_UPS[S.warmKind];
     toggle(o, 'cool', S.cool); o.flipCool = () => act.save({ cool: !S.cool });
     o.wuOn = S.warm; o.wuCardio = S.warm && cardio;
-    o.wuWays = chips(['Easy moves', 'Cardio'], (t) => (t === 'Cardio') === cardio, (t) => act.save({ warmKind: t === 'Cardio' ? cardio ? S.warmKind : 'Any' : 'Moves' }));
+    o.wuWays = chips(['Easy exercises', 'Cardio'], (t) => (t === 'Cardio') === cardio, (t) => act.save({ warmKind: t === 'Cardio' ? cardio ? S.warmKind : 'Any' : 'Moves' }));
     o.wuKinds = chips(Object.keys(WARM_UPS), (t) => t === S.warmKind, (t) => act.save({ warmKind: t }));
     o.wuLen = slider(act, 'warmMinutes', 'Warm-up length, in minutes', S.warmMinutes, [5, 60, 5], minutesText(S.warmMinutes), (n) => n % 15 === 0 || n === 5);
   },
@@ -436,7 +438,7 @@ function planCalendar(o, S, U, act, today, p, list, mine) {
     const d = addDays(from, i), w = T.workoutNamed(S, T.plannedFor(on, d)), cell = { n: String(toDate(d).getDate()), ring: d === today ? 'inset 0 0 0 2.5px var(--brand-line)' : 'none' };
     return w ? { ...cell, w: true, t: shortName(w), b: tint(w.color), c: dark(w.color), l: `${longDate(d)}, ${w.name}, ${w.minutes} min`, open: () => act.go('wdetail', { workout: w.name }) } : { ...cell, rest: true, l: `${longDate(d)}, rest. Change`, open: () => act.editDays([weekday(d)]) };
   });
-  o.planRows = list.map((w) => ({ n: w.name, s: `${w.minutes} min, ${w.level.toLowerCase()}`, m: w.moves.map((n, i) => i ? n.toLowerCase() : n).join(', '), b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
+  o.planRows = list.map((w) => ({ n: w.name, s: `${minutesText(w.minutes)}, ${plural(w.moves.length, 'exercise')}`, b: tint(w.color), c: dark(w.color), open: () => act.go('wdetail', { workout: w.name }) }));
 }
 
 /* A slider on a ruler. `tick` says which steps get a long line and what is written there. */
@@ -458,12 +460,12 @@ function questions(S, U, act) {
     { key: 'days', title: 'How many days a week?', color: 'lilac', options: one('days', ['2', '3', '4', '5', '6']) },
     { key: 'length', title: 'How long is a workout?', color: 'pink', length: scale('length', 'Workout length, in minutes', minutes, [10, 120, 5], minutesText(minutes), (n) => n % 30 === 0 || n === 10) },
     { key: 'intensity', title: 'Intensity', sub: 'How hard you work.', color: 'butter', length: scale('intensity', 'Intensity', S.intensity, [1, 5, 1], T.INTENSITY[S.intensity - 1], () => true) },
-    { key: 'difficulty', title: 'Difficulty', sub: 'How hard the moves are to get right.', color: 'mint', length: scale('difficulty', 'Difficulty', S.difficulty, [1, 5, 1], T.DIFFICULTY[S.difficulty - 1], () => true) },
+    { key: 'difficulty', title: 'Difficulty', sub: 'How hard the exercises are to get right.', color: 'mint', length: scale('difficulty', 'Difficulty', S.difficulty, [1, 5, 1], T.DIFFICULTY[S.difficulty - 1], () => true) },
     { key: 'light', extra: true, title: 'How many of those are light days?', sub: 'Easy cardio, core and stretching.', color: 'mint', length: scale('light', 'Light days a week', light, [0, S.days - 1, 1], light ? plural(light, 'day') : 'None', () => true) },
     { key: 'focus', extra: true, title: 'Any muscles to focus on?', color: 'sky', many: true, options: several('focus', 'All equally', FOCUS) },
     { key: 'types', extra: true, title: 'What do you like doing?', color: 'pink', many: true, options: several('types', 'A mix', TYPES) },
     { key: 'care', extra: true, title: 'Anything to go easy on?', color: 'lilac', many: true, options: several('care', 'Nothing', ['Knees', 'Back', 'Wrists', 'Shoulders', 'Hips', 'Ankles', 'Neck']) },
-    { key: 'ask', extra: true, title: 'Anything else?', sub: 'Moves, muscles, sore spots, days off or light days.', color: 'sky', typed: { v: S.ask, set: (e) => act.save({ ask: e.target.value }), lines: wishLines(S.ask, true).map((x) => ({ ...x, o: x.ok ? '1' : '.75' })) } },
+    { key: 'ask', extra: true, title: 'Anything else?', sub: 'Exercises, muscles, sore spots, days off or light days.', color: 'sky', typed: { v: S.ask, set: (e) => act.save({ ask: e.target.value }), lines: wishLines(S.ask, true).map((x) => ({ ...x, o: x.ok ? '1' : '.75' })) } },
   ];
   return all.filter((q) => q.key !== 'gear' || S.where !== 'At the gym');
 }
@@ -494,12 +496,13 @@ function moveView(o, S, U, act, m) {
   o.hasAlt = !!other; o.altT = other ? `Show me ${other.name.toLowerCase()}` : ''; o.altGo = () => act.useInstead(m.name, other.name);
   o.hasPick = choices.length > 0; o.noPick = !choices.length && T.usesWeight(m.name) && m.gear[0] !== 'Machine';
   o.pickList = choices.map((x) => ({ t: x.text, on: x.on, b: x.on ? BRAND : 'var(--fill)', c: x.on ? ON_BRAND : INK, pick: () => act.pickWeight(m.name, x.weight) }));
+  o.canSwap = U.screen === 'play' || (U.among || []).length > 0;
   o.swapGo = () => act.openSwap(m.name, U.screen === 'play' ? S.run.items.map((x) => x.name) : U.among);
   const up = S.harder[m.name] || {}, from = easierOne(S, m.name);
   o.easyT = up.to ? `Now ${up.to.toLowerCase()}` : up.slow && !up.weight ? 'Take 3 seconds to lower' : up.reps ? `${up.reps} ${T.dose(m.name).unit}` : up.weight !== undefined ? `${typeof up.weight === 'number' ? T.weightText(S, up.weight) : up.weight}` : '';
   o.easyBack = up.was || up.to ? 'Undo' : from ? `Back to ${from.toLowerCase()}` : ''; o.easyUndo = () => act.notEasy(up.was || up.to ? m.name : from);
   o.mmap = bodyMap(m.main.length ? tally([[m.name, 2]]) : { [m.stretches[0]]: 1 }, 2);
-  o.showM = U.muscles; o.showD = !U.muscles; o.musT = U.muscles ? 'Show the move' : 'Show muscles'; o.flipM = () => act.show({ muscles: !U.muscles });
+  o.showM = U.muscles; o.showD = !U.muscles; o.musT = U.muscles ? 'Show the exercise' : 'Show muscles'; o.flipM = () => act.show({ muscles: !U.muscles });
   o.tipsOn = U.tips; o.tipR = turned(U.tips); o.flipTips = () => act.show({ tips: !U.tips });
   o.playing = act.playing(); o.paused = !o.playing; o.flipPlay = act.flipDemo;
 }
@@ -603,28 +606,28 @@ function overlays(o, S, U, act, today) {
   }
 
   /* One sheet to choose from: a move to swap in, moves to add, or what a day of someone's own program is. */
-  const day = U.picking && !U.picking.workout ? U.picking.day : -1, forDay = day >= 0;
+  const day = U.picking && !U.picking.workout ? U.picking.day ?? -1 : -1, date = U.picking ? U.picking.date : '', forDay = day >= 0 || !!date, chosen = date ? T.plannedFor(S, date) : U.plan.on[day];
   o.swOn = !!U.swap || U.adding || forDay; o.swX = () => act.show({ swap: '', adding: false, picking: null }); o.swAdd = U.adding; o.swBtns = [];
   if (o.swOn) {
     const F = U.swapFilters, filters = ['level', 'muscles', 'gear', 'type'].reduce((n, key) => n + F[key].length, 0) + (T.wholeRange('length', F.length) ? 0 : 1);
-    const find = U.find.trim(), open = T.search(S, (forDay ? S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)) : T.allMoves(S)).filter((m) => m.name !== U.swap), F, find), best = U.adding || forDay ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
-    const dayRow = (n) => { const w = T.workoutNamed(S, n), first = T.moveNamed(w.moves[0]); return { n, ok: U.plan.on[day] === n, s: `${w.minutes} min · ${w.level} · ${T.shortGear(w.gear)}`, o: '1', fig: picture(first), bg: tint(moveColor(first)), pick: () => act.setProgramDay(day, n) }; };
+    const find = U.find.trim(), open = T.search(S, (date ? T.listedWorkouts(S) : forDay ? S.myWorkouts.concat(WORKOUTS.filter((w) => !w.part)) : T.allMoves(S)).filter((m) => m.name !== U.swap), F, find), best = U.adding || forDay ? [] : T.alternatives(S, U.swap, U.among).filter((n) => open.some((m) => m.name === n)), names = (list) => list.map((m) => m.name);
+    const dayRow = (n) => { const w = T.workoutNamed(S, n), first = T.moveNamed(w.moves[0]); return { n, ok: chosen === n, s: `${w.minutes} min · ${w.level} · ${T.shortGear(w.gear)}`, o: '1', fig: picture(first), bg: tint(moveColor(first)), pick: () => date ? act.setDate(date, n) : act.setProgramDay(day, n) }; };
     const row = (n) => {
       const m = T.moveNamed(n), ok = U.adding && U.draft.moves.includes(n), here = !U.adding && U.among.includes(n);
       return { n, ok, s: here ? 'Already in this workout' : `${muscleText(muscleTags(musclesOf(m)))} · ${T.gearText(m.gear)}`, o: here ? '.5' : '1', fig: picture(m), bg: tint(moveColor(m)),
         pick: () => U.adding ? act.toggleMove(n) : here ? act.say('Already in this workout') : U.screen === 'build' ? act.swapDraft(U.swap, n) : act.swapMove(U.swap, n) };
     };
     o.swS = U.find; o.swType = (e) => { act.show({ find: e.target.value }); act.listTop(); };
-    o.swGroups = (find || U.adding || forDay ? [['', names(open)]] : [['Suggested', best], ['All moves', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(forDay ? dayRow : row) })); o.swNone = !o.swGroups.length;
+    o.swGroups = (find || U.adding || forDay ? [['', names(open)]] : [['Suggested', best], ['All exercises', names(open).filter((n) => !best.includes(n))]]).filter(([, list]) => list.length).map(([t, list]) => ({ t, rows: list.map(forDay ? dayRow : row) })); o.swNone = !o.swGroups.length;
     [o.swL, o.swB, o.swC] = filterButton(filters); o.swF = () => act.show({ filtersOpen: true });
     if (U.filtersOpen) {
       moveFilters(o, F, flipIn(F, (swapFilters) => act.show({ swapFilters })));
-      Object.assign(o, { sheet: true, tabProgs: false, notProgs: true, rulers: forDay ? [ruler('length', F.length, (length) => act.show({ swapFilters: { ...F, length } }))] : [], show: `Show ${plural(open.length, forDay ? 'workout' : 'move')}`, closeF: () => act.show({ filtersOpen: false }), clearF: () => act.show({ swapFilters: T.NO_FILTERS }) });
+      Object.assign(o, { sheet: true, tabProgs: false, notProgs: true, rulers: forDay ? [ruler('length', F.length, (length) => act.show({ swapFilters: { ...F, length } }))] : [], show: `Show ${plural(open.length, forDay ? 'workout' : 'exercise')}`, closeF: () => act.show({ filtersOpen: false }), clearF: () => act.show({ swapFilters: T.NO_FILTERS }) });
     }
-    o.swP = forDay ? 'Workout or muscle' : 'Move or muscle';
+    o.swP = forDay ? 'Workout or muscle' : 'Exercise or muscle';
     if (U.adding) o.swBtns = [{ t: 'Make my own exercise', go: act.makeMove }];
-    if (forDay) o.swBtns = [{ t: 'Rest day', go: () => act.setProgramDay(day, '') }, { t: S.myWorkouts.some((w) => w.name === U.plan.on[day]) ? 'Edit exercises' : 'My own exercises', go: () => act.ownDay(day) }];
-    o.swT = forDay ? FULL_DAYS[day] : U.adding ? 'Add moves' : `Swap ${U.swap.toLowerCase()}`; o.swDone = `Done, ${plural(U.draft.moves.length, 'move')}`;
+    if (forDay && !date) o.swBtns = [{ t: 'Rest day', go: () => act.setProgramDay(day, '') }, { t: S.myWorkouts.some((w) => w.name === U.plan.on[day]) ? 'Edit exercises' : 'My own exercises', go: () => act.ownDay(day) }];
+    o.swT = date ? longDate(date) : forDay ? FULL_DAYS[day] : U.adding ? 'Add exercises' : `Swap ${U.swap.toLowerCase()}`; o.swDone = `Done, ${plural(U.draft.moves.length, 'exercise')}`;
   }
 
   /* A move that isn't in the library */
@@ -635,6 +638,15 @@ function overlays(o, S, U, act, today) {
     o.mkMu = chips(Object.values(MUSCLES), (t) => M.muscles.some((m) => MUSCLES[m] === t), (t) => { const key = Object.keys(MUSCLES).find((m) => MUSCLES[m] === t); set({ muscles: M.muscles.includes(key) ? M.muscles.filter((m) => m !== key) : M.muscles.concat(key) }); });
     o.mkG = chips(['No gear', 'Dumbbells', 'Kettlebell', 'Barbell', 'Band', 'Machine'], (t) => t === M.gear, (gear) => set({ gear }));
     o.mkC = segments(['Reps', 'Time'], M.timed ? 'Time' : 'Reps', (t) => set({ timed: t === 'Time' }));
+  }
+
+  /* A day of the plan: what can change about it */
+  o.dmOn = !!U.dayMenu; o.dmX = () => act.show({ dayMenu: '' });
+  if (o.dmOn) {
+    const d = U.dayMenu, name = FULL_DAYS[weekday(d)], now = T.plannedFor(S, d), usual = T.programDay(S, d), then = (f) => () => { act.show({ dayMenu: '' }); f(); };
+    o.dmT = d === today ? 'Today' : longDate(d); o.dmS = now || 'Rest';
+    o.dmGroups = [{ t: d === today ? 'Only today' : 'Only this day', rows: [{ t: now ? 'Pick another workout' : 'Pick a workout', go: () => act.pickDate(d) }, ...(now ? [{ t: 'Rest', go: () => act.setDate(d, '') }] : []), ...(usual && usual !== now ? [{ t: `Back to ${usual}`, go: () => act.setDate(d, usual) }] : [])] },
+      ...(customOn(S) ? [{ t: `Every ${name}`, rows: [{ t: 'Change workout or length', go: then(() => act.editDays([weekday(d)])) }, { t: 'Switch with another day', go: then(act.openTrade) }] }] : [])];
   }
 
   /* Workouts of the custom plan trading days */
@@ -695,7 +707,7 @@ export function values(S, U, act) {
   ['home', 'plan', 'lib', 'data', 'settings', 'themes', 'gear', 'me', 'qa', 'badges', 'health', 'warm', 'link'].forEach((k) => { o.go[k] = () => act.go(k); });
   o.go.build = act.newWorkout; o.go.myp = act.newProgram; o.go.log = () => act.show({ quick: 'menu' });
   const streak = weekStreak(S.sessions, today); o.streakT = plural(streak, 'week');
-  o.warmT = o.warmT || (!S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy moves');
+  o.warmT = o.warmT || (!S.warm ? 'Off' : T.cardioFirst(S) ? warmText(S) : 'A few easy exercises');
   toggle(o, 'warm', S.warm); o.flipWarm = () => act.save({ warm: !S.warm });
   SCREENS[U.screen](o, S, U, act, today);
   overlays(o, S, U, act, today);
