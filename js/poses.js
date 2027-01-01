@@ -74,7 +74,6 @@ export const DEMOS = {
   'Wall push-up': { scene: [['wall', 287]], poses: [wallUp(-72, 0), wallUp(-62, 12)] },
   'Push-up': { scene: ['mat'], poses: [plank(17), plank(3)] },
   'Pike push-up': { scene: ['mat'], poses: [{ h: [149, 100.2], b: 60, f: [112, 193], t: 80, w: [210, 206] }, { h: [172, 113], b: 72, f: [112, 193], t: 80, w: [210, 206] }] },
-  'Bench dip': { scene: [BENCH], poses: [dip, dipped] },
   'Dead hang': { front: true, scene: ['bar'], poses: [{ ...hang, h: [193.5, 135] }, { ...hang, h: [196.5, 135] }] },
   'Pull-up': { front: true, scene: ['bar'], poses: [hang, over] },
   'High knees': { poses: march([241, 158], 55) },

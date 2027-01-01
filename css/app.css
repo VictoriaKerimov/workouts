@@ -495,7 +495,11 @@ button.setting { cursor: pointer; }
 .two-buttons > * { flex: 1 1 140px; width: auto; }
 .row-tool { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; color: var(--ink2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .row-text.edit-row { gap: 2px; padding-right: 6px; }
-@media (max-width: 359px) { .row-text.edit-row { flex-wrap: wrap; } .edit-row .row-middle { flex-basis: 100%; } }
+.row-text.edit-row { flex-wrap: wrap; }
+.edit-row .row-middle { flex: 1 1 0; }
+.edit-doses { flex: 0 0 100%; }
+.edit-doses button { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 2px 0; border: 0; background: none; color: var(--brand-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.edit-doses button span { padding: 6px 10px; border-radius: 10px; background: var(--soft); }
 .filter-button { width: 48px; height: 48px; flex: none; padding: 0; border: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 /* Place and time on Home */
 .home-picks { display: flex; flex-direction: column; gap: 6px; }

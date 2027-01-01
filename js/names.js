@@ -80,3 +80,5 @@ export const NEW_WORKOUT_NAMES = {
   'Lower body hour 2': 'Lower body strength B', 'Biceps and legs': 'Total body strength A', 'Biceps and push-ups': 'Total body strength B',
   'Light biceps and cardio': 'Total body light session',
 };
+/* Moves that were the same as another one. What was saved under the name on the left carries on under the one on the right. */
+export const NEW_MOVE_NAMES = { 'Bench dip': 'Chair dip' };

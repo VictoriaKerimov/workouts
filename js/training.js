@@ -127,8 +127,10 @@ export function dose(name) {
   const [count, ...unit] = BY_NAME[name].dose.split(' ');
   return { count: +count, unit: unit.join(' '), step: unit[0] === 'seconds' ? 5 : 1 };
 }
+/* The usual reps or seconds of a move: what someone picked in the workout editor, else its own. */
+export const countOf = (S, name) => S.reps[name] || dose(name).count;
 export function setMinutes(S, name) {
-  const { count, unit } = dose(name);
+  const { unit } = dose(name), count = countOf(S, name);
   const work = (unit.startsWith('seconds') ? count : count * ((S.harder[name] || {}).slow ? 6 : 4)) * (unit.endsWith('each side') ? 2 : 1);
   return (work + restFor(S, name)) / 60;
 }
@@ -145,7 +147,7 @@ export const settingUp = (name) => ['Strength', 'Calisthenics'].includes(BY_NAME
 export const totalMinutes = (S, items) => items.reduce((sum, x) => sum + setMinutes(S, x.name) * x.sets + settingUp(x.name), 0);
 /* The length someone gets who never chose one. `level` is a setup answer from older versions. */
 export const lengthOf = (S) => S.length || ({ 'Just starting': 20, 'Now and then': 30, 'Every week': 45, 'Most days': 60 })[S.level] || 30;
-export const guessMinutes = (S, names, sets = 3) => Math.max(5, Math.round(totalMinutes(S, names.map((name) => ({ name, sets }))) / 5) * 5);
+export const guessMinutes = (S, names, sets = []) => Math.max(5, Math.round(totalMinutes(S, names.map((name, i) => ({ name, sets: sets[i] || 3 }))) / 5) * 5);
 
 /* ---------- Today's workout ---------- */
 const FULL_BODY = {
@@ -286,7 +288,7 @@ export function weightChoices(S, name, show = 5) {
 }
 
 /* ---------- Getting a little better each time ---------- */
-export const repsNow = (S, name) => S.targets[name] || dose(name).count;
+export const repsNow = (S, name) => S.targets[name] || countOf(S, name);
 /* The next weight up from one just used, if there is one. */
 export function heavierThan(S, name, weight) {
   const all = weightsFor(S, name), at = weight == null ? -1 : all.findIndex((w) => typeof w === 'number' && typeof weight === 'number' ? w > weight - 0.3 : w === weight);
@@ -295,7 +297,7 @@ export function heavierThan(S, name, weight) {
 /* What to aim for next time, from the sets just done and how they felt. Too easy means more weight straight away. Otherwise one more rep at a time,
    then the next weight up. Without a heavier one the reps stop at one and a half times the usual, where a harder move takes over (custom.js, harder.js). */
 export function nextTime(S, name, sets, feel) {
-  const { count, step } = dose(name), least = Math.min(...sets.map((s) => s.reps)), weight = sets[sets.length - 1].weight;
+  const { step } = dose(name), count = countOf(S, name), least = Math.min(...sets.map((s) => s.reps)), weight = sets[sets.length - 1].weight;
   const heavier = heavierThan(S, name, weight);
   const change = { 'Too easy': 2, 'Just right': 1, 'Too hard': -1 }[feel] * step, reps = Math.max(step, least + change);
   if (heavier !== undefined && (feel === 'Too easy' ? least >= count : reps > count + 4 * step)) return { reps: count, weight: heavier };

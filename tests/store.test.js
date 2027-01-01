@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { backupText, fresh, readBackup, tidy } from '../js/store.js';
+import { editPlan, makePlan } from '../js/custom.js';
+import * as T from '../js/training.js';
+
+test('a move that became another one is renamed everywhere in the saved data', () => {
+  const set = [{ reps: 9, weight: null }], old = { ...fresh(), targets: { 'Bench dip': 11 }, rests: { 'Bench dip': 30, 'Chair dip': 45 }, harder: { 'Bench dip': { to: 'Chair dip' } },
+    out: { 'Bench dip': { why: '', to: 'Chair dip' }, 'Push-up': { why: '', to: 'Bench dip' } },
+    myWorkouts: [{ name: 'Mine', moves: ['Plank', 'Chair dip', 'Bench dip', 'Push-up'], sets: [1, 2, 3, 4], gear: ['Bench'], level: 'Medium', mine: true }],
+    sessions: [{ id: '1', date: '2026-12-30', at: '2026-12-30T12:00', kind: 'Workout', name: 'Mine', minutes: 20, moves: [{ name: 'Bench dip', sets: set }] }], run: { name: 'Mine', items: [{ name: 'Bench dip', sets: 3 }], at: 0, log: {} } };
+  for (const S of [tidy(old), readBackup(backupText(old, '2027-01-01'))]) {
+    assert.ok(!JSON.stringify(S).includes('Bench dip'));
+    assert.deepEqual([S.targets, S.rests, S.harder, S.out], [{ 'Chair dip': 11 }, { 'Chair dip': 45 }, {}, { 'Push-up': { why: '', to: 'Chair dip' } }]);
+    assert.deepEqual([S.myWorkouts[0].moves, S.myWorkouts[0].sets], [['Plank', 'Chair dip', 'Push-up'], [1, 2, 4]]);
+    assert.deepEqual(S.sessions[0].moves, [{ name: 'Chair dip', sets: set }]);
+  }
+});
+
+test('sets and reps picked in the editor hold, and change how long the workout is', () => {
+  const S = { ...fresh(), length: 30, days: 3 }; S.custom = makePlan(S);
+  const w = S.custom.workouts[0], sets = w.moves.map(() => 5), [first] = w.moves;
+  const more = editPlan(S, w.name, w.name, w.moves, sets).workouts[0];
+  assert.deepEqual(more.sets, sets); assert.ok(more.minutes > w.minutes);
+  assert.deepEqual(T.workoutItems(S, more).map((x) => x.sets), sets);
+  assert.equal(editPlan(S, w.name, w.name, w.moves, w.sets).workouts[0].minutes, w.minutes);
+  S.reps = { [first]: 20 };
+  assert.equal(T.repsNow(S, first), 20);
+  assert.equal(T.nextTime(S, first, [{ reps: 20, weight: null }], 'Just right').reps, 20 + T.dose(first).step);
+});

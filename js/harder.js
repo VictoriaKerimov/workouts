@@ -35,8 +35,8 @@ export function makeHarder(S, name, taken, area) {
     const { myWorkouts, custom } = inPlans(S, name, step.to);
     return { harder: { ...S.harder, [name]: { ...old, to: step.to } }, myWorkouts, custom: custom && { ...custom, skip: custom.skip.filter((n) => n !== step.to).concat(name), reached: custom.reached.filter((n) => n !== name && n !== step.to).concat(step.to) } };
   }
-  if (step.weight !== undefined) { const { reps, ...rest } = old; return { harder: { ...S.harder, [name]: { ...rest, weight: step.weight, was } }, weights: { ...S.weights, [name]: step.weight }, targets: { ...S.targets, [name]: T.dose(name).count } }; }
-  if (step.slow) return { harder: { ...S.harder, [name]: { ...old, slow: true, was } }, targets: { ...S.targets, [name]: T.dose(name).count } };
+  if (step.weight !== undefined) { const { reps, ...rest } = old; return { harder: { ...S.harder, [name]: { ...rest, weight: step.weight, was } }, weights: { ...S.weights, [name]: step.weight }, targets: { ...S.targets, [name]: T.countOf(S, name) } }; }
+  if (step.slow) return { harder: { ...S.harder, [name]: { ...old, slow: true, was } }, targets: { ...S.targets, [name]: T.countOf(S, name) } };
   return step.reps ? { harder: { ...S.harder, [name]: { ...old, reps: step.reps, was } }, targets: { ...S.targets, [name]: step.reps } } : {};
 }
 const without = (object, key) => { const { [key]: gone, ...rest } = object; return rest; };
@@ -55,7 +55,7 @@ export const easierOne = (S, name) => Object.keys(S.harder).find((n) => S.harder
 /* The aim for next time never drops under what someone asked for, unless the workout felt too hard. */
 export function keepHarder(S, name, next) {
   const { weight, reps } = S.harder[name] || {}, all = T.weightsFor(S, name);
-  if (weight !== undefined && all.indexOf(next.weight) >= 0 && all.indexOf(next.weight) < all.indexOf(weight)) return { reps: T.dose(name).count, weight };
+  if (weight !== undefined && all.indexOf(next.weight) >= 0 && all.indexOf(next.weight) < all.indexOf(weight)) return { reps: T.countOf(S, name), weight };
   return reps ? { ...next, reps: Math.max(reps, next.reps) } : next;
 }
 
